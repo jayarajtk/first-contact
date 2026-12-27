@@ -70,7 +70,7 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
           meaning: `They lent a skill, so any damage this turn is multiplied by ${String(mission.exposedMultiplier)}.`,
         },
         { term: 'Clear', meaning: 'All their steps are done. Only the hunter can hurt them now.' },
-        { term: 'Purple lines', meaning: 'Who has shared a skill with whom.' },
+        { term: 'White lines', meaning: 'Who has shared a skill with whom.' },
       ],
     },
   ];

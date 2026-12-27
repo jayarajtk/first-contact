@@ -47,9 +47,9 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
       {/* The same equal two-by-two boxes as the scenes, so the link nodes line up. */}
       <div className={styles.cast}>
         {CHARACTER_IDS.map((id) => {
-          const { name, city } = game.mission.characters[id];
+          const { name, city, skill } = game.mission.characters[id];
           return (
-            <p key={id} className={styles.member} data-city={id}>
+            <p key={id} className={styles.member} data-skill={skill}>
               <span className={styles.who}>{`${name}, ${city}`}</span>
             </p>
           );

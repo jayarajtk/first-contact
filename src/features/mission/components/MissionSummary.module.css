@@ -46,7 +46,7 @@
   min-height: 4.5rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--city);
+  border-top: 4px solid var(--skill);
   border-radius: 6px;
 }
 
@@ -55,26 +55,10 @@
   position: relative;
   z-index: 2;
   background: var(--panel);
-  color: var(--city);
+  color: var(--skill);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.member[data-city='ada'] {
-  --city: var(--city-lagos);
-}
-
-.member[data-city='ren'] {
-  --city: var(--city-osaka);
-}
-
-.member[data-city='sol'] {
-  --city: var(--city-lima);
-}
-
-.member[data-city='nils'] {
-  --city: var(--city-oslo);
 }
 
 .advice {

@@ -50,28 +50,12 @@
 
 .node {
   fill: var(--panel);
-  stroke: var(--city);
+  stroke: var(--skill);
   stroke-width: 2;
 }
 
 .node[data-linked='true'] {
-  fill: var(--city);
-}
-
-.node[data-city='ada'] {
-  --city: var(--city-lagos);
-}
-
-.node[data-city='ren'] {
-  --city: var(--city-osaka);
-}
-
-.node[data-city='sol'] {
-  --city: var(--city-lima);
-}
-
-.node[data-city='nils'] {
-  --city: var(--city-oslo);
+  fill: var(--skill);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -1,0 +1,40 @@
+.symbol {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.symbol[data-size='large'] {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* The disc is the meaning here, so forced colours must not flatten it. */
+.symbol {
+  forced-color-adjust: none;
+}
+
+.disc {
+  fill: var(--skill);
+}
+
+.mark {
+  fill: var(--ink);
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* Lines cut out of a mark, back to the disc. */
+.cut {
+  fill: none;
+  stroke: var(--skill);
+  stroke-linecap: round;
+  stroke-width: 0.9;
+}

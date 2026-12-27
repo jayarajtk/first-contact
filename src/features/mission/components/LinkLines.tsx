@@ -46,7 +46,7 @@ export function LinkLines({ game, listed = true }: LinkLinesProps): JSX.Element 
             cx={NODES[id].x}
             cy={NODES[id].y}
             r={6}
-            data-city={id}
+            data-skill={mission.characters[id].skill}
             data-linked={links.some((link) => link.includes(id))}
           />
         ))}

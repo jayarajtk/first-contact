@@ -108,7 +108,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   },
   {
     text: ({ syncFocus, syncTrace }) =>
-      'The purple lines now join all four, which unlocks Sync. Once per mission, everyone ' +
+      'The white lines now join all four, which unlocks Sync. Once per mission, everyone ' +
       `clears a step unhurt, for ${String(syncFocus)} Focus and ${String(syncTrace)}% trace.`,
     expects: null,
     point: 'sync',

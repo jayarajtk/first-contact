@@ -5,7 +5,7 @@
   min-width: 0;
   padding: 0.75rem;
   border: 1px solid var(--line);
-  border-top: 4px solid var(--city);
+  border-top: 4px solid var(--skill);
   border-radius: 6px;
   background: var(--panel);
 }
@@ -30,25 +30,9 @@
   background: var(--panel);
 }
 
-.card[data-city='ada'] {
-  --city: var(--city-lagos);
-}
-
-.card[data-city='ren'] {
-  --city: var(--city-osaka);
-}
-
-.card[data-city='sol'] {
-  --city: var(--city-lima);
-}
-
-.card[data-city='nils'] {
-  --city: var(--city-oslo);
-}
-
 .card[data-imminent='true'] {
   border-color: var(--danger);
-  border-top-color: var(--city);
+  border-top-color: var(--skill);
 }
 
 .header {
@@ -61,7 +45,7 @@
 
 .heading {
   margin: 0;
-  color: var(--city);
+  color: var(--skill);
   font-size: 1.125rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;

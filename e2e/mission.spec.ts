@@ -328,7 +328,7 @@ test.describe('How to play', () => {
     const help = page.getByRole('dialog', { name: 'How to play' });
     await expect(help).toBeInViewport({ ratio: 0.98 });
 
-    await help.getByText('Purple lines').scrollIntoViewIfNeeded();
+    await help.getByText('White lines').scrollIntoViewIfNeeded();
 
     await expect(help.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 0.98 });
     expect(await help.evaluate((each) => each.scrollWidth - each.clientWidth)).toBe(0);

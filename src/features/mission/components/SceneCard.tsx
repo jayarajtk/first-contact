@@ -74,7 +74,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     <section
       className={styles.card}
       aria-labelledby={headingId}
-      data-city={id}
+      data-skill={skill}
       data-imminent={struckThisTurn}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
