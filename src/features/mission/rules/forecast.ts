@@ -44,6 +44,31 @@ function strikeSources(
   return { local: turnsUntilStrike(state, id) === 0, hunter: hunterCity === id };
 }
 
+export type StrikeOutlook = {
+  /** Turns until the next local strike, as `turnsUntilStrike` gives them. */
+  localIn: number | null;
+  /** Whether the hunter will strike this character at the end of this turn. */
+  hunter: boolean;
+  /** Whether cover or Sync stops every strike on them this turn. */
+  blocked: boolean;
+};
+
+/** What a character has coming. Damage is left to `forecast`. */
+export function strikeOutlook(state: GameState, id: CharacterId): StrikeOutlook {
+  const { traceLoss, hunterCity } = forecast(state);
+  return {
+    localIn: turnsUntilStrike(state, id),
+    hunter: !traceLoss && hunterCity === id,
+    blocked: state.characters[id].covered || state.syncedThisTurn,
+  };
+}
+
+/** Whether spending the Focus left on going quiet would bring the trace below the limit. */
+export function canQuietBelowLimit({ mission, focus, trace }: GameState): boolean {
+  const moves = Math.floor(focus / mission.actionFocus);
+  return trace - moves * mission.quietTrace < mission.lossAt;
+}
+
 /**
  * What captured a character. `lost` is the state `endTurn` returns for a capture, which keeps
  * the turn, the hunter's city and whether the character was exposed.
@@ -51,9 +76,10 @@ function strikeSources(
 export function captureCause(
   lost: GameState,
   id: CharacterId,
-): StrikeSources & { exposed: boolean } {
+): StrikeSources & { exposed: boolean; damage: number } {
   return {
     ...strikeSources(lost, id, lost.hunterCity),
+    damage: strikeTotal(lost, id, lost.hunterCity),
     exposed: lost.characters[id].activity === 'lent',
   };
 }

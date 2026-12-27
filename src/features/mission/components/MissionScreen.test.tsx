@@ -67,8 +67,11 @@ describe('MissionScreen at the start', () => {
   it('explains every unavailable action below the scenes', () => {
     setup();
 
-    expectUnavailable(button('Go quiet'), 'There is no trace to reduce.');
-    expectUnavailable(button('Sync'), 'Link all four characters first.');
+    expectUnavailable(button('Go quiet'), 'Trace -15% There is no trace to reduce.');
+    expectUnavailable(
+      button('Sync'),
+      'Everyone advances, no damage, trace +30% Link all four characters first.',
+    );
     expectUnavailable(button('Undo'), 'Nothing to undo.');
     expect(screen.getByText('Nothing to undo.')).toBeVisible();
   });
@@ -137,7 +140,7 @@ describe('MissionScreen actions', () => {
     await user.click(cover);
 
     expect(ren().getByText('In cover')).toBeVisible();
-    expectUnavailable(cover, 'Ren is already in cover.');
+    expectUnavailable(cover, 'No damage this turn Ren is already in cover.');
     expect(cover).toHaveFocus();
   });
 
@@ -282,7 +285,125 @@ describe('MissionScreen sync progress', () => {
     await user.click(button('Sync'));
 
     expect(screen.getByText('Sync: already used')).toBeVisible();
-    expectUnavailable(button('Sync'), 'Sync can only be used once.');
+    expectUnavailable(
+      button('Sync'),
+      'Everyone advances, no damage, trace +30% Sync can only be used once.',
+    );
+  });
+
+  it.each([3, 2])('does not say ready below the %i Focus it needs', (syncFocus) => {
+    setup({
+      ...createGame({ ...FIRST_CONTACT, syncFocus }),
+      focus: syncFocus - 1,
+      links: [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+        ['sol', 'nils'],
+      ],
+    });
+
+    expect(
+      screen.getByText(`Sync: all four are linked, but it needs ${String(syncFocus)} Focus`),
+    ).toBeVisible();
+    expect(screen.queryByText('Sync: ready')).not.toBeInTheDocument();
+  });
+});
+
+describe('MissionScreen action effects', () => {
+  it('says what Take cover, Go quiet and Sync do while they are available', () => {
+    setup({
+      ...createGame(FIRST_CONTACT),
+      trace: 30,
+      links: [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+        ['sol', 'nils'],
+      ],
+    });
+
+    const cover = ren().getByRole('button', { name: 'Take cover' });
+    expect(cover).toHaveAccessibleDescription('No damage this turn');
+    expect(ren().getByText('No damage this turn')).toBeVisible();
+    expect(button('Go quiet')).toHaveAccessibleDescription('Trace -15%');
+    expect(screen.getByText('Trace -15%')).toBeVisible();
+    expect(button('Sync')).toHaveAccessibleDescription('Everyone advances, no damage, trace +30%');
+    expect(screen.getByText('Everyone advances, no damage, trace +30%')).toBeVisible();
+  });
+
+  it('takes the effects and the trace marks from the mission', () => {
+    const mission = { ...FIRST_CONTACT, quietTrace: 10, syncTrace: 25, hunterAt: 40, lossAt: 80 };
+    setup(createGame(mission));
+
+    expect(screen.getByText('Trace -10%')).toBeVisible();
+    expect(screen.getByText('Everyone advances, no damage, trace +25%')).toBeVisible();
+    expect(screen.getByText('40% hunter, 80% mission lost')).toBeVisible();
+  });
+});
+
+describe('MissionScreen strikes', () => {
+  const start = createGame(FIRST_CONTACT);
+  const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'ada', hunterCity: 'ada' };
+
+  it('says a clear character is still about to be struck by the hunter', () => {
+    setup(withCharacter(hunted, 'ada', { stepsCleared: 3 }));
+
+    expect(ada().getByText('Crisis over')).toBeVisible();
+    expect(ada().getByText('Hunter strike')).toBeVisible();
+  });
+
+  it('shows the strike where the hunter is going, not where it is', () => {
+    setup({ ...hunted, mostRecentLender: 'nils' });
+
+    expect(nils().getByText('Hunter strike')).toBeVisible();
+    expect(ada().queryByText(/Hunter/)).not.toBeInTheDocument();
+  });
+
+  it('shows no hunter strike once the hunter is about to leave', async () => {
+    const user = setup(hunted);
+    expect(ada().getByText('Hunter strike')).toBeVisible();
+
+    await user.click(button('Go quiet'));
+
+    expect(ada().queryByText(/Hunter/)).not.toBeInTheDocument();
+  });
+
+  it('shows strikes that cover blocks, in place of the warnings', async () => {
+    const user = setup({ ...hunted, turn: 2 });
+    expect(ada().getByText('Strike this turn')).toBeVisible();
+
+    await user.click(ada().getByRole('button', { name: 'Take cover' }));
+
+    expect(ada().getByText('Strike blocked')).toBeVisible();
+    expect(ada().getByText('Hunter blocked')).toBeVisible();
+    expect(ada().getByText('In cover')).toBeVisible();
+    expect(ada().queryByText('Strike this turn')).not.toBeInTheDocument();
+    expect(ada().queryByText('Hunter strike')).not.toBeInTheDocument();
+  });
+
+  it('shows a strike that Sync blocks', async () => {
+    const user = setup({
+      ...start,
+      links: [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+        ['sol', 'nils'],
+      ],
+    });
+
+    await user.click(button('Sync'));
+
+    expect(ren().getByText('Strike blocked')).toBeVisible();
+    expect(sol().getByText('Strike in 2 turns')).toBeVisible();
+  });
+
+  it('shows cover in place of exposure, which it cancels', async () => {
+    const user = setup(withCharacter(start, 'nils', { activity: 'lent' }));
+    expect(nils().getByText('Exposed')).toBeVisible();
+
+    await user.click(nils().getByRole('button', { name: 'Take cover' }));
+
+    expect(nils().getByText('In cover')).toBeVisible();
+    expect(nils().queryByText('Exposed')).not.toBeInTheDocument();
   });
 });
 
@@ -291,7 +412,8 @@ describe('MissionScreen clear characters and endings', () => {
     setup(withCharacter(createGame(FIRST_CONTACT), 'ada', { stepsCleared: 3 }));
 
     expect(ada().getByText('Clear')).toBeVisible();
-    expect(ada().getByText('No more strikes')).toBeVisible();
+    expect(ada().getByText('Crisis over')).toBeVisible();
+    expect(ada().queryByText(/strike/i)).not.toBeInTheDocument();
     expect(ada().getAllByRole('button')).toHaveLength(1);
   });
 
@@ -342,13 +464,13 @@ describe('MissionScreen worked example', () => {
 
     await user.click(button('Sync'));
     await endTurn(75, 5);
-    expect(sol().getByText('Hunter here')).toBeVisible();
+    expect(sol().getByText('Hunter strike')).toBeVisible();
 
     await act(ren, 'Use Fight');
     await act(nils, 'Borrow Treat from Ada');
     await act(ada, 'Take cover');
     await endTurn(90, 6);
-    expect(ada().getByText('Hunter here')).toBeVisible();
+    expect(ada().getByText('Hunter strike')).toBeVisible();
 
     await act(nils, 'Use Hack');
     expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();

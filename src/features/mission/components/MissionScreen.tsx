@@ -1,8 +1,15 @@
-import { useEffect, useReducer, useRef, useState, type JSX } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
-import { borrowLine, describeSync, describeTurn, HINTS, SYNC_LINE } from '../content/copy';
+import {
+  describeForecast,
+  describeMove,
+  describeTurn,
+  describeUndo,
+  EFFECTS,
+  HINTS,
+  storyFor,
+} from '../content/copy';
 import type { PlayerAction } from '../rules/applyAction';
-import { currentStep } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import {
@@ -44,13 +51,16 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   );
   const [pending, setPending] = useState<Pending | null>(null);
   const [story, setStory] = useState<string | null>(null);
+  const [lastTurn, setLastTurn] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement>({ id: 0, text: '' });
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
   const endTurnRef = useRef<HTMLButtonElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
+  const forecastId = useId();
   const { game, undoStack } = session;
   const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
+  const ahead = describeForecast(game);
   const showHint = hintTurn !== null && !dismissedHints.includes(hintTurn);
 
   useEffect(() => {
@@ -61,13 +71,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
   };
 
-  // The second hint appears with turn 2, so it is read along with that turn's news.
-  const turnResult = (next: GameState): string => {
+  const reportTurn = (next: GameState) => {
     // The summary takes the focus and says how the mission ended, so it is not said twice.
-    if (next.outcome.status !== 'playing') return '';
-    const result = describeTurn(game, next);
+    const result = next.outcome.status === 'playing' ? describeTurn(game, next) : null;
+    setLastTurn(result);
+    // The second hint appears with turn 2, so it is read along with that turn's news.
     const newHint = next.turn === 2 && !dismissedHints.includes(2);
-    return newHint ? `${result} ${HINTS[2]}` : result;
+    announce([result, newHint && HINTS[2]].filter((text) => typeof text === 'string').join(' '));
   };
 
   // Any move closes an open question or preview.
@@ -76,29 +86,27 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // The reducer is pure, so it can say what the move will do before React applies it.
     const next = sessionReducer(session, action).game;
     dispatch(action);
-    if (action.type !== 'play') {
-      setStory(null);
-      announce(action.type === 'endTurn' ? turnResult(next) : '');
-      return;
-    }
-
-    let line: string | null = null;
-    let heard = '';
-    if (action.action.type === 'borrow') {
-      const { actor } = action.action;
-      const skill = currentStep(game, actor);
-      if (skill !== null) {
-        line = borrowLine(actor, skill);
-        heard = line;
+    switch (action.type) {
+      case 'play': {
+        const line = storyFor(game, action.action);
+        // The summary shows the winning move's story, so an older one must not stand in for it.
+        if (line !== null || next.outcome.status === 'won') setStory(line);
+        announce(describeMove(game, action.action, next));
+        return;
       }
+      case 'endTurn':
+        setStory(null);
+        reportTurn(next);
+        return;
+      case 'undo':
+        setStory(null);
+        announce(describeUndo(next));
+        return;
+      case 'restart':
+        setStory(null);
+        setLastTurn(null);
+        announce('');
     }
-    if (action.action.type === 'sync') {
-      line = SYNC_LINE;
-      heard = describeSync(game, next);
-    }
-    // The summary shows the winning move's story, so an older one must not stand in for it.
-    if (line !== null || next.outcome.status === 'won') setStory(line);
-    announce(heard);
   };
   const play = (action: PlayerAction) => {
     send({ type: 'play', action });
@@ -141,7 +149,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       ) : (
         <>
           <Guidance
-            story={story}
+            story={story ?? lastTurn}
             hint={showHint ? HINTS[hintTurn] : null}
             onDismissHint={() => {
               if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
@@ -166,11 +174,15 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             ))}
             <LinkLines game={game} />
           </div>
-          <div className={styles.actions}>
-            <div className={styles.group}>
+          <p id={forecastId} className={styles.forecast} data-loses={ahead.loses}>
+            {ahead.text}
+          </p>
+          <div className={styles.actions} data-asking={pending?.type === 'endTurn'}>
+            <div className={`${styles.group ?? ''} ${styles.tools ?? ''}`}>
               <ActionButton
                 label="Go quiet"
                 reason={actionReason(game, { type: 'quiet' })}
+                effect={EFFECTS.quiet(game.mission)}
                 onBlocked={announce}
                 onActivate={() => {
                   play({ type: 'quiet' });
@@ -179,6 +191,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               <ActionButton
                 label="Sync"
                 reason={actionReason(game, { type: 'sync' })}
+                effect={EFFECTS.sync(game.mission)}
                 onBlocked={announce}
                 onActivate={() => {
                   play({ type: 'sync' });
@@ -198,21 +211,22 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 ref={endTurnRef}
                 label="End turn"
                 reason={null}
+                describedBy={forecastId}
                 onBlocked={announce}
                 onActivate={requestEndTurn}
               />
             </div>
+            {pending?.type === 'endTurn' && (
+              <EndTurnConfirm
+                onConfirm={() => {
+                  answerEndTurn(true);
+                }}
+                onCancel={() => {
+                  answerEndTurn(false);
+                }}
+              />
+            )}
           </div>
-          {pending?.type === 'endTurn' && (
-            <EndTurnConfirm
-              onConfirm={() => {
-                answerEndTurn(true);
-              }}
-              onCancel={() => {
-                answerEndTurn(false);
-              }}
-            />
-          )}
         </>
       )}
       <Announcer announcement={announcement} />

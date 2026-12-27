@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
-import { damageClauses, PREVIEW, previewTitle } from '../content/copy';
+import { damageClauses, hunterForecast, PREVIEW, previewTitle } from '../content/copy';
 import { applyAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
-import { forecast } from '../rules/forecast';
+import { canQuietBelowLimit, forecast } from '../rules/forecast';
 import { resolveStrikes } from '../rules/resolveStrikes';
 import type { CharacterId, GameState } from '../rules/types';
 import { ActionButton } from './ActionButton';
@@ -80,15 +80,11 @@ function consequences(before: GameState, after: GameState, lender: CharacterId):
 
   const { characters, lossAt } = after.mission;
   const cost = [PREVIEW.trace(before.trace, after.trace), PREVIEW.exposed(characters[lender].name)];
-  const { traceLoss, hunterCity, damage } = forecast(after);
-  if (traceLoss) return [...cost, PREVIEW.traceLimit(lossAt)];
+  const { traceLoss, damage } = forecast(after);
+  if (traceLoss) return [...cost, PREVIEW.traceLimit(lossAt, canQuietBelowLimit(after))];
 
-  if (hunterCity !== null) {
-    const move = before.hunterCity === hunterCity ? PREVIEW.hunterStays : PREVIEW.hunterGoes;
-    cost.push(move(characters[hunterCity].city));
-  } else if (before.hunterCity !== null) {
-    cost.push(PREVIEW.hunterLeaves(characters[before.hunterCity].city));
-  }
+  const hunter = hunterForecast(before.hunterCity, after);
+  if (hunter !== null) cost.push(hunter);
   const { taken, captured } = resolveStrikes(after, damage);
-  return [...cost, PREVIEW.endingNow(damageClauses(after, taken, 'takes', captured))];
+  return [...cost, PREVIEW.endingAfter(damageClauses(after, taken, 'takes', captured))];
 }

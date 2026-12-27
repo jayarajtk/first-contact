@@ -36,6 +36,19 @@
   }
 }
 
+/* Room for two lines, so a longer forecast moves nothing. */
+.forecast {
+  min-height: 2.5rem;
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* The words say it too, so this never relies on colour. */
+.forecast[data-loses='true'] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
 .actions,
 .group {
   display: flex;
@@ -45,6 +58,7 @@
 }
 
 .actions {
+  position: relative;
   justify-content: space-between;
 }
 
@@ -52,4 +66,27 @@
 .group > * {
   width: 12rem;
   min-height: 4.75rem;
+}
+
+@media (min-width: 1024px) {
+  /* Directly above End turn, which it is about. */
+  .forecast {
+    align-content: end;
+    text-align: right;
+  }
+
+  /* Wide enough for each effect and reason to take one line. */
+  .tools > :first-child {
+    width: 14rem;
+  }
+
+  .tools > :last-child {
+    width: 20rem;
+    max-width: none;
+  }
+
+  /* The question lies over these, so they must not take the focus from behind it. */
+  .actions[data-asking='true'] > .tools {
+    visibility: hidden;
+  }
 }

@@ -36,7 +36,7 @@ describe('BorrowPreview contents', () => {
     const panel = preview();
     expect(panel).toHaveTextContent('Trace 0% to 15%');
     expect(panel).toHaveTextContent('Nils will be exposed');
-    expect(panel).toHaveTextContent('If you end the turn now: Ren takes 1 damage.');
+    expect(panel).toHaveTextContent('If you then end the turn: Ren takes 1 damage.');
     expect(panel).not.toHaveTextContent('hunter');
     expect(screen.getByText('Trace 0%')).toBeVisible();
     expect(screen.getByText('Focus 3 of 3')).toBeVisible();
@@ -46,14 +46,14 @@ describe('BorrowPreview contents', () => {
   it('says when nobody would be hurt', async () => {
     await open(withCharacter(start(), 'ren', { covered: true }));
 
-    expect(preview()).toHaveTextContent('If you end the turn now: nobody is hurt.');
+    expect(preview()).toHaveTextContent('If you then end the turn: nobody is hurt.');
   });
 
   it('names everyone who would be hurt, including an exposed lender', async () => {
     await open({ ...start(), turn: 4 });
 
     expect(preview()).toHaveTextContent(
-      'If you end the turn now: Ada takes 1 damage and Nils takes 2 damage.',
+      'If you then end the turn: Ada takes 1 damage and Nils takes 2 damage.',
     );
   });
 
@@ -80,7 +80,7 @@ describe('BorrowPreview contents', () => {
       await user.click(sol().getByRole('button', { name: 'Borrow Fight from Ren' }));
 
       expect(screen.getByRole('dialog')).toHaveTextContent(
-        `If you end the turn now: Ren takes ${String(health)} damage and is captured.`,
+        `If you then end the turn: Ren takes ${String(health)} damage and is captured.`,
       );
     },
   );
@@ -95,8 +95,17 @@ describe('BorrowPreview contents', () => {
     await open({ ...start(), trace: 85 });
 
     expect(preview()).toHaveTextContent(TRACE_WARNING);
-    expect(preview()).not.toHaveTextContent('If you end the turn now');
+    expect(preview()).not.toHaveTextContent('If you then end the turn');
     expect(preview()).not.toHaveTextContent('The hunter');
+  });
+
+  it('does not suggest going quiet when the borrow leaves too little Focus for it', async () => {
+    await open({ ...start(), trace: 90, focus: 1 });
+
+    expect(preview()).toHaveTextContent(
+      'Trace will reach 100%. Ending the turn after this loses the mission.',
+    );
+    expect(preview()).not.toHaveTextContent('Go quiet');
   });
 
   it('says a winning borrow gets everyone out, with no warnings', async () => {

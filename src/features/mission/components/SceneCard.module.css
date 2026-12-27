@@ -103,13 +103,9 @@
 .stepRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  gap: 0 0.75rem;
   min-height: 2.5rem;
-}
-
-.next {
-  min-height: 1.4em;
 }
 
 .step {
@@ -126,10 +122,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.strike {
-  margin: 0;
 }
 
 .strike,
@@ -154,13 +146,13 @@
 
 .actions {
   display: grid;
-  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
   align-items: start;
   gap: 0.5rem;
   margin-top: auto;
 }
 
-/* Room for the button and two lines of reason. */
+/* Room for the button and two lines under it. */
 .actions > * {
   min-height: 4.75rem;
 }

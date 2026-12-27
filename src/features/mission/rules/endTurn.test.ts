@@ -182,24 +182,44 @@ describe('captureCause', () => {
 
   it('names the own crisis alone', () => {
     const lost = endTurn(weakened(newGame(), 'ren'));
-    expect(captureCause(lost, 'ren')).toEqual({ local: true, hunter: false, exposed: false });
+    expect(captureCause(lost, 'ren')).toEqual({
+      local: true,
+      hunter: false,
+      exposed: false,
+      damage: 1,
+    });
   });
 
   it('names the hunter alone', () => {
     const lost = endTurn(weakened(lastTurn({ trace: 50, mostRecentLender: 'nils' }), 'nils'));
-    expect(captureCause(lost, 'nils')).toEqual({ local: false, hunter: true, exposed: false });
+    expect(captureCause(lost, 'nils')).toEqual({
+      local: false,
+      hunter: true,
+      exposed: false,
+      damage: 1,
+    });
   });
 
   it('names both strikes, and exposure', () => {
     const start = lastTurn({ turn: 3, trace: 60, mostRecentLender: 'sol' });
     const lost = endTurn(withCharacter(start, 'sol', { activity: 'lent' }));
-    expect(captureCause(lost, 'sol')).toEqual({ local: true, hunter: true, exposed: true });
+    expect(captureCause(lost, 'sol')).toEqual({
+      local: true,
+      hunter: true,
+      exposed: true,
+      damage: 4,
+    });
   });
 
   it('does not blame the crisis of a clear character', () => {
     const start = lastTurn({ trace: 50, mostRecentLender: 'ren' });
     const lost = endTurn(withCharacter(start, 'ren', { health: 1, stepsCleared: 4 }));
-    expect(captureCause(lost, 'ren')).toEqual({ local: false, hunter: true, exposed: false });
+    expect(captureCause(lost, 'ren')).toEqual({
+      local: false,
+      hunter: true,
+      exposed: false,
+      damage: 1,
+    });
   });
 });
 

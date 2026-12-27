@@ -1,9 +1,9 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import styles from './Guidance.module.css';
 import { Hint } from './Hint';
 
 type GuidanceProps = {
-  /** The sentence about the latest borrow or sync, or `null`. */
+  /** The latest story sentence or, until there is one this turn, what the last turn did. */
   story: string | null;
   /** The hint to show under it, or `null`. */
   hint: string | null;
@@ -16,13 +16,13 @@ type GuidanceProps = {
  */
 export function Guidance({ story, hint, onDismissHint }: GuidanceProps): JSX.Element {
   const stripRef = useRef<HTMLDivElement>(null);
+  const [tabIndex, setTabIndex] = useState<0 | -1>(-1);
 
   useEffect(() => {
     const strip = stripRef.current;
     if (strip === null) return undefined;
     const sizes = new ResizeObserver(() => {
-      // Set on the element, since it follows from layout and nothing else needs to render.
-      strip.tabIndex = strip.scrollHeight > strip.clientHeight ? 0 : -1;
+      setTabIndex(strip.scrollHeight > strip.clientHeight ? 0 : -1);
     });
     // The strip's own size can stay put while its text grows, so the text is watched too.
     const watch = () => {
@@ -43,8 +43,8 @@ export function Guidance({ story, hint, onDismissHint }: GuidanceProps): JSX.Ele
       ref={stripRef}
       role="group"
       aria-label="Guidance"
-      // Focusable from the script but not a tab stop, until the effect finds that it overflows.
-      tabIndex={-1}
+      // A tab stop only while the strip scrolls, which the lint rule on tab stops cannot see.
+      tabIndex={tabIndex}
       className={styles.guide}
     >
       {story !== null && <p className={styles.story}>{story}</p>}

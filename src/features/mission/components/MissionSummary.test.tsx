@@ -136,7 +136,10 @@ describe('MissionSummary after a capture', () => {
   ])('tells what happened to %s, and advises cover', (id, turn, sentence) => {
     show(endTurn(weak({ ...start, turn }, id)));
 
-    expect(screen.getByText(sentence)).toBeVisible();
+    const name = FIRST_CONTACT.characters[id].name;
+    expect(
+      screen.getByText(`${sentence} That did 1 damage and took the last of ${name}'s health.`),
+    ).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
 
@@ -144,7 +147,11 @@ describe('MissionSummary after a capture', () => {
     show(endTurn(weak(hunting('nils'), 'nils')));
 
     expect(heading('Nils was captured')).toBeVisible();
-    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
+    expect(
+      screen.getByText(
+        "The hunter struck Nils. That did 1 damage and took the last of Nils's health.",
+      ),
+    ).toBeVisible();
     expect(advice()).toBe(quietAdvice);
   });
 
@@ -154,7 +161,8 @@ describe('MissionSummary after a capture', () => {
     expect(
       screen.getByText(
         'Sol ran out of air in the vault. The hunter struck at the same moment. ' +
-          'Lending had left Sol exposed, which doubled the damage.',
+          'Lending had left Sol exposed, which doubled the damage. ' +
+          "That did 4 damage and took the last of Sol's health.",
       ),
     ).toBeVisible();
     expect(advice()).toBe(lenderAdvice);
@@ -164,7 +172,10 @@ describe('MissionSummary after a capture', () => {
     show(endTurn(weak(hunting('sol', 3), 'sol')));
 
     expect(
-      screen.getByText('Sol ran out of air in the vault. The hunter struck at the same moment.'),
+      screen.getByText(
+        'Sol ran out of air in the vault. The hunter struck at the same moment. ' +
+          "That did 2 damage and took the last of Sol's health.",
+      ),
     ).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
@@ -173,8 +184,10 @@ describe('MissionSummary after a capture', () => {
     show(endTurn(weak(weak(hunting('nils'), 'nils'), 'ren')));
 
     expect(heading('Ren and Nils were captured')).toBeVisible();
-    expect(screen.getByText('The ambush after the match caught Ren.')).toBeVisible();
-    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
+    expect(
+      screen.getByText(/^The ambush after the match caught Ren\. .*Ren's health/),
+    ).toBeVisible();
+    expect(screen.getByText(/^The hunter struck Nils\. .*Nils's health/)).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
 

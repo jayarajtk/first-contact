@@ -31,9 +31,25 @@
 }
 
 .track {
+  position: relative;
   width: 6rem;
   height: 0.75rem;
   border: 1px solid var(--control-border);
+  border-right: 3px solid var(--danger);
+}
+
+/* Taller than the track, so it still shows once the fill has passed it. */
+.mark {
+  position: absolute;
+  top: -0.3rem;
+  bottom: -0.3rem;
+  width: 2px;
+  background: var(--text);
+}
+
+.marks {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .fill {

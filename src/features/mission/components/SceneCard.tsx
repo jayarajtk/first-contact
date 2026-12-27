@@ -1,8 +1,9 @@
 import { useId, useRef, type JSX } from 'react';
 import { flushSync } from 'react-dom';
+import { EFFECTS, STRIKES } from '../content/copy';
 import { skillName, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
-import { turnsUntilStrike } from '../rules/forecast';
+import { strikeOutlook, type StrikeOutlook } from '../rules/forecast';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import { ActionButton } from './ActionButton';
 import { BorrowPreview } from './BorrowPreview';
@@ -30,13 +31,13 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   const { health, stepsCleared, activity, covered } = game.characters[id];
   const step = currentStep(game, id);
   const nextSteps = steps.slice(stepsCleared + 1);
-  const strikeIn = turnsUntilStrike(game, id);
+  const strikes = strikeLabels(strikeOutlook(game, id));
+  const struckThisTurn = strikes.some(({ imminent }) => imminent);
   const lender = CHARACTER_IDS.find((other) => characters[other].skill === step);
   const statuses = [
-    activity === 'lent' && 'Exposed',
+    // Cover blocks all damage, so there is nothing left for exposure to double.
+    activity === 'lent' && !covered && 'Exposed',
     covered && 'In cover',
-    game.hunterCity === id && 'Hunter here',
-    step === null && 'Clear',
   ].filter((status) => status !== false);
 
   const actionButton = (label: string, action: PlayerAction): JSX.Element => (
@@ -46,6 +47,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       ref={action.type === 'borrow' ? borrowRef : undefined}
       label={label}
       reason={actionReason(game, action)}
+      effect={action.type === 'cover' ? EFFECTS.cover : undefined}
       onBlocked={onBlocked}
       onActivate={(button) => {
         if (action.type === 'borrow') {
@@ -66,7 +68,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       className={styles.card}
       aria-labelledby={headingId}
       data-city={id}
-      data-imminent={strikeIn === 0}
+      data-imminent={struckThisTurn}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
       <div className={styles.content} inert={previewLender !== null}>
@@ -88,18 +90,17 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
         </header>
         <p className={styles.detail}>{crisis}</p>
         <div className={styles.stepRow}>
-          {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
-          <p className={styles.strike} data-imminent={strikeIn === 0}>
-            {strikeText(strikeIn)}
-          </p>
-        </div>
-        {/* Empty rows stay, so a move never changes the height of a scene. */}
-        <div className={styles.next}>
+          <p className={styles.step}>{step === null ? 'Clear' : `Now: ${skillName(step)}`}</p>
           {nextSteps.length > 0 && (
             <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
           )}
         </div>
         <ul className={styles.badges}>
+          {strikes.map(({ text, imminent }) => (
+            <li key={text} className={styles.strike} data-imminent={imminent}>
+              {text}
+            </li>
+          ))}
           {statuses.map((status) => (
             <li key={status} className={styles.status}>
               {status}
@@ -143,8 +144,16 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   );
 }
 
-function strikeText(turns: number | null): string {
-  if (turns === null) return 'No more strikes';
-  if (turns === 0) return 'Strike this turn';
-  return `Strike in ${String(turns)} ${turns === 1 ? 'turn' : 'turns'}`;
+type StrikeLabel = { text: string; imminent: boolean };
+
+function strikeLabels({ localIn, hunter, blocked }: StrikeOutlook): StrikeLabel[] {
+  const labels: StrikeLabel[] = [];
+  if (localIn === null) labels.push({ text: STRIKES.over, imminent: false });
+  else if (localIn > 0) labels.push({ text: STRIKES.later(localIn), imminent: false });
+  else labels.push({ text: blocked ? STRIKES.blocked : STRIKES.now, imminent: !blocked });
+
+  if (hunter) {
+    labels.push({ text: blocked ? STRIKES.hunterBlocked : STRIKES.hunter, imminent: !blocked });
+  }
+  return labels;
 }

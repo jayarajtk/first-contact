@@ -1,6 +1,14 @@
-import { skillName } from '../rules/applyAction';
-import { captureCause } from '../rules/forecast';
-import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../rules/types';
+import { skillName, type PlayerAction } from '../rules/applyAction';
+import { currentStep } from '../rules/createGame';
+import { canQuietBelowLimit, captureCause, forecast } from '../rules/forecast';
+import { resolveStrikes } from '../rules/resolveStrikes';
+import {
+  CHARACTER_IDS,
+  type CharacterId,
+  type GameState,
+  type MissionDef,
+  type Skill,
+} from '../rules/types';
 
 /** One sentence for each possible borrow: the actor, then the skill they borrow. */
 const BORROW_LINES: Record<CharacterId, Partial<Record<Skill, string>>> = {
@@ -35,6 +43,32 @@ export const HINTS: Record<1 | 2, string> = {
   2: 'Lending leaves a character exposed. If they are struck this turn, damage doubles. Take cover to protect them.',
 };
 
+/** What an action does, shown under its button whether or not it is available. */
+export const EFFECTS = {
+  cover: 'No damage this turn',
+  quiet: ({ quietTrace }: MissionDef) => `Trace -${String(quietTrace)}%`,
+  sync: ({ syncTrace }: MissionDef) => `Everyone advances, no damage, trace +${String(syncTrace)}%`,
+};
+
+export function traceMarks({ hunterAt, lossAt }: MissionDef): string {
+  return `${String(hunterAt)}% hunter, ${String(lossAt)}% mission lost`;
+}
+
+/** The Sync status once the links are made but this turn's Focus is partly spent. */
+export function syncNeedsFocus(focus: number): string {
+  return `all four are linked, but it needs ${String(focus)} Focus`;
+}
+
+/** The labels on a character's strikes. Words change with the state, never colour alone. */
+export const STRIKES = {
+  over: 'Crisis over',
+  now: 'Strike this turn',
+  blocked: 'Strike blocked',
+  later: (turns: number) => `Strike in ${String(turns)} ${turns === 1 ? 'turn' : 'turns'}`,
+  hunter: 'Hunter strike',
+  hunterBlocked: 'Hunter blocked',
+};
+
 export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
 
 /** The consequences listed in a borrow preview. */
@@ -42,13 +76,53 @@ export const PREVIEW = {
   win: 'This gets everyone out.',
   trace: (from: number, to: number) => `Trace ${String(from)}% to ${String(to)}%`,
   exposed: (name: string) => `${name} will be exposed: damage doubles this turn.`,
-  traceLimit: (limit: number) =>
-    `Trace will reach ${String(limit)}%. Go quiet or win before ending the turn.`,
+  traceLimit: (limit: number, canQuiet: boolean) =>
+    `Trace will reach ${String(limit)}%. ` +
+    (canQuiet
+      ? 'Go quiet or win before ending the turn.'
+      : 'Ending the turn after this loses the mission.'),
   hunterGoes: (city: string) => `The hunter will go to ${city}.`,
   hunterStays: (city: string) => `The hunter will stay in ${city}.`,
   hunterLeaves: (city: string) => `The hunter will leave ${city}.`,
-  endingNow: (hurt: string | null) => `If you end the turn now: ${hurt ?? 'nobody is hurt'}.`,
+  // Not "now", which is what the line beside End turn says about the turn without this borrow.
+  endingAfter: (hurt: string | null) => `If you then end the turn: ${hurt ?? 'nobody is hurt'}.`,
 };
+
+/** Where the hunter goes between two states, the second being before its end of turn. */
+export function hunterForecast(from: CharacterId | null, state: GameState): string | null {
+  const { characters } = state.mission;
+  const { hunterCity: to } = forecast(state);
+  if (to !== null) {
+    const move = from === to ? PREVIEW.hunterStays : PREVIEW.hunterGoes;
+    return move(characters[to].city);
+  }
+  return from === null ? null : PREVIEW.hunterLeaves(characters[from].city);
+}
+
+/** What ending the turn now would do, and whether that would lose the mission. */
+export function describeForecast(game: GameState): { text: string; loses: boolean } {
+  const { traceLoss, damage } = forecast(game);
+  if (traceLoss) return { text: traceWarning(game), loses: true };
+
+  const { taken, captured } = resolveStrikes(game, damage);
+  const hurt = damageClauses(game, taken, 'takes', captured) ?? 'nobody is hurt';
+  const loses = captured.length > 0;
+  const sentences = [
+    `If you end the turn now: ${hurt}.`,
+    loses ? 'That loses the mission.' : null,
+    hunterForecast(game.hunterCity, game),
+  ];
+  return { text: sentences.filter((sentence) => sentence !== null).join(' '), loses };
+}
+
+/** The trace only passes the limit during a turn, so undoing is always a way back. */
+function traceWarning(game: GameState): string {
+  const limit = String(game.mission.lossAt);
+  const advice = canQuietBelowLimit(game)
+    ? `Undo, or go quiet to get below ${limit}%.`
+    : `Undo to get back below ${limit}%.`;
+  return `Trace is at ${String(game.trace)}%: ending the turn loses the mission. ${advice}`;
+}
 
 export function previewTitle(actor: string, skill: Skill, lender: string): string {
   return `${actor} borrows ${skillName(skill)} from ${lender}`;
@@ -58,12 +132,63 @@ export function linkDescription(first: string, second: string): string {
   return `${first} and ${second} are linked`;
 }
 
-/** Sync as heard: the story, who it moved on and what it cost in trace. */
-export function describeSync(before: GameState, after: GameState): string {
+/** The story sentence for a borrow or Sync, or `null` for any other move. */
+export function storyFor(before: GameState, action: PlayerAction): string | null {
+  if (action.type === 'sync') return SYNC_LINE;
+  if (action.type !== 'borrow') return null;
+  const skill = currentStep(before, action.actor);
+  return skill === null ? null : borrowLine(action.actor, skill);
+}
+
+/**
+ * A move as heard. The summary says how a mission ended, so a winning move is only its story.
+ */
+export function describeMove(before: GameState, action: PlayerAction, after: GameState): string {
+  const newlyLosing =
+    after.outcome.status === 'playing' && forecast(after).traceLoss && !forecast(before).traceLoss;
+  const warning = newlyLosing ? traceWarning(after) : null;
+  // The warning gives the trace, so Sync need not say it as well.
+  const trace = action.type === 'sync' && !newlyLosing ? traceNow(after) : null;
+  return [moveResult(before, action, after), trace, warning]
+    .filter((text) => text !== null)
+    .join(' ');
+}
+
+function moveResult(before: GameState, action: PlayerAction, after: GameState): string {
+  const { characters } = after.mission;
+  switch (action.type) {
+    case 'use': {
+      if (after.outcome.status !== 'playing') return '';
+      const { name, skill } = characters[action.actor];
+      const next = currentStep(after, action.actor);
+      const used = `${name} used ${skillName(skill)}`;
+      return next === null ? `${used} and is clear.` : `${used}. Next is ${skillName(next)}.`;
+    }
+    case 'borrow':
+      return storyFor(before, action) ?? '';
+    case 'cover':
+      return `${characters[action.target].name} is in cover.`;
+    case 'quiet':
+      return traceNow(after);
+    case 'sync':
+      return describeSync(before, after);
+  }
+}
+
+function traceNow({ trace }: GameState): string {
+  return `Trace is now ${String(trace)}%.`;
+}
+
+export function describeUndo({ focus, trace }: GameState): string {
+  return `Move undone. Focus ${String(focus)}, trace ${String(trace)}%.`;
+}
+
+/** Sync as heard: the story and who it moved on. */
+function describeSync(before: GameState, after: GameState): string {
   const advanced = CHARACTER_IDS.filter(
     (id) => after.characters[id].stepsCleared > before.characters[id].stepsCleared,
   ).map((id) => after.mission.characters[id].name);
-  return `${SYNC_LINE} ${list(advanced)} advanced. Trace is now ${String(after.trace)}%.`;
+  return `${SYNC_LINE} ${list(advanced)} advanced.`;
 }
 
 export function borrowLine(actor: CharacterId, skill: Skill): string {
@@ -130,11 +255,12 @@ function captureEnding(game: GameState, captured: readonly CharacterId[]): Endin
   const causes = captured.map((id) => ({ id, ...captureCause(game, id) }));
   const verb = captured.length === 1 ? 'was' : 'were';
 
-  const verdict = causes.map(({ id, local, hunter, exposed }) => {
+  const verdict = causes.map(({ id, local, hunter, exposed, damage }) => {
     const sentences = [
       local ? CRISIS_CAPTURES[id] : `The hunter struck ${name(id)}.`,
       local && hunter && 'The hunter struck at the same moment.',
       exposed && `Lending had left ${name(id)} exposed, which doubled the damage.`,
+      `That did ${String(damage)} damage and took the last of ${name(id)}'s health.`,
     ];
     return sentences.filter((sentence) => typeof sentence === 'string').join(' ');
   });
@@ -177,8 +303,8 @@ export function damageClauses(
 }
 
 /**
- * What ending a turn did, for players who cannot see the board change. A turn that ends the
- * mission is left to the summary, which takes the focus.
+ * What ending a turn did, shown above the scenes and announced. A turn that ends the mission is
+ * left to the summary, which takes the focus.
  */
 export function describeTurn(before: GameState, after: GameState): string {
   const lostHealth = (id: CharacterId): number =>

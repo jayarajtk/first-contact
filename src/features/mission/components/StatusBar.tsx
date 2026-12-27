@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { syncNeedsFocus, traceMarks } from '../content/copy';
 import { linkGroups } from '../rules/links';
 import type { CharacterId, GameState } from '../rules/types';
 import styles from './StatusBar.module.css';
@@ -22,7 +23,13 @@ export function StatusBar({ game }: { game: GameState }): JSX.Element {
             className={styles.fill}
             style={{ width: `${String(Math.min(100, (trace / mission.lossAt) * 100))}%` }}
           />
+          {/* The end of the track is the other mark: the trace that loses the mission. */}
+          <span
+            className={styles.mark}
+            style={{ left: `${String((mission.hunterAt / mission.lossAt) * 100)}%` }}
+          />
         </span>
+        <span className={styles.marks}>{traceMarks(mission)}</span>
       </p>
       {playing && <p className={styles.line}>{`Sync: ${syncProgress(game)}`}</p>}
     </div>
@@ -34,7 +41,11 @@ function syncProgress(game: GameState): string {
 
   // The largest group is the network the others still have to join; ties go to the first.
   const [network = [], ...others] = linkGroups(game.links).sort((a, b) => b.length - a.length);
-  if (others.length === 0) return 'ready';
+  if (others.length === 0) {
+    const { syncFocus } = game.mission;
+    if (game.focus >= syncFocus) return 'ready';
+    return syncNeedsFocus(syncFocus);
+  }
   if (network.length === 1) return 'no one is linked yet';
 
   const names = (ids: CharacterId[]) =>
