@@ -19,7 +19,8 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; reason:
 
 /** Validates and applies one action. A blocked action costs nothing. */
 export function applyAction(state: GameState, action: PlayerAction): ActionResult {
-  if (state.outcome.status !== 'playing') return blocked('The mission is over.');
+  const over = missionOverReason(state);
+  if (over !== null) return blocked(over);
   // Sync has its own Focus cost and reasons, so it skips the check for the other actions.
   if (action.type === 'sync') return sync(state);
   if (state.focus < state.mission.actionFocus) return blocked('Not enough Focus.');
@@ -34,6 +35,11 @@ export function applyAction(state: GameState, action: PlayerAction): ActionResul
     case 'quiet':
       return goQuiet(state);
   }
+}
+
+/** Why nothing more can be done in a finished mission, or `null` while it is being played. */
+export function missionOverReason(state: GameState): string | null {
+  return state.outcome.status === 'playing' ? null : 'The mission is over.';
 }
 
 function applyOwnSkill(state: GameState, actor: CharacterId): ActionResult {

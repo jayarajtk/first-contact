@@ -1,6 +1,6 @@
 import { useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
-import type { PlayerAction } from '../rules/applyAction';
+import { missionOverReason, type PlayerAction } from '../rules/applyAction';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type GameState } from '../rules/types';
 import {
@@ -48,13 +48,12 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
     endTurnRef.current?.focus();
   };
 
-  const outcome = outcomeLine(game);
-
   return (
     <main className={styles.screen}>
-      <h1 className={styles.title}>{game.mission.title}</h1>
-      <StatusBar game={game} />
-      {outcome !== null && <p className={styles.outcome}>{outcome}</p>}
+      <header className={styles.header}>
+        <h1 className={styles.title}>{game.mission.title}</h1>
+        <StatusBar game={game} outcome={outcomeLine(game)} />
+      </header>
       <div className={styles.scenes}>
         {CHARACTER_IDS.map((id) => (
           <SceneCard key={id} game={game} id={id} onPlay={play} />
@@ -88,7 +87,7 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
           <ActionButton
             ref={endTurnRef}
             label="End turn"
-            reason={game.outcome.status === 'playing' ? null : 'The mission is over.'}
+            reason={missionOverReason(game)}
             onActivate={requestEndTurn}
           />
         </div>

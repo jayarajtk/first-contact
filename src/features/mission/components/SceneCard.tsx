@@ -33,6 +33,8 @@ export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
 
   const actionButton = (label: string, action: PlayerAction): JSX.Element => (
     <ActionButton
+      // A different action is a different button, so focus is never silently relabelled.
+      key={label}
       label={label}
       reason={actionReason(game, action)}
       onActivate={(button) => {
@@ -69,14 +71,19 @@ export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
       </header>
       <p className={styles.detail}>{`Skill: ${skillName(skill)}`}</p>
       <p className={styles.detail}>{crisis}</p>
-      {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
-      {nextSteps.length > 0 && (
-        <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
-      )}
-      <ul className={styles.badges}>
-        <li className={styles.strike} data-imminent={strikeIn === 0}>
+      <div className={styles.stepRow}>
+        {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
+        <p className={styles.strike} data-imminent={strikeIn === 0}>
           {strikeText(strikeIn)}
-        </li>
+        </p>
+      </div>
+      {/* Empty rows stay, so a move never changes the height of a scene. */}
+      <div className={styles.next}>
+        {nextSteps.length > 0 && (
+          <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
+        )}
+      </div>
+      <ul className={styles.badges}>
         {statuses.map((status) => (
           <li key={status} className={styles.status}>
             {status}

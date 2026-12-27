@@ -1,10 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { PlayerAction } from '../rules/applyAction';
 import { createGame } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
-import { play, withCharacter } from '../rules/testHelpers';
+import { withCharacter } from '../rules/testHelpers';
 import type { GameState } from '../rules/types';
 import { createSession, type SessionState } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
@@ -30,12 +29,6 @@ function expectUnavailable(element: HTMLElement, reason: string): void {
   expect(element).toHaveAccessibleDescription(reason);
   expect(element).not.toBeDisabled();
 }
-
-const borrow = (actor: 'ada' | 'ren' | 'sol', lender: 'ren' | 'sol' | 'nils'): PlayerAction => ({
-  type: 'borrow',
-  actor,
-  lender,
-});
 
 describe('MissionScreen at the start', () => {
   it('shows the title, the status and four scenes', () => {
@@ -142,6 +135,18 @@ describe('MissionScreen actions', () => {
   });
 });
 
+describe('MissionScreen borrow after borrow', () => {
+  it('moves focus to the heading when one Borrow button replaces another', async () => {
+    const user = setup(withCharacter(createGame(FIRST_CONTACT), 'ren', { stepsCleared: 1 }));
+
+    ren().getByRole('button', { name: 'Borrow Slip from Sol' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(ren().getByRole('button', { name: 'Borrow Treat from Ada' })).toBeInTheDocument();
+    expect(ren().getByRole('heading', { name: 'Ren, Osaka' })).toHaveFocus();
+  });
+});
+
 describe('MissionScreen end turn', () => {
   const question = 'End turn without acting?';
   const confirmation = () => screen.queryByRole('dialog', { name: question });
@@ -219,10 +224,28 @@ describe('MissionScreen end turn', () => {
 });
 
 describe('MissionScreen sync progress', () => {
-  it('names who is not yet linked', () => {
-    setup(play(createGame(FIRST_CONTACT), borrow('ada', 'ren')));
+  it.each<[string, GameState['links']]>([
+    ['Sync: no one is linked yet', []],
+    ['Sync: Sol and Nils linked. Ada and Ren still on their own.', [['sol', 'nils']]],
+    ['Sync: Ada and Ren linked. Sol and Nils still on their own.', [['ada', 'ren']]],
+    [
+      'Sync: Sol and Nils not yet linked to Ada and Ren',
+      [
+        ['ada', 'ren'],
+        ['sol', 'nils'],
+      ],
+    ],
+    [
+      'Sync: Nils not yet linked to Ada, Ren, and Sol',
+      [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+      ],
+    ],
+  ])('says "%s"', (line, links) => {
+    setup({ ...createGame(FIRST_CONTACT), links });
 
-    expect(screen.getByText('Sync: Sol and Nils not yet linked to Ada and Ren')).toBeVisible();
+    expect(screen.getByText(line)).toBeVisible();
   });
 
   it('says when sync is ready and when it has been used', async () => {
