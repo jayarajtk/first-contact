@@ -3,22 +3,11 @@ import { applyAction, type PlayerAction } from './applyAction';
 import { createGame } from './createGame';
 import { FIRST_CONTACT } from './firstContact';
 import { addLink, allConnected } from './links';
-import { play } from './testHelpers';
-import type { CharacterId, CharacterState, GameState, Link } from './types';
+import { play, withCharacter } from './testHelpers';
+import type { GameState, Link } from './types';
 
 function newGame(): GameState {
   return createGame(FIRST_CONTACT);
-}
-
-function withCharacter(
-  state: GameState,
-  id: CharacterId,
-  changes: Partial<CharacterState>,
-): GameState {
-  return {
-    ...state,
-    characters: { ...state.characters, [id]: { ...state.characters[id], ...changes } },
-  };
 }
 
 const renFights: PlayerAction = { type: 'use', actor: 'ren' };

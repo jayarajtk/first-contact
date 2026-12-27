@@ -19,6 +19,10 @@ export type MissionDef = {
   title: string;
   characters: Record<CharacterId, CharacterDef>;
   maxHealth: number;
+  /** Damage dealt by one strike, local or from the hunter. */
+  strikeDamage: number;
+  /** Multiplies all damage taken by an exposed character. */
+  exposedMultiplier: number;
   focusPerTurn: number;
   /** Focus spent by each action other than Sync. */
   actionFocus: number;

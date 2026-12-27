@@ -41,6 +41,8 @@ export const FIRST_CONTACT: MissionDef = {
     },
   },
   maxHealth: 3,
+  strikeDamage: 1,
+  exposedMultiplier: 2,
   focusPerTurn: 3,
   actionFocus: 1,
   borrowTrace: 15,
