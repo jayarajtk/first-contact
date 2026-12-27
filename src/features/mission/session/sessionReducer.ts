@@ -7,9 +7,6 @@ export type SessionState = {
   game: GameState;
   /** The game before each move made this turn, most recent last. */
   undoStack: readonly GameState[];
-  lastAction: PlayerAction | { type: 'endTurn' } | null;
-  /** Why the last move was blocked, or `null`. */
-  notice: string | null;
 };
 
 export type SessionAction =
@@ -19,7 +16,7 @@ export type SessionAction =
   | { type: 'restart' };
 
 export function createSession(mission: MissionDef): SessionState {
-  return { game: createGame(mission), undoStack: [], lastAction: null, notice: null };
+  return { game: createGame(mission), undoStack: [] };
 }
 
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
@@ -37,36 +34,24 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
 
 function play(state: SessionState, action: PlayerAction): SessionState {
   const result = applyAction(state.game, action);
-  if (!result.ok) return { ...state, notice: result.reason };
+  if (!result.ok) return state;
 
   // A move that ends the mission is final.
   const over = result.state.outcome.status !== 'playing';
   return {
     game: result.state,
     undoStack: over ? [] : [...state.undoStack, state.game],
-    lastAction: action,
-    notice: null,
   };
 }
 
 function finishTurn(state: SessionState): SessionState {
   if (state.game.outcome.status !== 'playing') return state;
-  return {
-    game: endTurn(state.game),
-    undoStack: [],
-    lastAction: { type: 'endTurn' },
-    notice: null,
-  };
+  return { game: endTurn(state.game), undoStack: [] };
 }
 
 /** The stack is empty once the mission is over, so a finished mission cannot be undone. */
 function undoMove(state: SessionState): SessionState {
   const previous = state.undoStack.at(-1);
   if (previous === undefined) return state;
-  return {
-    game: previous,
-    undoStack: state.undoStack.slice(0, -1),
-    lastAction: null,
-    notice: null,
-  };
+  return { game: previous, undoStack: state.undoStack.slice(0, -1) };
 }

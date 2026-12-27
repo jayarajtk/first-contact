@@ -41,12 +41,10 @@ function oneStepFromWinning(): SessionState {
 }
 
 describe('createSession', () => {
-  it('starts a new game with nothing to undo or report', () => {
+  it('starts a new game with nothing to undo', () => {
     expect(createSession(FIRST_CONTACT)).toEqual({
       game: createGame(FIRST_CONTACT),
       undoStack: [],
-      lastAction: null,
-      notice: null,
     });
   });
 });
@@ -59,27 +57,12 @@ describe('play', () => {
 
     expect(state.game.links).toEqual([['ada', 'ren']]);
     expect(state.undoStack).toEqual([start.game]);
-    expect(state.lastAction).toEqual({ type: 'borrow', actor: 'ada', lender: 'ren' });
   });
 
-  it('reports why a move is blocked and changes nothing else', () => {
+  it('changes nothing when a move is blocked', () => {
     const before = run(createSession(FIRST_CONTACT), renUsesFight);
 
-    const state = run(before, renUsesFight);
-
-    expect(state.notice).toBe('Ren has already acted this turn.');
-    expect(state.game).toBe(before.game);
-    expect(state.undoStack).toBe(before.undoStack);
-    expect(state.lastAction).toBe(before.lastAction);
-  });
-
-  it('clears the notice on the next successful move', () => {
-    const blocked = run(createSession(FIRST_CONTACT), goQuiet);
-
-    const state = run(blocked, renUsesFight);
-
-    expect(blocked.notice).toBe('There is no trace to reduce.');
-    expect(state.notice).toBeNull();
+    expect(run(before, renUsesFight)).toBe(before);
   });
 
   it('empties the undo stack on the winning move', () => {
@@ -92,13 +75,10 @@ describe('play', () => {
     expect(state.undoStack).toEqual([]);
   });
 
-  it('reports that the mission is over after it ends', () => {
+  it('changes nothing after the mission ends', () => {
     const won = run(oneStepFromWinning(), renUsesFight);
 
-    const state = run(won, goQuiet);
-
-    expect(state.notice).toBe('The mission is over.');
-    expect(state.game).toBe(won.game);
+    expect(run(won, goQuiet)).toBe(won);
   });
 });
 
@@ -108,13 +88,6 @@ describe('endTurn', () => {
 
     expect(state.game.turn).toBe(2);
     expect(state.undoStack).toEqual([]);
-    expect(state.lastAction).toEqual({ type: 'endTurn' });
-  });
-
-  it('clears the notice', () => {
-    const state = run(createSession(FIRST_CONTACT), goQuiet, endTurn);
-
-    expect(state.notice).toBeNull();
   });
 
   it('changes nothing once the mission is over', () => {
@@ -144,13 +117,6 @@ describe('undo', () => {
 
     expect(state.game).toBe(afterOne.game);
     expect(state.undoStack).toEqual(afterOne.undoStack);
-  });
-
-  it('clears the last action and the notice', () => {
-    const state = run(createSession(FIRST_CONTACT), renUsesFight, renUsesFight, undo);
-
-    expect(state.lastAction).toBeNull();
-    expect(state.notice).toBeNull();
   });
 
   it('changes nothing when there is no move to take back', () => {
