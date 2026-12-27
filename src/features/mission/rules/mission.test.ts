@@ -135,18 +135,28 @@ function reachableStates(mission: MissionDef, actions: readonly PlayerAction[]):
   return states;
 }
 
+/** Every action but borrowing. A new type of action fails the type check until it is listed. */
+const WITHOUT_BORROWING: Record<
+  Exclude<PlayerAction['type'], 'borrow'>,
+  readonly PlayerAction[]
+> = {
+  use: CHARACTER_IDS.map((actor) => ({ type: 'use', actor })),
+  cover: CHARACTER_IDS.map((target) => ({ type: 'cover', target })),
+  quiet: [{ type: 'quiet' }],
+  sync: [{ type: 'sync' }],
+};
+
+function totalStepsCleared(state: GameState): number {
+  return CHARACTER_IDS.reduce((total, id) => total + state.characters[id].stepsCleared, 0);
+}
+
 describe('without borrowing', () => {
   it('cannot be won', () => {
-    const actions: PlayerAction[] = [
-      ...CHARACTER_IDS.map((actor): PlayerAction => ({ type: 'use', actor })),
-      ...CHARACTER_IDS.map((target): PlayerAction => ({ type: 'cover', target })),
-      { type: 'quiet' },
-      { type: 'sync' },
-    ];
+    const states = reachableStates(FIRST_CONTACT, Object.values(WITHOUT_BORROWING).flat());
 
-    const states = reachableStates(FIRST_CONTACT, actions);
-
-    expect(states.length).toBeGreaterThan(1);
+    // Ren and Nils can each clear their first step alone, so the search did play the game.
+    const most = states.reduce((max, state) => Math.max(max, totalStepsCleared(state)), 0);
+    expect(most).toBe(2);
     expect(states.filter((state) => state.outcome.status === 'won')).toEqual([]);
   });
 });

@@ -70,6 +70,20 @@ describe('sync', () => {
     expect(sync(start).outcome).toEqual({ status: 'won' });
   });
 
+  it.each([70, 75])('wins from trace %i, though that takes it to the limit or past it', (trace) => {
+    let start: GameState = { ...linkedGame(), trace };
+    start = withCharacter(start, 'ada', { stepsCleared: 2 });
+    start = withCharacter(start, 'ren', { stepsCleared: 3 });
+    start = withCharacter(start, 'sol', { stepsCleared: 2 });
+    start = withCharacter(start, 'nils', { stepsCleared: 3 });
+
+    const g = sync(start);
+
+    expect(g.trace).toBe(trace + 30);
+    expect(g.outcome).toEqual({ status: 'won' });
+    expect(endTurn(g)).toBe(g);
+  });
+
   it('leaves the input state unchanged', () => {
     const state = linkedGame();
     const before = structuredClone(state);
