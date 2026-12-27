@@ -21,6 +21,7 @@ const solBorrowsFromNils: SessionAction = {
   action: { type: 'borrow', actor: 'sol', lender: 'nils' },
 };
 const renUsesFight: SessionAction = { type: 'play', action: { type: 'use', actor: 'ren' } };
+const coverRen: SessionAction = { type: 'play', action: { type: 'cover', target: 'ren' } };
 const goQuiet: SessionAction = { type: 'play', action: { type: 'quiet' } };
 const endTurn: SessionAction = { type: 'endTurn' };
 const undo: SessionAction = { type: 'undo' };
@@ -82,8 +83,11 @@ describe('play', () => {
   });
 
   it('empties the undo stack on the winning move', () => {
-    const state = run(oneStepFromWinning(), renUsesFight);
+    const covered = run(oneStepFromWinning(), coverRen);
 
+    const state = run(covered, renUsesFight);
+
+    expect(covered.undoStack).toHaveLength(1);
     expect(state.game.outcome).toEqual({ status: 'won' });
     expect(state.undoStack).toEqual([]);
   });
@@ -161,9 +165,13 @@ describe('undo', () => {
     expect(run(state, undo)).toBe(state);
   });
 
-  it('cannot take back the winning move', () => {
-    const won = run(oneStepFromWinning(), renUsesFight);
+  it('cannot take back the winning move or any move before it', () => {
+    const covered = run(oneStepFromWinning(), coverRen);
 
+    const won = run(covered, renUsesFight);
+
+    expect(covered.undoStack).toHaveLength(1);
+    expect(won.game.outcome).toEqual({ status: 'won' });
     expect(run(won, undo)).toBe(won);
   });
 });
