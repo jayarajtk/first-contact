@@ -1,5 +1,5 @@
 import { currentStep } from './createGame';
-import { addLink } from './links';
+import { addLink, allConnected } from './links';
 import {
   CHARACTER_IDS,
   type CharacterId,
@@ -20,6 +20,8 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; reason:
 /** Validates and applies one action. A blocked action costs nothing. */
 export function applyAction(state: GameState, action: PlayerAction): ActionResult {
   if (state.outcome.status !== 'playing') return blocked('The mission is over.');
+  // Sync has its own Focus cost and reasons, so it skips the check for the other actions.
+  if (action.type === 'sync') return sync(state);
   if (state.focus < state.mission.actionFocus) return blocked('Not enough Focus.');
 
   switch (action.type) {
@@ -31,8 +33,6 @@ export function applyAction(state: GameState, action: PlayerAction): ActionResul
       return cover(state, action.target);
     case 'quiet':
       return goQuiet(state);
-    case 'sync':
-      return blocked('Sync is not ready.');
   }
 }
 
@@ -86,6 +86,25 @@ function goQuiet(state: GameState): ActionResult {
   return spendFocus({ ...state, trace: Math.max(0, state.trace - state.mission.quietTrace) });
 }
 
+/** Clears a step for everyone at once, whatever it needs. Nobody's activity changes. */
+function sync(state: GameState): ActionResult {
+  const { syncFocus, syncTrace } = state.mission;
+  // The order of these checks decides which reason the player sees.
+  if (state.syncUsed) return blocked('Sync can only be used once.');
+  if (!allConnected(state.links)) return blocked('Link all four characters first.');
+  if (state.focus < syncFocus) return blocked(`Sync needs all ${String(syncFocus)} Focus.`);
+
+  const advanced = CHARACTER_IDS.reduce<GameState>(advanceStep, state);
+  const synced = winIfAllClear({
+    ...advanced,
+    focus: state.focus - syncFocus,
+    trace: state.trace + syncTrace,
+    syncUsed: true,
+    syncedThisTurn: true,
+  });
+  return { ok: true, state: synced };
+}
+
 /** Why a character cannot clear a step or lend this turn, or `null` if they can. */
 function busyReason(state: GameState, id: CharacterId): string | null {
   const name = nameOf(state, id);
@@ -101,12 +120,18 @@ function busyReason(state: GameState, id: CharacterId): string | null {
 
 /** Marks the actor's current step as cleared, winning the mission if it was the last one. */
 function clearStep(state: GameState, actor: CharacterId): GameState {
-  const next = withCharacter(state, actor, {
-    stepsCleared: state.characters[actor].stepsCleared + 1,
-    activity: 'acted',
-  });
-  const won = CHARACTER_IDS.every((id) => currentStep(next, id) === null);
-  return won ? { ...next, outcome: { status: 'won' } } : next;
+  return winIfAllClear(withCharacter(advanceStep(state, actor), actor, { activity: 'acted' }));
+}
+
+/** Moves a character past their current step. A clear character is left as they are. */
+function advanceStep(state: GameState, id: CharacterId): GameState {
+  if (currentStep(state, id) === null) return state;
+  return withCharacter(state, id, { stepsCleared: state.characters[id].stepsCleared + 1 });
+}
+
+function winIfAllClear(state: GameState): GameState {
+  const won = CHARACTER_IDS.every((id) => currentStep(state, id) === null);
+  return won ? { ...state, outcome: { status: 'won' } } : state;
 }
 
 function withCharacter(

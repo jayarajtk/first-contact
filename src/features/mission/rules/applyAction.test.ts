@@ -214,10 +214,6 @@ describe('blocked actions', () => {
   it('blocks going quiet with no trace', () => {
     expectBlocked(newGame(), { type: 'quiet' }, 'There is no trace to reduce.');
   });
-
-  it('blocks Sync for now', () => {
-    expect(applyAction(newGame(), { type: 'sync' }).ok).toBe(false);
-  });
 });
 
 describe('play', () => {
