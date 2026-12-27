@@ -1,0 +1,51 @@
+import type { MissionDef } from './types';
+
+export const FIRST_CONTACT: MissionDef = {
+  title: 'First Contact',
+  characters: {
+    ada: {
+      name: 'Ada',
+      city: 'Lagos',
+      skill: 'treat',
+      crisis: 'Trapped in a clinic by armed men',
+      steps: ['fight', 'treat', 'hack'],
+      strikeEvery: 2,
+      strikeOffset: 0,
+    },
+    ren: {
+      name: 'Ren',
+      city: 'Osaka',
+      skill: 'fight',
+      crisis: 'Ambushed after a match',
+      steps: ['fight', 'slip', 'treat', 'fight'],
+      strikeEvery: 2,
+      strikeOffset: 1,
+    },
+    sol: {
+      name: 'Sol',
+      city: 'Lima',
+      skill: 'slip',
+      crisis: 'Sealed in a vault with little air',
+      steps: ['hack', 'slip', 'fight'],
+      strikeEvery: 3,
+      strikeOffset: 0,
+    },
+    nils: {
+      name: 'Nils',
+      city: 'Oslo',
+      skill: 'hack',
+      crisis: 'His building is locked down around him',
+      steps: ['hack', 'slip', 'treat', 'hack'],
+      strikeEvery: 4,
+      strikeOffset: 0,
+    },
+  },
+  maxHealth: 3,
+  focusPerTurn: 3,
+  borrowTrace: 15,
+  quietTrace: 15,
+  syncTrace: 30,
+  syncFocus: 3,
+  hunterAt: 50,
+  lossAt: 100,
+};
