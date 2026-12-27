@@ -1,0 +1,311 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
+
+/** Every test also fails on a script error, a console complaint or a blocked resource. */
+const test = base.extend<{ cleanConsole: undefined }>({
+  cleanConsole: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error' || message.type() === 'warning') {
+          problems.push(message.text());
+        }
+      });
+      page.on('pageerror', (error) => {
+        problems.push(error.message);
+      });
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          console.error(`CSP blocked ${event.blockedURI} by ${event.violatedDirective}`);
+        });
+      });
+      await use(undefined);
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'First Contact' })).toBeVisible();
+});
+
+test('the production build carries its Content Security Policy', async ({ page }) => {
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute(
+    'content',
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
+      "base-uri 'none'; form-action 'none'",
+  );
+});
+
+function button(scope: Page | Locator, name: string): Locator {
+  return scope.getByRole('button', { name, exact: true });
+}
+
+function scene(page: Page, name: string): Locator {
+  return page.getByRole('region', { name });
+}
+
+/** The most Tab presses it should take to get anywhere on this one screen. */
+const MAX_TABS = 40;
+
+/** Moves focus as a keyboard player does: by pressing Tab until the target has it. */
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  await expect(target).toBeVisible();
+  const focused = target.and(page.locator(':focus'));
+  for (let presses = 0; presses < MAX_TABS; presses += 1) {
+    if ((await focused.count()) === 1) return;
+    await page.keyboard.press('Tab');
+  }
+  await expect(target, 'not reachable with the Tab key').toBeFocused();
+}
+
+async function press(page: Page, target: Locator): Promise<void> {
+  await tabTo(page, target);
+  await page.keyboard.press('Enter');
+}
+
+/** Two scenes can offer the same borrow, so it is asked for by scene. */
+async function borrow(page: Page, borrower: string, label: string): Promise<void> {
+  await press(page, button(scene(page, borrower), label));
+  const preview = page.getByRole('dialog');
+  await expect(preview).toBeFocused();
+  await press(page, button(preview, 'Confirm'));
+  await expect(preview).toBeHidden();
+}
+
+async function endTurn(page: Page, nextTurn: number): Promise<void> {
+  await press(page, button(page, 'End turn'));
+  await expect(page.getByText(`Turn ${String(nextTurn)}`, { exact: true })).toBeVisible();
+}
+
+/** The six turns of the worked example in the design, up to and including `lastTurn`. */
+async function playWorkedExample(page: Page, lastTurn = 6): Promise<void> {
+  const cover = (name: string) => press(page, button(scene(page, name), 'Take cover'));
+  const turns = [
+    async () => {
+      await press(page, button(page, 'Use Fight'));
+      await borrow(page, 'Sol, Lima', 'Borrow Hack from Nils');
+      await cover('Ren, Osaka');
+    },
+    async () => {
+      await borrow(page, 'Ada, Lagos', 'Borrow Fight from Ren');
+      await press(page, button(scene(page, 'Sol, Lima'), 'Use Slip'));
+      await press(page, button(scene(page, 'Nils, Oslo'), 'Use Hack'));
+    },
+    async () => {
+      await press(page, button(page, 'Use Treat'));
+      await borrow(page, 'Ren, Osaka', 'Borrow Slip from Sol');
+      await cover('Sol, Lima');
+    },
+    async () => {
+      await press(page, button(page, 'Sync'));
+    },
+    async () => {
+      await press(page, button(page, 'Use Fight'));
+      await borrow(page, 'Nils, Oslo', 'Borrow Treat from Ada');
+      await cover('Ada, Lagos');
+    },
+    async () => {
+      await press(page, button(page, 'Use Hack'));
+    },
+  ];
+  for (const [index, playTurn] of turns.slice(0, lastTurn).entries()) {
+    await playTurn();
+    // The winning move ends the mission, so the sixth turn is never ended.
+    if (index < 5) await endTurn(page, index + 2);
+  }
+}
+
+async function loseByWaiting(page: Page): Promise<void> {
+  for (let turn = 1; turn <= 5; turn += 1) {
+    await press(page, button(page, 'End turn'));
+    await expect(page.getByRole('dialog', { name: 'End turn without acting?' })).toBeFocused();
+    await press(page, button(page, 'End turn anyway'));
+    if (turn < 5) {
+      await expect(page.getByText(`Turn ${String(turn + 1)}`, { exact: true })).toBeVisible();
+    }
+  }
+}
+
+/** Contrast read halfway through a fade or a drawing line would be of no use. */
+async function animationsFinished(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState === 'finished'),
+  );
+}
+
+async function expectNoViolations(page: Page): Promise<void> {
+  await animationsFinished(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+test.describe('keyboard only', () => {
+  test('wins the worked example', async ({ page }) => {
+    await playWorkedExample(page);
+
+    await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
+
+    await press(page, button(page, 'Play again'));
+    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
+  });
+
+  test('loses by ending five turns without acting', async ({ page }) => {
+    await loseByWaiting(page);
+
+    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeFocused();
+  });
+});
+
+test.describe('accessibility', () => {
+  test('the opening board has no violations', async ({ page }) => {
+    await expectNoViolations(page);
+  });
+
+  test('an open borrow preview, over a drawn link, has no violations', async ({ page }) => {
+    await borrow(page, 'Sol, Lima', 'Borrow Hack from Nils');
+    await press(page, button(page, 'Borrow Fight from Ren'));
+    await expect(page.getByRole('dialog')).toBeFocused();
+
+    await expectNoViolations(page);
+  });
+
+  test('the winning summary has no violations', async ({ page }) => {
+    await playWorkedExample(page);
+    await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
+  test('the losing summary has no violations', async ({ page }) => {
+    await loseByWaiting(page);
+    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+});
+
+/** The CSS animations on the link lines, the second set of which is the Sync flare. */
+function lineAnimations(page: Page): Promise<string[]> {
+  // The lines are decoration hidden from assistive technology, so they have no role to query.
+  return page
+    .locator('main svg line')
+    .evaluateAll((lines) => lines.map((line) => getComputedStyle(line).animationName));
+}
+
+test.describe('motion', () => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`link lines and the Sync flare with ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      // Three turns make the three links, and the fourth is Sync.
+      await playWorkedExample(page, 3);
+      await press(page, button(page, 'Sync'));
+
+      const names = await lineAnimations(page);
+      // Three links, each drawn once as a line and once as a flare.
+      expect(names).toHaveLength(6);
+      const running = await page.evaluate(() => document.getAnimations().length);
+      if (reducedMotion === 'reduce') {
+        expect(names.every((name) => name === 'none')).toBe(true);
+        expect(running).toBe(0);
+      } else {
+        // The control: without the preference the same lines do animate.
+        expect(names.every((name) => name !== 'none')).toBe(true);
+        expect(running).toBeGreaterThan(0);
+      }
+    });
+  }
+});
+
+async function expectNothingCutOff(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'horizontal scrolling').toBe(0);
+
+  const buttons = await page.getByRole('button').all();
+  expect(buttons.length).toBeGreaterThan(0);
+  for (const each of buttons) {
+    await each.scrollIntoViewIfNeeded();
+    // Not quite 1: a button on a fraction of a pixel measures a shade under it when whole.
+    await expect(each).toBeInViewport({ ratio: 0.98 });
+  }
+}
+
+test.describe('at 200% zoom', () => {
+  // 1280 by 800 pixels at 200% zoom leaves this much room.
+  test.use({ viewport: { width: 640, height: 400 } });
+
+  test('nothing is cut off on the board, its panels or the summary', async ({ page }) => {
+    await expectNothingCutOff(page);
+
+    await press(page, button(page, 'End turn'));
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await expectNothingCutOff(page);
+    await press(page, button(page, 'Keep playing'));
+
+    await press(page, button(page, 'Borrow Hack from Nils'));
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await expectNothingCutOff(page);
+    await press(page, button(page.getByRole('dialog'), 'Cancel'));
+
+    await playWorkedExample(page);
+    await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
+    await expectNothingCutOff(page);
+  });
+
+  test('the scenes stack in one column', async ({ page }) => {
+    const boxes = [];
+    for (const name of ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo']) {
+      const box = await scene(page, name).boundingBox();
+      if (box === null) throw new Error(`${name} is not on screen.`);
+      boxes.push(box);
+    }
+
+    expect(new Set(boxes.map((box) => box.x)).size).toBe(1);
+    expect(new Set(boxes.map((box) => box.y)).size).toBe(4);
+  });
+});
+
+test.describe('the guidance strip with enlarged text', () => {
+  // A player's own text settings are not subject to the page's policy, but this style tag is.
+  test.use({ bypassCSP: true });
+
+  /** The text spacing that WCAG 1.4.12 says a page must survive, and then some size. */
+  const ENLARGED = `
+    * { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+        word-spacing: 0.16em !important; }
+    [role='group'] p { font-size: 1.75rem !important; }
+  `;
+
+  /** Whether Tab ever lands on the strip itself, going once round the screen. */
+  async function stripIsATabStop(page: Page): Promise<boolean> {
+    const focused = page.getByRole('group', { name: 'Guidance' }).and(page.locator(':focus'));
+    for (let presses = 0; presses < MAX_TABS; presses += 1) {
+      await page.keyboard.press('Tab');
+      if ((await focused.count()) === 1) return true;
+    }
+    return false;
+  }
+
+  test('is not a tab stop while everything fits', async ({ page }) => {
+    expect(await stripIsATabStop(page)).toBe(false);
+  });
+
+  test('can be reached and scrolled by keyboard once it overflows', async ({ page }) => {
+    await page.addStyleTag({ content: ENLARGED });
+    const strip = page.getByRole('group', { name: 'Guidance' });
+    await expect(strip).toHaveAttribute('tabindex', '0');
+
+    await tabTo(page, strip);
+    expect(await strip.evaluate((element) => element.scrollTop)).toBe(0);
+    await page.keyboard.press('ArrowDown');
+
+    await expect.poll(() => strip.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  });
+});

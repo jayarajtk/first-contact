@@ -1,0 +1,82 @@
+# First Contact
+
+A single-player, turn-based tactics game for the desktop browser. Four strangers in four cities
+can borrow each other's skills while a private security group hunts them. One mission takes
+about 10 to 15 minutes and exists to answer one question: is lending skills between characters
+fun?
+
+"Cluster" (as in the package name `cluster-game`) is only a working title. Sense8 uses the term,
+so it must be replaced before any release.
+
+## Setup
+
+You need Node `^22.13.0`, `^24.0.0` or `>=26.0.0`, and pnpm. The exact pnpm version is pinned in
+`package.json`; install that version, or let Corepack (`corepack enable`) fetch it.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+The end-to-end tests also need Playwright's own copy of Chromium, installed once:
+
+```sh
+pnpm exec playwright install chromium
+```
+
+## Commands
+
+| Command                  | What it does                                                     |
+| ------------------------ | ---------------------------------------------------------------- |
+| `pnpm dev`               | Runs the game while you work on it                               |
+| `pnpm build`             | Checks types and writes the production build to `dist/`          |
+| `pnpm exec vite preview` | Serves the production build, at <http://localhost:4173>          |
+| `pnpm test`              | Unit and component tests (Vitest)                                |
+| `pnpm e2e`               | Builds the game and plays it in a real browser (Playwright, axe) |
+| `pnpm lint`              | ESLint, with no warnings allowed                                 |
+| `pnpm typecheck`         | TypeScript                                                       |
+| `pnpm format:check`      | Prettier                                                         |
+| `pnpm audit`             | Known vulnerabilities in the dependencies                        |
+
+`pnpm e2e` serves its own build on port 4317, so it does not disturb `pnpm dev`.
+
+## Changing the balance
+
+Every number is in [`rules/firstContact.ts`](src/features/mission/rules/firstContact.ts): health,
+Focus, trace costs, the hunter and loss limits, each character's steps and when they are struck.
+Story sentences, hints and result text are in
+[`content/copy.ts`](src/features/mission/content/copy.ts). Some hints and advice describe the
+rules, so read them again after changing a number.
+
+After a change, run `pnpm test` and `pnpm e2e`. Several tests replay the worked example from the
+design and will fail if it no longer wins; decide whether the change or the example is wrong.
+
+## Folder layout
+
+```
+src/
+  main.tsx                 starts the app
+  app/                     shell, error screen, global styles
+  features/mission/
+    rules/                 plain functions and mission data; no React
+    session/               undo, restart, history
+    content/               story sentences, hints, result text
+    components/            what the player sees
+e2e/                       full playthroughs in a browser
+docs/                      design, plan and the playtest guide
+```
+
+Unit tests sit beside the files they test.
+
+## Sharing a build
+
+`pnpm build` writes a static site to `dist/`. There is no server code, account, tracking or
+stored data. Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
+serve it from your own computer. It must be served over HTTP from the root of its address:
+opening `dist/index.html` straight from disk does not work.
+
+The production build carries a Content Security Policy in a `meta` tag (see `vite.config.ts`).
+A `meta` tag cannot set `frame-ancestors`, and HSTS is only ever a response header, so whoever
+hosts the game must send both as real HTTP headers.
+
+To watch people play, see the [playtest guide](docs/playtest-guide.md).
