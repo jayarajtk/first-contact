@@ -23,7 +23,8 @@
 
 .button[aria-disabled='true'] {
   border-style: dashed;
-  background: transparent;
+  /* Opaque inside a scene, where link lines run behind it. */
+  background: var(--button-off, transparent);
   color: var(--muted);
   font-weight: 400;
   cursor: not-allowed;

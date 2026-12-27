@@ -21,13 +21,30 @@
   text-transform: uppercase;
 }
 
+/* A fixed height on wide screens, so a story or hint coming and going moves nothing. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.25rem;
+}
+
+.story {
+  margin: 0;
+}
+
 .scenes {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
 @media (min-width: 1024px) {
+  .guide {
+    height: 3.25rem;
+  }
+
   .scenes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

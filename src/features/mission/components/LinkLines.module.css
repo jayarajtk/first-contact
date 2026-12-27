@@ -1,0 +1,38 @@
+/* One column would only be crossed by lines, so they show with the two-column grid. */
+.lines {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .lines {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+
+.line {
+  stroke: var(--link);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    stroke-dasharray: 1;
+    animation: draw 600ms ease-out;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}

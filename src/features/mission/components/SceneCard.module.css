@@ -1,12 +1,32 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
   min-width: 0;
   padding: 0.75rem;
   border: 1px solid var(--line);
   border-top: 4px solid var(--city);
   border-radius: 6px;
+  background: var(--panel);
+}
+
+/* Above the link lines, which run over the card background. */
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+
+  --button-off: var(--panel);
+}
+
+/* Text has its own backing, so a link line passes behind it and never through it. */
+.content p,
+.content h2,
+.content li {
+  width: fit-content;
   background: var(--panel);
 }
 
@@ -45,6 +65,11 @@
   font-size: 1.125rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.skill {
+  margin: 0;
+  color: var(--muted);
 }
 
 .health {

@@ -10,6 +10,7 @@
   --muted: #a9b7c6;
   --focus: #fff36d;
   --danger: #ff6b6b;
+  --link: #8b7fd6;
   --city-lagos: #ffb454;
   --city-osaka: #ff8fc0;
   --city-lima: #7ee08a;
@@ -33,6 +34,16 @@ body {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

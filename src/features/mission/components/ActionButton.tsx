@@ -6,11 +6,14 @@ type ActionButtonProps = {
   /** Why the action is unavailable, or `null` if it can be taken. */
   reason: string | null;
   onActivate: (button: HTMLButtonElement) => void;
+  /** Called instead of `onActivate` when the action is unavailable. */
+  onBlocked?: (reason: string) => void;
   ref?: Ref<HTMLButtonElement>;
 };
 
 /** An unavailable button stays focusable, shows its reason and does nothing when activated. */
-export function ActionButton({ label, reason, onActivate, ref }: ActionButtonProps): JSX.Element {
+export function ActionButton(props: ActionButtonProps): JSX.Element {
+  const { label, reason, onActivate, onBlocked, ref } = props;
   const reasonId = useId();
   const unavailable = reason !== null;
 
@@ -23,7 +26,8 @@ export function ActionButton({ label, reason, onActivate, ref }: ActionButtonPro
         aria-disabled={unavailable}
         aria-describedby={unavailable ? reasonId : undefined}
         onClick={(event) => {
-          if (!unavailable) onActivate(event.currentTarget);
+          if (unavailable) onBlocked?.(reason);
+          else onActivate(event.currentTarget);
         }}
       >
         {label}

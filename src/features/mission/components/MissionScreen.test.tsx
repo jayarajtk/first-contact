@@ -24,6 +24,11 @@ function setup(game?: GameState): UserEvent {
   return userEvent.setup();
 }
 
+async function borrow(user: UserEvent, control: HTMLElement): Promise<void> {
+  await user.click(control);
+  await user.click(button('Confirm'));
+}
+
 function expectUnavailable(element: HTMLElement, reason: string): void {
   expect(element).toHaveAttribute('aria-disabled', 'true');
   expect(element).toHaveAccessibleDescription(reason);
@@ -85,7 +90,7 @@ describe('MissionScreen actions', () => {
     const user = setup();
     expect(ada().queryByRole('button', { name: /^Use/ })).not.toBeInTheDocument();
 
-    await user.click(ada().getByRole('button', { name: 'Borrow Fight from Ren' }));
+    await borrow(user, ada().getByRole('button', { name: 'Borrow Fight from Ren' }));
 
     expectUnavailable(
       ada().getByRole('button', { name: 'Use Treat' }),
@@ -97,7 +102,7 @@ describe('MissionScreen actions', () => {
   it('marks a lender as exposed and never dispatches an unavailable action', async () => {
     const user = setup();
 
-    await user.click(sol().getByRole('button', { name: 'Borrow Hack from Nils' }));
+    await borrow(user, sol().getByRole('button', { name: 'Borrow Hack from Nils' }));
 
     expect(nils().getByText('Exposed')).toBeVisible();
     expect(screen.getByText('Trace 15%')).toBeVisible();
@@ -123,13 +128,14 @@ describe('MissionScreen actions', () => {
   });
 
   it.each([
-    ['Ren, Osaka', 'Use Fight'],
-    ['Ada, Lagos', 'Borrow Fight from Ren'],
-  ])('moves focus to the %s heading when %s is removed', async (name, action) => {
+    ['Ren, Osaka', 'Use Fight', '{Enter}'],
+    // Borrowing is confirmed in the preview, whose first stop is Confirm.
+    ['Ada, Lagos', 'Borrow Fight from Ren', '{Enter}{Tab}{Enter}'],
+  ])('moves focus to the %s heading when %s is removed', async (name, action, keys) => {
     const user = setup();
 
     scene(name).getByRole('button', { name: action }).focus();
-    await user.keyboard('{Enter}');
+    await user.keyboard(keys);
 
     expect(scene(name).getByRole('heading', { name })).toHaveFocus();
   });
@@ -140,7 +146,7 @@ describe('MissionScreen borrow after borrow', () => {
     const user = setup(withCharacter(createGame(FIRST_CONTACT), 'ren', { stepsCleared: 1 }));
 
     ren().getByRole('button', { name: 'Borrow Slip from Sol' }).focus();
-    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}{Tab}{Enter}');
 
     expect(ren().getByRole('button', { name: 'Borrow Treat from Ada' })).toBeInTheDocument();
     expect(ren().getByRole('heading', { name: 'Ren, Osaka' })).toHaveFocus();
@@ -307,7 +313,9 @@ describe('MissionScreen worked example', () => {
   it('can be won in six turns', async () => {
     const user = setup();
     const act = async (get: typeof ada, name: string) => {
-      await user.click(get().getByRole('button', { name }));
+      const control = get().getByRole('button', { name });
+      if (name.startsWith('Borrow')) await borrow(user, control);
+      else await user.click(control);
     };
     const endTurn = async (trace: number, nextTurn: number) => {
       expect(screen.getByText(`Trace ${String(trace)}%`)).toBeVisible();

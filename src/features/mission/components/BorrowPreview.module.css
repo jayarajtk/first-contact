@@ -1,0 +1,31 @@
+/* Laid over the scene. A tall preview overlaps what is below rather than pushing it. */
+.preview {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--text);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.facts p {
+  margin: 0 0 0.375rem;
+}

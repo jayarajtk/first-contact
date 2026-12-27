@@ -5,6 +5,7 @@ import { currentStep } from '../rules/createGame';
 import { turnsUntilStrike } from '../rules/forecast';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import { ActionButton } from './ActionButton';
+import { BorrowPreview } from './BorrowPreview';
 import { actionReason } from './actionReason';
 import styles from './SceneCard.module.css';
 
@@ -12,9 +13,16 @@ type SceneCardProps = {
   game: GameState;
   id: CharacterId;
   onPlay: (action: PlayerAction) => void;
+  /** The lender whose borrow is being previewed over this scene, or `null`. */
+  previewLender: CharacterId | null;
+  onPreview: (lender: CharacterId) => void;
+  onClosePreview: () => void;
+  onBlocked: (reason: string) => void;
 };
 
-export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
+export function SceneCard(props: SceneCardProps): JSX.Element {
+  const { game, id, onPlay, previewLender, onPreview, onClosePreview, onBlocked } = props;
+  const borrowRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { characters, maxHealth } = game.mission;
@@ -35,9 +43,15 @@ export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
     <ActionButton
       // A different action is a different button, so focus is never silently relabelled.
       key={label}
+      ref={action.type === 'borrow' ? borrowRef : undefined}
       label={label}
       reason={actionReason(game, action)}
+      onBlocked={onBlocked}
       onActivate={(button) => {
+        if (action.type === 'borrow') {
+          onPreview(action.lender);
+          return;
+        }
         flushSync(() => {
           onPlay(action);
         });
@@ -54,54 +68,77 @@ export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
       data-city={id}
       data-imminent={strikeIn === 0}
     >
-      <header className={styles.header}>
-        <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
-          {name}, {city}
-        </h2>
-        <p className={styles.health}>
-          <span>
-            Health {health} of {maxHealth}
-          </span>
-          <span aria-hidden="true" className={styles.pips}>
-            {Array.from({ length: maxHealth }, (_, point) => (
-              <span key={point} className={styles.pip} data-full={point < health} />
-            ))}
-          </span>
-        </p>
-      </header>
-      <p className={styles.detail}>{`Skill: ${skillName(skill)}`}</p>
-      <p className={styles.detail}>{crisis}</p>
-      <div className={styles.stepRow}>
-        {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
-        <p className={styles.strike} data-imminent={strikeIn === 0}>
-          {strikeText(strikeIn)}
-        </p>
+      {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
+      <div className={styles.content} inert={previewLender !== null}>
+        <header className={styles.header}>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
+            {name}, {city}
+          </h2>
+          <p className={styles.skill}>{`Skill: ${skillName(skill)}`}</p>
+          <p className={styles.health}>
+            <span>
+              Health {health} of {maxHealth}
+            </span>
+            <span aria-hidden="true" className={styles.pips}>
+              {Array.from({ length: maxHealth }, (_, point) => (
+                <span key={point} className={styles.pip} data-full={point < health} />
+              ))}
+            </span>
+          </p>
+        </header>
+        <p className={styles.detail}>{crisis}</p>
+        <div className={styles.stepRow}>
+          {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
+          <p className={styles.strike} data-imminent={strikeIn === 0}>
+            {strikeText(strikeIn)}
+          </p>
+        </div>
+        {/* Empty rows stay, so a move never changes the height of a scene. */}
+        <div className={styles.next}>
+          {nextSteps.length > 0 && (
+            <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
+          )}
+        </div>
+        <ul className={styles.badges}>
+          {statuses.map((status) => (
+            <li key={status} className={styles.status}>
+              {status}
+            </li>
+          ))}
+        </ul>
+        <div className={styles.actions}>
+          {step === skill && actionButton(`Use ${skillName(step)}`, { type: 'use', actor: id })}
+          {step !== null &&
+            step !== skill &&
+            lender !== undefined &&
+            actionButton(`Borrow ${skillName(step)} from ${characters[lender].name}`, {
+              type: 'borrow',
+              actor: id,
+              lender,
+            })}
+          {actionButton('Take cover', { type: 'cover', target: id })}
+        </div>
       </div>
-      {/* Empty rows stay, so a move never changes the height of a scene. */}
-      <div className={styles.next}>
-        {nextSteps.length > 0 && (
-          <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
-        )}
-      </div>
-      <ul className={styles.badges}>
-        {statuses.map((status) => (
-          <li key={status} className={styles.status}>
-            {status}
-          </li>
-        ))}
-      </ul>
-      <div className={styles.actions}>
-        {step === skill && actionButton(`Use ${skillName(step)}`, { type: 'use', actor: id })}
-        {step !== null &&
-          step !== skill &&
-          lender !== undefined &&
-          actionButton(`Borrow ${skillName(step)} from ${characters[lender].name}`, {
-            type: 'borrow',
-            actor: id,
-            lender,
-          })}
-        {actionButton('Take cover', { type: 'cover', target: id })}
-      </div>
+      {previewLender !== null && (
+        <BorrowPreview
+          game={game}
+          actor={id}
+          lender={previewLender}
+          onConfirm={() => {
+            const button = borrowRef.current;
+            flushSync(() => {
+              onPlay({ type: 'borrow', actor: id, lender: previewLender });
+            });
+            // Borrowing usually removes the button, and another may have taken its place.
+            if (button?.isConnected) button.focus();
+            else headingRef.current?.focus();
+          }}
+          onCancel={() => {
+            flushSync(onClosePreview);
+            borrowRef.current?.focus();
+          }}
+        />
+      )}
     </section>
   );
 }
