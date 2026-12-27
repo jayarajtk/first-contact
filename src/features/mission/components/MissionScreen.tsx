@@ -15,7 +15,7 @@ import { isExpected, TUTORIAL } from '../content/tutorial';
 import { applyAction, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
-import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
+import { CHARACTER_IDS, type CharacterId, type GameState, type MissionDef } from '../rules/types';
 import {
   createSession,
   sessionReducer,
@@ -214,10 +214,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     setPending(null);
   };
 
-  const playAgain = () => {
+  const startOver = (mission: MissionDef) => {
     // The new board must be on screen before its first heading can take the focus.
     flushSync(() => {
-      send({ type: 'restart' });
+      send({ type: 'restart', mission });
       setDismissedHints([]);
     });
     focusHeading(scenesRef.current);
@@ -234,7 +234,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         <StatusBar game={game} point={step?.point} previewTrace={preview?.trace ?? null} />
       </header>
       {over ? (
-        <MissionSummary game={game} story={story} onRestart={playAgain} />
+        <MissionSummary game={game} story={story} onStart={startOver} />
       ) : (
         <>
           {lesson !== null && step !== undefined && instruction !== undefined ? (

@@ -146,9 +146,16 @@ describe('restart', () => {
   it('returns a new session for the same mission', () => {
     const played = run(createSession(FIRST_CONTACT), adaBorrowsFromRen, endTurn, goQuiet, goQuiet);
 
-    const state = run(played, { type: 'restart' });
+    const state = run(played, { type: 'restart', mission: played.game.mission });
 
     expect(state).toEqual(createSession(FIRST_CONTACT));
     expect(state.game.mission).toBe(played.game.mission);
+  });
+
+  it('can start another mission instead', () => {
+    const other = { ...FIRST_CONTACT, title: 'Another' };
+    const played = run(createSession(FIRST_CONTACT), adaBorrowsFromRen);
+
+    expect(run(played, { type: 'restart', mission: other })).toEqual(createSession(other));
   });
 });

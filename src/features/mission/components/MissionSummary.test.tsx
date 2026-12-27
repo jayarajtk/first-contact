@@ -6,7 +6,7 @@ import { createGame } from '../rules/createGame';
 import { endTurn } from '../rules/endTurn';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { play, withCharacter } from '../rules/testHelpers';
-import type { CharacterId, GameState } from '../rules/types';
+import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 import { MissionSummary } from './MissionSummary';
@@ -16,7 +16,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name });
 
 function show(game: GameState): void {
-  render(<MissionSummary game={game} onRestart={vi.fn()} />);
+  render(<MissionSummary game={game} onStart={vi.fn()} />);
 }
 
 /** The last move of a mission: Sol borrows Fight from Ren. */
@@ -218,7 +218,7 @@ describe('MissionSummary in the mission', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
-  it('starts over on Play again, with the hints back and nothing left behind', async () => {
+  it('starts over on Try again, with the hints back and nothing left behind', async () => {
     const user = userEvent.setup();
     render(<MissionScreen />);
     const ren = () => within(screen.getByRole('region', { name: 'Ren, Osaka' }));
@@ -239,7 +239,7 @@ describe('MissionSummary in the mission', () => {
     }
     expect(heading('Ren was captured')).toHaveFocus();
 
-    await user.click(button('Play again'));
+    await user.click(button('Try again'));
 
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(screen.getByText('Trace 0%')).toBeVisible();
@@ -253,6 +253,48 @@ describe('MissionSummary in the mission', () => {
     await user.click(ren().getByRole('button', { name: 'Take cover' }));
     await user.click(button('End turn'));
     expect(screen.getByText(HINTS[2])).toBeVisible();
+  });
+});
+
+describe('what to play next', () => {
+  const steps = () =>
+    CHARACTER_IDS.map((id) => {
+      const { name, city } = FIRST_CONTACT.characters[id];
+      return screen.getByRole('region', { name: `${name}, ${city}` }).textContent;
+    });
+  const lost: GameState = { ...start, outcome: { status: 'lost', reason: 'trace' } };
+
+  it('offers the same mission or a new one after a loss', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<MissionScreen />);
+    const first = steps();
+    unmount();
+
+    render(<MissionScreen initialSession={{ game: lost, undoStack: [] }} />);
+    await user.click(button('Try again'));
+    expect(steps()).toEqual(first);
+  });
+
+  it('gives a different mission each time', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<MissionScreen />);
+    const first = steps();
+    unmount();
+
+    render(<MissionScreen initialSession={{ game: lost, undoStack: [] }} />);
+    await user.click(button('New mission'));
+    expect(steps()).not.toEqual(first);
+    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+  });
+
+  it('offers only a new mission after a win', () => {
+    render(
+      <MissionScreen
+        initialSession={{ game: { ...start, outcome: { status: 'won' } }, undoStack: [] }}
+      />,
+    );
+    expect(button('New mission')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });
 

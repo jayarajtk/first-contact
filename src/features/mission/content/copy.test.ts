@@ -6,15 +6,17 @@ import { CHARACTER_IDS, type GameState } from '../rules/types';
 import { borrowLine, describeTurn, HINTS, SYNC_LINE } from './copy';
 
 const borrows = CHARACTER_IDS.flatMap((actor) => {
-  const { skill, steps } = FIRST_CONTACT.characters[actor];
-  return [...new Set(steps)].filter((step) => step !== skill).map((step) => ({ actor, step }));
+  const { skill } = FIRST_CONTACT.characters[actor];
+  // A shuffled mission can ask anyone for any skill.
+  const skills = CHARACTER_IDS.map((id) => FIRST_CONTACT.characters[id].skill);
+  return skills.filter((step) => step !== skill).map((step) => ({ actor, step }));
 });
 
 describe('story sentences', () => {
   const lines = borrows.map(({ actor, step }) => borrowLine(actor, step));
 
-  it('has a different short sentence for each of the eight borrows', () => {
-    expect(new Set(lines).size).toBe(8);
+  it('has a different short sentence for each of the twelve borrows', () => {
+    expect(new Set(lines).size).toBe(12);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(90);
   });
 

@@ -15,18 +15,22 @@ const BORROW_LINES: Record<CharacterId, Partial<Record<Skill, string>>> = {
   ada: {
     fight: "Ada's hands close into fists she never learned to make.",
     hack: "Nils taps a rhythm on a desk in Oslo, and Ada's fingers play it on the clinic keypad.",
+    slip: "Ada goes as still as Sol, and a guard's torch slides right past her.",
   },
   ren: {
     slip: "Sol breathes out in the dark, and Ren slides sideways out of a stranger's grip.",
     treat: "Ada's thumbs press down through Ren's hands until the bleeding stops.",
+    hack: "Nils hums in Oslo, and Ren's bruised thumbs find the code for the back gate.",
   },
   sol: {
     hack: "Nils murmurs numbers in Oslo, and Sol's fingers punch them into the vault panel.",
     fight: "Ren's knuckles ache in Osaka as Sol's fist slams the jammed vault latch free.",
+    treat: "Ada counts slowly in Lagos, and Sol's racing breath falls into time.",
   },
   nils: {
     slip: 'Nils holds his breath the way Sol does and eases past the door before the lock bites.',
     treat: 'Ada is far off in Lagos, yet Nils feels her guide his shaking hands over the wound.',
+    fight: "Nils has never hit anything, until Ren's shoulder goes through the door with his.",
   },
 };
 

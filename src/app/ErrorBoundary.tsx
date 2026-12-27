@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <h1 ref={focusOnAttach} tabIndex={-1}>
           Something broke
         </h1>
-        <p>The mission stopped unexpectedly. Restarting begins it again from turn 1.</p>
+        <p>The mission stopped unexpectedly. Restarting begins a new one.</p>
         <button type="button" className={styles.restart} onClick={this.restart}>
           Restart mission
         </button>

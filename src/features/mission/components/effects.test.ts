@@ -58,7 +58,7 @@ describe('effectsOf', () => {
 
   it('shows nothing for an undo, a restart or a move that touches nobody', () => {
     expect(effects(start, { type: 'undo' })).toEqual(NOTHING);
-    expect(effects(start, { type: 'restart' })).toEqual(NOTHING);
+    expect(effects(start, { type: 'restart', mission: FIRST_CONTACT })).toEqual(NOTHING);
     expect(played({ ...start, trace: 15 }, { type: 'quiet' })).toEqual(NOTHING);
   });
 });

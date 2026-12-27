@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
 import { Person } from '../art/Person';
 import { describeEnding, linkPairs } from '../content/copy';
-import { CHARACTER_IDS, type GameState } from '../rules/types';
+import { randomMission } from '../rules/randomMission';
+import { CHARACTER_IDS, type GameState, type MissionDef } from '../rules/types';
 import { LinkLines } from './LinkLines';
 import styles from './MissionSummary.module.css';
 
@@ -9,11 +10,11 @@ type MissionSummaryProps = {
   game: GameState;
   /** The story sentence of the winning move, if it had one. */
   story?: string | null;
-  onRestart: () => void;
+  onStart: (mission: MissionDef) => void;
 };
 
 export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
-  const { game, story = null, onRestart } = props;
+  const { game, story = null, onStart } = props;
   const headingId = useId();
   const verdictId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -70,9 +71,29 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         </ul>
       )}
       {ending.healthLeft !== null && <p>{ending.healthLeft}</p>}
-      <button type="button" className={styles.again} onClick={onRestart}>
-        Play again
-      </button>
+      <div className={styles.choices}>
+        {/* A lost mission can be put right. A won one is done, so there is only the next. */}
+        {game.outcome.status === 'lost' && (
+          <button
+            type="button"
+            className={styles.again}
+            onClick={() => {
+              onStart(game.mission);
+            }}
+          >
+            Try again
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.again}
+          onClick={() => {
+            onStart(randomMission(game.mission));
+          }}
+        >
+          New mission
+        </button>
+      </div>
     </section>
   );
 }

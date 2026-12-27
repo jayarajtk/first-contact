@@ -429,7 +429,7 @@ describe('MissionScreen clear characters and endings', () => {
     expect(screen.queryByRole('group', { name: 'Guidance' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'How to play',
-      'Play again',
+      'New mission',
     ]);
   });
 });

@@ -80,8 +80,10 @@ async function press(page: Page, target: Locator): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
+/** Skipping the tutorial leaves First Contact on the board. Any other game is shuffled. */
 async function begin(page: Page): Promise<void> {
-  await press(page, button(page, 'Play without it'));
+  await press(page, button(page, 'Start tutorial'));
+  await press(page, button(page, 'Skip tutorial'));
   await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
 }
 
@@ -175,7 +177,7 @@ test.describe('keyboard only', () => {
 
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
 
-    await press(page, button(page, 'Play again'));
+    await press(page, button(page, 'New mission'));
     await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
     await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
   });
@@ -195,11 +197,26 @@ test.describe('the briefing', () => {
     await expectNoViolations(page);
   });
 
-  test('is skipped on Play again', async ({ page }) => {
+  test('leads to a shuffled mission without the tutorial, and to others after it', async ({
+    page,
+  }) => {
+    const board = () => page.locator('section ol').allInnerTexts();
+    await press(page, button(page, 'Play without it'));
+    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    const first = await board();
+    expect(first).toHaveLength(4);
+
+    await page.reload();
+    await press(page, button(page, 'Play without it'));
+    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    expect(await board()).not.toEqual(first);
+  });
+
+  test('is skipped for the next mission', async ({ page }) => {
     await begin(page);
     await loseByWaiting(page);
 
-    await press(page, button(page, 'Play again'));
+    await press(page, button(page, 'Try again'));
 
     await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
     await expect(button(page, 'Start tutorial')).toHaveCount(0);

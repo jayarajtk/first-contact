@@ -56,17 +56,19 @@ describe('the opening briefing', () => {
     expect(screen.queryByRole('button', { name: 'Play without it' })).not.toBeInTheDocument();
   });
 
-  it('is skipped on Play again', async () => {
+  it('is skipped for the next mission', async () => {
     const user = userEvent.setup();
     render(<Mission />);
-    await user.click(begin());
+    // Skipping the tutorial leaves its fixed mission on the board.
+    await user.click(screen.getByRole('button', { name: 'Start tutorial' }));
+    await user.click(screen.getByRole('button', { name: 'Skip tutorial' }));
     // Ren is struck on turns 1, 3 and 5, so five idle turns end the mission.
     for (let turn = 1; turn <= 5; turn += 1) {
       await user.click(screen.getByRole('button', { name: 'End turn' }));
       await user.click(screen.getByRole('button', { name: 'End turn anyway' }));
     }
 
-    await user.click(screen.getByRole('button', { name: 'Play again' }));
+    await user.click(screen.getByRole('button', { name: 'New mission' }));
 
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(firstScene()).toHaveFocus();

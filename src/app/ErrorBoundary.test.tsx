@@ -55,7 +55,9 @@ describe('ErrorBoundary', () => {
   it('restarts the mission fresh, without the briefing and with focus on its first scene', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Play without it' }));
+    // Skipping the tutorial leaves its fixed mission on the board.
+    await user.click(screen.getByRole('button', { name: 'Start tutorial' }));
+    await user.click(screen.getByRole('button', { name: 'Skip tutorial' }));
     await user.click(screen.getByRole('button', { name: 'Use Fight' }));
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
 

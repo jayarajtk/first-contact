@@ -13,7 +13,8 @@ export type SessionAction =
   | { type: 'play'; action: PlayerAction }
   | { type: 'endTurn' }
   | { type: 'undo' }
-  | { type: 'restart' };
+  /** Starts over, with the same mission or another. */
+  | { type: 'restart'; mission: MissionDef };
 
 export function createSession(mission: MissionDef): SessionState {
   return { game: createGame(mission), undoStack: [] };
@@ -28,7 +29,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'undo':
       return undoMove(state);
     case 'restart':
-      return createSession(state.game.mission);
+      return createSession(action.mission);
   }
 }
 
