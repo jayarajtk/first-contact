@@ -18,16 +18,25 @@ type LinkLinesProps = {
   listed?: boolean;
   /** A skill being lent, or about to be. */
   beam?: (Beam & { preview?: boolean }) | null;
+  /** Whether everyone has just synced. */
+  syncing?: boolean;
 };
 
 /** A node in each of four equal boxes and a line for each link. */
-export function LinkLines({ game, listed = true, beam = null }: LinkLinesProps): JSX.Element {
-  const { links, mission, syncedThisTurn } = game;
+export function LinkLines({
+  game,
+  listed = true,
+  beam = null,
+  syncing = false,
+}: LinkLinesProps): JSX.Element {
+  const { links, mission } = game;
   const drawLines = (className: string | undefined) =>
     links.map(([a, b]) => (
       <line
         key={`${a}-${b}`}
         className={className}
+        // The summary draws them all as it opens. On the board only a new loan draws its line.
+        data-drawing-in={!listed || (beam !== null && joins(beam, a, b))}
         x1={NODES[a].x}
         y1={NODES[a].y}
         x2={NODES[b].x}
@@ -41,7 +50,7 @@ export function LinkLines({ game, listed = true, beam = null }: LinkLinesProps):
       <svg aria-hidden="true" className={styles.lines}>
         {drawLines(styles.line)}
         {/* A second, bright set that fades away: the links flare when everyone syncs. */}
-        {syncedThisTurn && drawLines(styles.flare)}
+        {syncing && drawLines(styles.flare)}
         {beam !== null && (
           <line
             // Confirming a preview is a new line, so that it is seen to fire.
@@ -78,4 +87,8 @@ export function LinkLines({ game, listed = true, beam = null }: LinkLinesProps):
       )}
     </>
   );
+}
+
+function joins({ from, to }: Beam, a: CharacterId, b: CharacterId): boolean {
+  return (from === a && to === b) || (from === b && to === a);
 }

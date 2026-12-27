@@ -21,9 +21,11 @@ type SceneCardProps = {
   id: CharacterId;
   /** Whether the tutorial is running. */
   guided: boolean;
-  /** What the last move did here, and which move that was. */
+  /** What the last move did here, and a count of the moves that did anything here. */
   effect: SceneEffect | undefined;
   move: Move | undefined;
+  hunterArrives: boolean;
+  shieldRises: boolean;
   moveCount: number;
   /** Whether a borrow being previewed is from this character. */
   aboutToLend: boolean;
@@ -44,6 +46,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     guided,
     effect,
     move,
+    hunterArrives,
+    shieldRises,
     moveCount,
     aboutToLend,
     guideFor,
@@ -101,6 +105,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
           id={id}
           effect={effect}
           move={move}
+          hunterArrives={hunterArrives}
+          shieldRises={shieldRises}
           moveCount={moveCount}
           aboutToLend={aboutToLend}
         />

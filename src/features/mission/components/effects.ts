@@ -10,8 +10,8 @@ export type Striker = 'crisis' | 'hunter';
 export type Move = Skill | 'sync';
 
 export type SceneEffect =
-  | { type: 'hit'; damage: number; by: readonly Striker[] }
-  | { type: 'blocked'; by: readonly Striker[] }
+  | { type: 'hit'; damage: number; by: readonly Striker[]; settled?: boolean }
+  | { type: 'blocked'; by: readonly Striker[]; settled?: boolean }
   /** They moved on a step, by any means. */
   | { type: 'cleared' };
 
@@ -25,25 +25,52 @@ export type Effects = {
   beam: Beam | null;
   /** Whether the trace was just brought down. */
   quiet: boolean;
+  /** Whose scene the hunter has just turned up in. */
+  hunterTo: CharacterId | null;
+  /** Who has just taken cover. */
+  shieldOn: CharacterId | null;
 };
 
-export const NO_EFFECTS: Effects = { scenes: {}, moves: {}, beam: null, quiet: false };
+export const NO_EFFECTS: Effects = {
+  scenes: {},
+  moves: {},
+  beam: null,
+  quiet: false,
+  hunterTo: null,
+  shieldOn: null,
+};
+
+/**
+ * The same effects once they have played: strikes still say what they did, but nothing moves. For
+ * when motion is switched on or off, which would otherwise play the last move again.
+ */
+export function settled({ scenes }: Effects): Effects {
+  return {
+    ...NO_EFFECTS,
+    scenes: perScene((id) => {
+      const effect = scenes[id];
+      if (effect === undefined || effect.type === 'cleared') return null;
+      return { ...effect, by: [], settled: true };
+    }),
+  };
+}
 
 /** What an action visibly did. Going back shows nothing, as nothing new happened. */
 export function effectsOf(before: GameState, action: SessionAction, after: GameState): Effects {
+  const hunterTo = hunterArrival(before, after);
   switch (action.type) {
     case 'undo':
     case 'restart':
       return NO_EFFECTS;
     case 'endTurn':
-      return { ...NO_EFFECTS, scenes: perScene((id) => strikeEffect(before, after, id)) };
+      return { ...NO_EFFECTS, scenes: perScene((id) => strikeEffect(before, after, id)), hunterTo };
     case 'play': {
       const scenes = perScene((id) =>
         after.characters[id].stepsCleared > before.characters[id].stepsCleared
           ? { type: 'cleared' }
           : null,
       );
-      return { ...NO_EFFECTS, scenes, ...moveEffects(before, action.action) };
+      return { ...NO_EFFECTS, scenes, hunterTo, ...moveEffects(before, action.action) };
     }
   }
 }
@@ -65,8 +92,15 @@ function moveEffects(before: GameState, action: PlayerAction): Partial<Effects> 
     case 'quiet':
       return { quiet: true };
     case 'cover':
-      return {};
+      return { shieldOn: action.target };
   }
+}
+
+/** Where the hunter is about to strike and was not before. */
+function hunterArrival(before: GameState, after: GameState): CharacterId | null {
+  const hunted = (game: GameState) => CHARACTER_IDS.find((id) => strikeOutlook(game, id).hunter);
+  const to = hunted(after);
+  return to === undefined || to === hunted(before) ? null : to;
 }
 
 function strikeEffect(before: GameState, after: GameState, id: CharacterId): SceneEffect | null {
@@ -86,4 +120,9 @@ function perScene(effectOn: (id: CharacterId) => SceneEffect | null): Effects['s
     if (effect !== null) scenes[id] = effect;
   }
   return scenes;
+}
+
+/** Whether a scene shows anything of a set of effects. */
+export function touches({ scenes, moves }: Effects, id: CharacterId): boolean {
+  return scenes[id] !== undefined || moves[id] !== undefined;
 }

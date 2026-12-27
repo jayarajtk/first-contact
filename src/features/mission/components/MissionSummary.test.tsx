@@ -313,7 +313,7 @@ describe('MissionSummary story', () => {
   }
 
   it('shows the winning borrow, and announces it once', async () => {
-    const line = "Ren's knuckles ache in Osaka as Sol's fist slams the jammed vault latch free.";
+    const line = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
     const user = setup(nearlyOut(2));
 
     await user.click(button('Borrow Fight from Ren'));

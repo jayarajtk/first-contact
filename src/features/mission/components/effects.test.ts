@@ -5,10 +5,10 @@ import { FIRST_CONTACT } from '../rules/firstContact';
 import { withCharacter } from '../rules/testHelpers';
 import type { GameState } from '../rules/types';
 import { sessionReducer, type SessionAction } from '../session/sessionReducer';
-import { effectsOf } from './effects';
+import { effectsOf, NO_EFFECTS, settled } from './effects';
 
 const start = createGame(FIRST_CONTACT);
-const NOTHING = { scenes: {}, moves: {}, beam: null, quiet: false };
+const NOTHING = NO_EFFECTS;
 
 function effects(before: GameState, action: SessionAction) {
   return effectsOf(
@@ -73,7 +73,39 @@ describe('effectsOf', () => {
   it('shows nothing for an undo, a restart or a move that touches nobody', () => {
     expect(effects(start, { type: 'undo' })).toEqual(NOTHING);
     expect(effects(start, { type: 'restart', mission: FIRST_CONTACT })).toEqual(NOTHING);
-    expect(played(start, { type: 'cover', target: 'ren' })).toEqual(NOTHING);
+    expect(played(start, { type: 'cover', target: 'ren' })).toEqual({
+      ...NOTHING,
+      shieldOn: 'ren',
+    });
+  });
+});
+
+describe('what arrives', () => {
+  const traced: GameState = { ...start, trace: 45 };
+  const borrow: PlayerAction = { type: 'borrow', actor: 'ada', lender: 'ren' };
+
+  it('brings the hunter in once, and not again on undo', () => {
+    expect(played(traced, borrow).hunterTo).toBe('ren');
+    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'ren' };
+    expect(played(hunted, { type: 'use', actor: 'ren' }).hunterTo).toBeNull();
+    const undone = effectsOf(start, { type: 'undo' }, hunted);
+    expect(undone).toEqual(NOTHING);
+  });
+
+  it('raises a shield for whoever has just taken cover', () => {
+    expect(played(start, { type: 'cover', target: 'ren' }).shieldOn).toBe('ren');
+  });
+});
+
+describe('settled', () => {
+  it('keeps the result of a strike and drops everything that would play again', () => {
+    const struck = effects(start, { type: 'endTurn' });
+    expect(settled(struck)).toEqual({
+      ...NOTHING,
+      scenes: { ren: { type: 'hit', damage: 1, by: [], settled: true } },
+    });
+    const borrowed = played(start, { type: 'borrow', actor: 'ada', lender: 'ren' });
+    expect(settled(borrowed)).toEqual(NOTHING);
   });
 });
 

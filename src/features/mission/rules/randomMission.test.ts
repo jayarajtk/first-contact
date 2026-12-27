@@ -31,7 +31,7 @@ describe('turnsToWin', () => {
 });
 
 describe('randomMission', () => {
-  const missions = Array.from({ length: 8 }, (_, seed) =>
+  const missions = Array.from({ length: 16 }, (_, seed) =>
     randomMission(FIRST_CONTACT, seeded(seed + 1)),
   );
 
@@ -68,6 +68,14 @@ describe('randomMission', () => {
         const { steps } = characters[id];
         expect(steps.some((step, index) => step === steps[index + 1])).toBe(false);
       }
+    }
+  });
+
+  it('never starts with three people waiting for the same skill', () => {
+    for (const { characters } of missions) {
+      const first = CHARACTER_IDS.map((id) => characters[id].steps[0]);
+      for (const skill of first)
+        expect(first.filter((each) => each === skill).length).toBeLessThan(3);
     }
   });
 

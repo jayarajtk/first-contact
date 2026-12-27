@@ -26,7 +26,7 @@ import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
 import { Coach } from './Coach';
-import { effectsOf, NO_EFFECTS } from './effects';
+import { effectsOf, NO_EFFECTS, settled, touches, type Effects } from './effects';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Guidance } from './Guidance';
 import { HowToPlay } from './HowToPlay';
@@ -46,6 +46,13 @@ type MissionScreenProps = {
   focusOnMount?: boolean;
   /** Starts with the guided first turns. */
   tutorial?: boolean;
+};
+
+/** What the last move did, and which move last touched each scene. */
+type Shown = {
+  moveCount: number;
+  touched: Partial<Record<CharacterId, number>>;
+  effects: Effects;
 };
 
 /** What the board shows of a borrow that has yet to be confirmed. */
@@ -81,7 +88,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   /** The tutorial step being shown, or `null` once the player is on their own. */
   const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
   /** What the last move did, and how many there have been. */
-  const [shown, setShown] = useState({ moveCount: 0, effects: NO_EFFECTS });
+  const [shown, setShown] = useState<Shown>({ moveCount: 0, touched: {}, effects: NO_EFFECTS });
   const { moving, toggle } = useMotion();
   const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
@@ -169,9 +176,14 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // The reducer is pure, so it can say what the move will do before React applies it.
     const next = sessionReducer(session, action).game;
     dispatch(action);
-    setShown(({ moveCount }) => ({
+    const effects = effectsOf(game, action, next);
+    setShown(({ moveCount, touched }) => ({
       moveCount: moveCount + 1,
-      effects: effectsOf(game, action, next),
+      touched: CHARACTER_IDS.reduce(
+        (all, id) => (touches(effects, id) ? { ...all, [id]: moveCount + 1 } : all),
+        touched,
+      ),
+      effects,
     }));
     switch (action.type) {
       case 'play': {
@@ -238,7 +250,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               role="switch"
               aria-checked={moving}
               className={styles.motion}
-              onClick={toggle}
+              onClick={() => {
+                setShown((last) => ({ ...last, effects: settled(last.effects) }));
+                toggle();
+              }}
             >
               Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
             </button>
@@ -284,7 +299,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 guided={step !== undefined}
                 effect={shown.effects.scenes[id]}
                 move={shown.effects.moves[id]}
-                moveCount={shown.moveCount}
+                moveCount={shown.touched[id] ?? 0}
+                hunterArrives={shown.effects.hunterTo === id}
+                shieldRises={shown.effects.shieldOn === id}
                 aboutToLend={preview?.lender === id}
                 guideFor={(action) => guideFor({ type: 'play', action })}
                 onPlay={play}
@@ -294,14 +311,18 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 onPreview={(lender) => {
                   setPending({ type: 'borrow', actor: id, lender });
                   // The preview takes their place, and cancelling it must not play them again.
-                  setShown(({ moveCount }) => ({ moveCount, effects: NO_EFFECTS }));
+                  setShown((last) => ({ ...last, effects: NO_EFFECTS }));
                   if (step?.confirm !== undefined) announce(step.confirm(game.mission));
                 }}
                 onClosePreview={closePreview}
                 onBlocked={announce}
               />
             ))}
-            <LinkLines game={game} beam={preview?.beam ?? shown.effects.beam} />
+            <LinkLines
+              game={game}
+              beam={preview?.beam ?? shown.effects.beam}
+              syncing={shown.effects.moves.ada === 'sync'}
+            />
           </div>
           <p
             id={forecastId}

@@ -64,7 +64,7 @@
   stroke-width: 2;
 }
 
-[data-motion='true'] .line {
+[data-motion='true'] .line[data-drawing-in='true'] {
   stroke-dasharray: 1;
   animation: draw 600ms ease-out;
 }

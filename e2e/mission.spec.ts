@@ -547,8 +547,8 @@ test.describe('motion', () => {
         expect(names.every((name) => name === 'none')).toBe(true);
         expect(running).toBe(0);
       } else {
-        // The control: without the preference the same lines do animate.
-        expect(names.every((name) => name !== 'none')).toBe(true);
+        // The control: the flares do animate. The lines were drawn when each link was made.
+        expect(names.filter((name) => name !== 'none')).toHaveLength(3);
         expect(running).toBeGreaterThan(0);
       }
     });
@@ -603,6 +603,18 @@ test('the Motion switch stops everything, and results still show', async ({ page
   await endTurn(page, 2);
   expect(await running()).toBe(0);
   await expect(scene(page, 'Ren, Osaka').getByText('-1', { exact: true })).toBeVisible();
+
+  // Back on, the scenes move again but the last strike is not played twice.
+  await press(page, page.getByRole('switch', { name: 'Motion' }));
+  const ending = await page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .length,
+  );
+  expect(ending).toBe(0);
+  expect(await running()).toBeGreaterThan(0);
 });
 
 async function expectNothingCutOff(page: Page): Promise<void> {

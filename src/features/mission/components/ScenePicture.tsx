@@ -18,9 +18,13 @@ type ScenePictureProps = {
   id: CharacterId;
   /** What the last move did here, if anything. */
   effect?: SceneEffect | undefined;
+  /** Whether the hunter has just turned up here. */
+  hunterArrives?: boolean;
+  /** Whether they have just taken cover. */
+  shieldRises?: boolean;
   /** The move they are seen to make, if any. */
   move?: Move | undefined;
-  /** Changes with every move, so that the same effect can play twice running. */
+  /** Changes with every move that touches this scene, so that the same effect can play twice running. */
   moveCount?: number;
   /** Whether a borrow being previewed would leave this character exposed. */
   aboutToLend?: boolean;
@@ -32,6 +36,7 @@ type ScenePictureProps = {
  */
 export function ScenePicture(props: ScenePictureProps): JSX.Element {
   const { game, id, effect, move, moveCount = 0, aboutToLend = false } = props;
+  const { hunterArrives = false, shieldRises = false } = props;
   const { characters, maxHealth, exposedMultiplier } = game.mission;
   const { skill, steps } = characters[id];
   const { health, stepsCleared, activity, covered } = game.characters[id];
@@ -59,7 +64,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
         </div>
       )}
       {hunter && (
-        <div className={styles.hunter}>
+        <div className={styles.hunter} data-arriving={hunterArrives}>
           <div key={moveCount} data-lunge={strikers.includes('hunter')}>
             <Hunter />
           </div>
@@ -67,16 +72,21 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
       )}
       <div className={styles.person}>
         {exposed && <Cracks />}
-        <div key={moveCount} data-hit={effect?.type === 'hit'} data-move={move}>
+        <div key={moveCount} data-hit={effect?.type === 'hit' && !effect.settled} data-move={move}>
           <Person id={id} skill={skill} crop="body" />
         </div>
         {move !== undefined && <MoveMark key={`move-${String(moveCount)}`} move={move} />}
-        {covered && <Shield />}
+        {covered && <Shield rising={shieldRises} />}
       </div>
       {exposed && <p className={styles.double}>{`x${String(exposedMultiplier)}`}</p>}
       {/* The doubling sits in the same place, and matters more. */}
       {!exposed && effect !== undefined && effect.type !== 'cleared' && (
-        <p key={moveCount} className={styles.result} data-effect={effect.type}>
+        <p
+          key={moveCount}
+          className={styles.result}
+          data-effect={effect.type}
+          data-fresh={!effect.settled}
+        >
           <Icon name={effect.type === 'hit' ? 'burst' : 'shield'} />
           {effect.type === 'hit' ? `-${String(effect.damage)}` : BADGES.blocked}
         </p>
@@ -127,9 +137,9 @@ function Cracks(): JSX.Element {
   );
 }
 
-function Shield(): JSX.Element {
+function Shield({ rising }: { rising: boolean }): JSX.Element {
   return (
-    <svg viewBox="0 0 90 100" className={styles.shield} data-drawing="shield">
+    <svg viewBox="0 0 90 100" className={styles.shield} data-drawing="shield" data-rising={rising}>
       <path d="M45 3l38 12v32c0 24-16 40-38 50C23 87 7 71 7 47V15z" />
       <path d="M45 3l38 12v32c0 24-16 40-38 50z" />
     </svg>

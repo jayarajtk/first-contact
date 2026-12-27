@@ -188,7 +188,7 @@
   font-size: 1.5rem;
 }
 
-[data-motion='true'] .result {
+[data-motion='true'] .result[data-fresh='true'] {
   animation: rise 700ms ease-out;
 }
 
@@ -200,7 +200,7 @@
   animation: recoil 700ms ease-out;
 }
 
-[data-motion='true'] .shield {
+[data-motion='true'] .shield[data-rising='true'] {
   animation: raise 250ms ease-out;
 }
 
@@ -214,7 +214,7 @@
   animation-name: shake;
 }
 
-[data-motion='true'] .hunter {
+[data-motion='true'] .hunter[data-arriving='true'] {
   animation: emerge 800ms ease-out;
 }
 

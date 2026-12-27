@@ -14,7 +14,7 @@ const ren = () => scene('Ren, Osaka');
 const button = (name: string) => screen.getByRole('button', { name });
 const guide = () => within(screen.getByRole('group', { name: 'Guidance' }));
 const announced = () => screen.getByRole('status');
-const SOL_FIGHT = "Ren's knuckles ache in Osaka as Sol's fist slams the jammed vault latch free.";
+const SOL_FIGHT = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
 const SOL_HACK = "Nils murmurs numbers in Oslo, and Sol's fingers punch them into the vault panel.";
 
 function setup(game: GameState = createGame(FIRST_CONTACT)): UserEvent {

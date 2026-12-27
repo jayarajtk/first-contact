@@ -12,8 +12,10 @@ import {
 
 /** Turns a win should take the search. Fewer is too easy, and more drags. */
 const FAIR_TURNS = { min: 6, max: 8 };
-/** Nearly every try is fair, so this many failures means that something is wrong. */
-const MAX_TRIES = 40;
+/** Most tries are fair, so this many failures means that something is wrong. */
+const MAX_TRIES = 20;
+/** More people than this waiting for one skill leaves too little to do on the first turn. */
+const MAX_SAME_START = 2;
 
 /**
  * First Contact with its steps and strikes shuffled: always winnable, always with a way to link
@@ -77,9 +79,14 @@ function randomSteps(length: number, skills: readonly Skill[], random: () => num
 }
 
 function isFair(mission: MissionDef): boolean {
-  if (!canLinkEveryone(mission)) return false;
+  if (!canLinkEveryone(mission) || hasCrowdedStart(mission)) return false;
   const turns = turnsToWin(mission);
   return turns !== null && turns >= FAIR_TURNS.min && turns <= FAIR_TURNS.max;
+}
+
+function hasCrowdedStart({ characters }: MissionDef): boolean {
+  const first = CHARACTER_IDS.map((id) => characters[id].steps[0]);
+  return first.some((skill) => first.filter((each) => each === skill).length > MAX_SAME_START);
 }
 
 /** Whether the borrows it asks for could join all four, which Sync needs. */
