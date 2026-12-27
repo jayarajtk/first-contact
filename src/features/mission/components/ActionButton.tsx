@@ -1,15 +1,23 @@
-import { useEffect, useId, useRef, type JSX, type Ref } from 'react';
+import { useEffect, useId, useRef, type JSX, type ReactNode, type Ref } from 'react';
 import { LOCKED } from '../content/tutorial';
 import styles from './ActionButton.module.css';
+import { useReveal } from './useReveal';
 
 /** During the tutorial, whether this is the button to press or one that must wait. */
 export type Guide = 'target' | 'locked';
 
 type ActionButtonProps = {
+  /** The full name of the action. */
   label: string;
+  /** One word of the label to show on the button instead of all of it. */
+  word?: string;
+  /** Pictures before the word. */
+  visual?: ReactNode;
+  /** A short figure after the word, already covered by the effect. */
+  figure?: string;
   /** Why the action is unavailable, or `null` if it can be taken. */
   reason: string | null;
-  /** What the action does, always shown under the button. */
+  /** What the action does. */
   effect?: string | undefined;
   /** The ID of text elsewhere that describes the action. */
   describedBy?: string;
@@ -22,9 +30,11 @@ type ActionButtonProps = {
 
 /** An unavailable button stays focusable, shows its reason and does nothing when activated. */
 export function ActionButton(props: ActionButtonProps): JSX.Element {
-  const { label, effect, describedBy, guide, onActivate, onBlocked, ref } = props;
+  const { label, word, visual, figure, effect, describedBy, guide, onActivate, onBlocked, ref } =
+    props;
   const locked = guide === 'locked';
   const reason = locked ? LOCKED : props.reason;
+  const tip = useReveal();
   const slotRef = useRef<HTMLDivElement>(null);
   const effectId = useId();
   const reasonId = useId();
@@ -40,30 +50,35 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
   }, [guide]);
 
   return (
-    <div ref={slotRef} className={styles.action} data-guide={guide}>
+    <div ref={slotRef} className={styles.action} data-guide={guide} {...tip.handlers}>
       <button
         ref={ref}
         type="button"
         className={styles.button}
+        aria-label={word === undefined ? undefined : label}
         aria-disabled={unavailable}
         aria-describedby={descriptions.length > 0 ? descriptions.join(' ') : undefined}
         onClick={(event) => {
-          if (unavailable) onBlocked?.(reason);
-          else onActivate(event.currentTarget);
+          if (unavailable) {
+            tip.show();
+            onBlocked?.(reason);
+          } else onActivate(event.currentTarget);
         }}
       >
-        {label}
+        {visual}
+        {word ?? label}
+        {figure !== undefined && (
+          <span aria-hidden="true" className={styles.figure}>
+            {figure}
+          </span>
+        )}
       </button>
-      {effect !== undefined && (
-        <p id={effectId} className={styles.effect}>
-          {effect}
-        </p>
-      )}
-      {unavailable && (
-        <p id={reasonId} className={locked ? 'visually-hidden' : styles.reason}>
-          {reason}
-        </p>
-      )}
+      {/* Always there to be heard. It is shown on pointing at the button or reaching it by keyboard. */}
+      <div className={tip.open && !locked ? styles.tip : 'visually-hidden'}>
+        {word !== undefined && <p aria-hidden="true">{label}</p>}
+        {effect !== undefined && <p id={effectId}>{effect}</p>}
+        {unavailable && <p id={reasonId}>{reason}</p>}
+      </div>
     </div>
   );
 }

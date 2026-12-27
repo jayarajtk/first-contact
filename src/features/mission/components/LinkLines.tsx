@@ -39,7 +39,7 @@ export function LinkLines({ game, listed = true }: LinkLinesProps): JSX.Element 
         {drawLines(styles.line)}
         {/* A second, bright set that fades away: the links flare when everyone syncs. */}
         {syncedThisTurn && drawLines(styles.flare)}
-        {CHARACTER_IDS.map((id) => (
+        {CHARACTER_IDS.filter((id) => links.some((link) => link.includes(id))).map((id) => (
           <circle
             key={id}
             className={styles.node}
@@ -47,7 +47,6 @@ export function LinkLines({ game, listed = true }: LinkLinesProps): JSX.Element 
             cy={NODES[id].y}
             r={6}
             data-skill={mission.characters[id].skill}
-            data-linked={links.some((link) => link.includes(id))}
           />
         ))}
       </svg>

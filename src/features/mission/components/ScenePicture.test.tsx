@@ -1,0 +1,92 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { createGame } from '../rules/createGame';
+import { FIRST_CONTACT } from '../rules/firstContact';
+import { withCharacter } from '../rules/testHelpers';
+import type { CharacterId, GameState } from '../rules/types';
+import { ScenePicture } from './ScenePicture';
+
+/** What the picture of one character shows, as a player would list it. */
+function look(game: GameState, id: CharacterId) {
+  const { container } = render(<ScenePicture game={game} id={id} />);
+  const root = container.firstElementChild;
+  if (root === null) throw new Error('There is no picture.');
+  const count = (selector: string) => root.querySelectorAll(selector).length;
+  return {
+    hidden: root.getAttribute('aria-hidden'),
+    steps: [...root.querySelectorAll('li')].map((each) => each.textContent),
+    large: root.querySelector('[data-size="large"]')?.getAttribute('data-skill') ?? null,
+    hearts: count('[data-full="true"]'),
+    danger: root.querySelector('[data-near]')?.getAttribute('data-near') ?? null,
+    badge: root.querySelector('[data-imminent]')?.textContent ?? null,
+    imminent: root.querySelector('[data-imminent]')?.getAttribute('data-imminent') ?? null,
+    exposed: root.getAttribute('data-exposed') === 'true',
+    double: root.textContent.includes('x2'),
+    covered: root.getAttribute('data-covered') === 'true',
+    tick: count('[data-icon="tick"]') === 1,
+  };
+}
+
+const start = createGame(FIRST_CONTACT);
+const steps = FIRST_CONTACT.characters.ren.steps.length;
+const hunted: GameState = {
+  ...withCharacter(start, 'ren', { stepsCleared: steps }),
+  trace: 60,
+  mostRecentLender: 'ren',
+};
+
+describe('ScenePicture', () => {
+  it('shows someone about to be struck', () => {
+    expect(look(start, 'ren')).toEqual({
+      hidden: 'true',
+      steps: ['Fight', 'Slip', 'Treat', 'Fight'],
+      large: 'fight',
+      hearts: 3,
+      danger: 'true',
+      badge: 'Now',
+      imminent: 'true',
+      exposed: false,
+      double: false,
+      covered: false,
+      tick: false,
+    });
+  });
+
+  it('keeps a later danger further away', () => {
+    expect(look(start, 'ada')).toMatchObject({ danger: 'false', badge: 'In 1', imminent: 'false' });
+  });
+
+  it('empties a heart for each health lost', () => {
+    expect(look(withCharacter(start, 'ren', { health: 1 }), 'ren').hearts).toBe(1);
+  });
+
+  it('shows a lender as breakable', () => {
+    const lent = withCharacter(start, 'ren', { activity: 'lent' });
+    expect(look(lent, 'ren')).toMatchObject({ exposed: true, double: true, badge: 'Now' });
+  });
+
+  it('shows cover instead of the exposure it cancels', () => {
+    const covered = withCharacter(start, 'ren', { activity: 'lent', covered: true });
+    expect(look(covered, 'ren')).toMatchObject({
+      covered: true,
+      exposed: false,
+      double: false,
+      badge: 'Blocked',
+      imminent: 'false',
+    });
+  });
+
+  it('takes the danger away once someone is clear', () => {
+    const clear = withCharacter(start, 'ren', { stepsCleared: steps });
+    expect(look(clear, 'ren')).toMatchObject({ steps: [], danger: null, badge: null, tick: true });
+  });
+
+  it('still warns someone who is clear but hunted', () => {
+    expect(look(hunted, 'ren')).toMatchObject({
+      tick: true,
+      danger: null,
+      badge: 'Now',
+      imminent: 'true',
+    });
+  });
+});

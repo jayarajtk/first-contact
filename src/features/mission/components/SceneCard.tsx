@@ -1,14 +1,19 @@
-import { useId, useRef, type JSX, type Ref } from 'react';
+import { useId, useRef, type JSX, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
+import { Icon } from '../art/Icon';
+import { Person } from '../art/Person';
+import { SkillSymbol } from '../art/SkillSymbol';
 import { EFFECTS, STRIKES } from '../content/copy';
 import { skillName, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook, type StrikeOutlook } from '../rules/forecast';
-import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
+import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../rules/types';
 import { ActionButton, type Guide } from './ActionButton';
 import { BorrowPreview } from './BorrowPreview';
 import { actionReason } from './actionReason';
 import styles from './SceneCard.module.css';
+import { ScenePicture } from './ScenePicture';
+import { useReveal } from './useReveal';
 
 type SceneCardProps = {
   game: GameState;
@@ -39,6 +44,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   } = props;
   const borrowRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
+  const caption = useReveal();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { characters, maxHealth } = game.mission;
   const { name, city, skill, crisis, steps } = characters[id];
@@ -78,42 +84,31 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       data-imminent={struckThisTurn}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
-      <div className={styles.content} inert={previewLender !== null}>
-        <header className={styles.header}>
+      <div className={styles.content} inert={previewLender !== null} {...caption.handlers}>
+        <ScenePicture game={game} id={id} />
+        <div className={styles.words}>
           <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
             {name}, {city}
           </h2>
-          <p className={styles.skill}>{`Skill: ${skillName(skill)}`}</p>
-          <p className={styles.health}>
-            <span>
-              Health {health} of {maxHealth}
-            </span>
-            <span aria-hidden="true" className={styles.pips}>
-              {Array.from({ length: maxHealth }, (_, point) => (
-                <span key={point} className={styles.pip} data-full={point < health} />
+          {/* The picture in words: always there to be heard, and shown on asking. */}
+          <div className={caption.open ? styles.caption : 'visually-hidden'}>
+            <p>{crisis}</p>
+            <ul>
+              {strikes.map(({ text }) => (
+                <li key={text}>{text}</li>
               ))}
-            </span>
-          </p>
-        </header>
-        <p className={styles.detail}>{crisis}</p>
-        <div className={styles.stepRow}>
-          <p className={styles.step}>{step === null ? 'Clear' : `Now: ${skillName(step)}`}</p>
-          {nextSteps.length > 0 && (
-            <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
-          )}
+              {statuses.map((status) => (
+                <li key={status}>{status}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="visually-hidden">
+            <p>{`Skill: ${skillName(skill)}`}</p>
+            <p>{`Health ${String(health)} of ${String(maxHealth)}`}</p>
+            <p>{step === null ? 'Clear' : `Now: ${skillName(step)}`}</p>
+            {nextSteps.length > 0 && <p>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>}
+          </div>
         </div>
-        <ul className={styles.badges}>
-          {strikes.map(({ text, imminent }) => (
-            <li key={text} className={styles.strike} data-imminent={imminent}>
-              {text}
-            </li>
-          ))}
-          {statuses.map((status) => (
-            <li key={status} className={styles.status}>
-              {status}
-            </li>
-          ))}
-        </ul>
         <div className={styles.actions}>
           {/* A different action is a different button, so focus is never silently relabelled. */}
           {step === skill && (
@@ -121,6 +116,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
               key={step}
               {...shared}
               label={`Use ${skillName(step)}`}
+              word={skillName(step)}
+              visual={<SkillOf id={id} skill={skill} />}
               action={{ type: 'use', actor: id }}
             />
           )}
@@ -130,6 +127,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
               {...shared}
               ref={borrowRef}
               label={`Borrow ${skillName(step)} from ${characters[lender].name}`}
+              word={skillName(step)}
+              visual={<SkillOf id={lender} skill={step} />}
               action={{ type: 'borrow', actor: id, lender }}
             />
           )}
@@ -137,6 +136,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
             key="cover"
             {...shared}
             label="Take cover"
+            word="Cover"
+            visual={<Icon name="shield" />}
             action={{ type: 'cover', target: id }}
             effect={EFFECTS.cover}
           />
@@ -167,9 +168,21 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   );
 }
 
+/** Whose skill a button uses. */
+function SkillOf({ id, skill }: { id: CharacterId; skill: Skill }): JSX.Element {
+  return (
+    <>
+      <Person id={id} skill={skill} crop="face" />
+      <SkillSymbol skill={skill} size="small" />
+    </>
+  );
+}
+
 type SceneActionProps = {
   game: GameState;
   label: string;
+  word: string;
+  visual: ReactNode;
   action: PlayerAction;
   effect?: string;
   guideFor: (action: PlayerAction) => Guide | undefined;
@@ -179,12 +192,14 @@ type SceneActionProps = {
 };
 
 function SceneAction(props: SceneActionProps): JSX.Element {
-  const { game, label, action, effect, guideFor, onBlocked, onActivate, ref } = props;
+  const { game, label, word, visual, action, effect, guideFor, onBlocked, onActivate, ref } = props;
 
   return (
     <ActionButton
       ref={ref}
       label={label}
+      word={word}
+      visual={visual}
       reason={actionReason(game, action)}
       effect={effect}
       guide={guideFor(action)}

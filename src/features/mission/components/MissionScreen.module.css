@@ -41,6 +41,9 @@
 }
 
 .scenes {
+  /* The height of a person's chest in their scene. */
+  --node-y: 112px;
+
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -91,7 +94,7 @@
 /* Fixed slots, so reasons appearing or disappearing move nothing. */
 .group > * {
   width: 12rem;
-  min-height: 4.75rem;
+  min-height: 5rem;
 }
 
 @media (min-width: 1024px) {

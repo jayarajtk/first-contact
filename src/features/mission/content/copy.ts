@@ -81,6 +81,13 @@ export const STRIKES = {
   hunterBlocked: 'Hunter blocked',
 };
 
+/** The same timing on the picture, where the danger itself says what it is about. */
+export const BADGES = {
+  now: 'Now',
+  blocked: 'Blocked',
+  later: (turns: number) => `In ${String(turns)}`,
+};
+
 export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
 
 /** The consequences listed in a borrow preview. */

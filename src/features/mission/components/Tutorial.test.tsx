@@ -15,7 +15,7 @@ const openButtons = () =>
   screen
     .getAllByRole('button')
     .filter((each) => each.getAttribute('aria-disabled') !== 'true')
-    .map((each) => each.textContent)
+    .map((each) => each.getAttribute('aria-label') ?? each.textContent)
     .filter((name) => !['Skip tutorial', 'How to play'].includes(name));
 
 beforeEach(async () => {

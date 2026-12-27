@@ -408,12 +408,13 @@ function recordLayouts(page: Page) {
       const scenes = [...document.querySelectorAll('main section h2')];
       // The summary has one heading like these, and is meant to replace the board.
       if (scenes.length !== 4) return;
+      const name = (each: Element) => each.getAttribute('aria-label') ?? each.textContent;
       const actions = [...document.querySelectorAll('main button')].filter((each) =>
-        ['Take cover', 'Go quiet', 'Sync', 'Undo', 'End turn'].includes(each.textContent),
+        /^(Take cover|Go quiet.*|Sync.*|Undo|End turn)$/.test(name(each)),
       );
       const places = [...scenes, ...actions].map((each) => {
         const { x, y } = each.getBoundingClientRect();
-        return `${each.textContent} ${String(Math.round(x))},${String(Math.round(y + scrollY))}`;
+        return `${name(each)} ${String(Math.round(x))},${String(Math.round(y + scrollY))}`;
       });
       seen.add([...places, `page ${String(document.documentElement.scrollHeight)}`].join('; '));
     };

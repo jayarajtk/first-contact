@@ -1,5 +1,6 @@
 import { useEffect, useId, useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
+import { Icon } from '../art/Icon';
 import {
   describeForecast,
   describeMove,
@@ -264,6 +265,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             <div className={`${styles.group ?? ''} ${styles.tools ?? ''}`}>
               <ActionButton
                 label="Go quiet"
+                visual={<Icon name="quiet" />}
+                figure={`-${String(game.mission.quietTrace)}%`}
                 reason={actionReason(game, { type: 'quiet' })}
                 effect={EFFECTS.quiet(game.mission)}
                 guide={guideFor({ type: 'play', action: { type: 'quiet' } })}
@@ -274,6 +277,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               />
               <ActionButton
                 label="Sync"
+                visual={<Icon name="sync" />}
+                figure={`+${String(game.mission.syncTrace)}%`}
                 reason={actionReason(game, { type: 'sync' })}
                 effect={EFFECTS.sync(game.mission)}
                 guide={guideFor({ type: 'play', action: { type: 'sync' } })}
@@ -286,6 +291,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             <div className={styles.group}>
               <ActionButton
                 label="Undo"
+                visual={<Icon name="undo" />}
                 reason={undoStack.length === 0 ? 'Nothing to undo.' : null}
                 guide={guideFor({ type: 'undo' })}
                 onBlocked={announce}
@@ -296,6 +302,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               <ActionButton
                 ref={endTurnRef}
                 label="End turn"
+                visual={<Icon name="endTurn" />}
                 reason={null}
                 describedBy={forecastId}
                 guide={guideFor({ type: 'endTurn' })}

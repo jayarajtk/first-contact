@@ -11,14 +11,14 @@
 
 @media (min-width: 1024px) {
   /*
-   * The box's corners sit on the four nodes, each 19px in from the right and 9px up from the
-   * bottom of its scene. The scenes are equal in size with a 0.5rem gap between them.
+   * The box's corners sit on the four people, who stand in the middle of their scenes. The
+   * scenes are equal in size with a 0.5rem gap between them, and `--node-y` is how far down.
    */
   .lines {
     position: absolute;
     z-index: 1;
-    top: calc(50% - 0.25rem - 9px);
-    left: calc(50% - 0.25rem - 19px);
+    top: var(--node-y);
+    left: calc(25% - 0.125rem);
     display: block;
     width: calc(50% + 0.25rem);
     height: calc(50% + 0.25rem);
@@ -49,13 +49,9 @@
 }
 
 .node {
-  fill: var(--panel);
-  stroke: var(--skill);
-  stroke-width: 2;
-}
-
-.node[data-linked='true'] {
   fill: var(--skill);
+  stroke: var(--link);
+  stroke-width: 2;
 }
 
 @media (prefers-reduced-motion: no-preference) {

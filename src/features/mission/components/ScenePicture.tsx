@@ -1,0 +1,111 @@
+import type { JSX } from 'react';
+import { Backdrop } from '../art/Backdrop';
+import { Icon } from '../art/Icon';
+import { Person } from '../art/Person';
+import { SkillSymbol } from '../art/SkillSymbol';
+import { Hunter, Threat } from '../art/Threat';
+import { BADGES } from '../content/copy';
+import { skillName } from '../rules/applyAction';
+import { currentStep } from '../rules/createGame';
+import { strikeOutlook } from '../rules/forecast';
+import type { CharacterId, GameState } from '../rules/types';
+import styles from './ScenePicture.module.css';
+
+type ScenePictureProps = {
+  game: GameState;
+  id: CharacterId;
+};
+
+/**
+ * One character's situation as a picture. The scene card says all of it in words too, so this
+ * is hidden from screen readers.
+ */
+export function ScenePicture({ game, id }: ScenePictureProps): JSX.Element {
+  const { characters, maxHealth, exposedMultiplier } = game.mission;
+  const { skill, steps } = characters[id];
+  const { health, stepsCleared, activity, covered } = game.characters[id];
+  const step = currentStep(game, id);
+  const { localIn, hunter, blocked } = strikeOutlook(game, id);
+  const struck = (localIn === 0 || hunter) && !blocked;
+  // Cover blocks all damage, so there is nothing left for exposure to double.
+  const exposed = activity === 'lent' && !covered;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={styles.picture}
+      data-struck={struck}
+      data-exposed={exposed}
+      data-covered={covered}
+    >
+      <Backdrop id={id} />
+      {step !== null && (
+        <div className={styles.threat} data-near={localIn === 0}>
+          <Threat id={id} near={localIn === 0} />
+        </div>
+      )}
+      {hunter && (
+        <div className={styles.hunter}>
+          <Hunter />
+        </div>
+      )}
+      <div className={styles.person}>
+        {exposed && <Cracks />}
+        <Person id={id} skill={skill} crop="body" />
+        {covered && <Shield />}
+      </div>
+      {exposed && <p className={styles.double}>{`x${String(exposedMultiplier)}`}</p>}
+      <p className={styles.hearts}>
+        {Array.from({ length: maxHealth }, (_, point) => (
+          <span key={point} data-full={point < health}>
+            <Icon name="heart" />
+          </span>
+        ))}
+      </p>
+      {step === null ? (
+        <p className={styles.clear}>
+          <Icon name="tick" />
+        </p>
+      ) : (
+        <ol className={styles.steps}>
+          {steps.slice(stepsCleared).map((each, index) => (
+            // Steps are cleared in order, so counting from the first one names each for good.
+            <li key={stepsCleared + index} className={styles.step} data-now={index === 0}>
+              <SkillSymbol skill={each} size={index === 0 ? 'large' : 'small'} />
+              {skillName(each)}
+            </li>
+          ))}
+        </ol>
+      )}
+      {(localIn !== null || hunter) && (
+        <p className={styles.badge} data-imminent={struck}>
+          <Icon name={blocked && (localIn === 0 || hunter) ? 'shield' : 'burst'} />
+          {badgeText(localIn, hunter, blocked)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function badgeText(localIn: number | null, hunter: boolean, blocked: boolean): string {
+  if (localIn === 0 || hunter) return blocked ? BADGES.blocked : BADGES.now;
+  return BADGES.later(localIn ?? 0);
+}
+
+/** A broken outline round someone whose damage doubles. */
+function Cracks(): JSX.Element {
+  return (
+    <svg viewBox="0 0 90 140" className={styles.cracks}>
+      <path d="M30 6L12 22l6 14L4 58l8 16-8 20 12 12-4 24M58 4l20 16-8 14 16 22-8 18 8 20-12 14 4 22" />
+    </svg>
+  );
+}
+
+function Shield(): JSX.Element {
+  return (
+    <svg viewBox="0 0 90 100" className={styles.shield}>
+      <path d="M45 3l38 12v32c0 24-16 40-38 50C23 87 7 71 7 47V15z" />
+      <path d="M45 3l38 12v32c0 24-16 40-38 50z" />
+    </svg>
+  );
+}
