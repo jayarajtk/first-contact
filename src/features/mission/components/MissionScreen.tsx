@@ -1,10 +1,18 @@
 import { useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
-import { borrowLine, describeTurn, HINTS, outcomeLine } from '../content/copy';
+import {
+  borrowLine,
+  describeSync,
+  describeTurn,
+  HINTS,
+  outcomeLine,
+  SYNC_LINE,
+  WIN_ANNOUNCEMENT,
+} from '../content/copy';
 import { missionOverReason, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
-import { CHARACTER_IDS, type CharacterId } from '../rules/types';
+import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import {
   createSession,
   sessionReducer,
@@ -45,6 +53,14 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
   };
 
+  // The second hint appears with turn 2, so it is read along with that turn's news.
+  const turnResult = (next: GameState): string => {
+    const result = describeTurn(game, next);
+    const newHint =
+      next.turn === 2 && next.outcome.status === 'playing' && !dismissedHints.includes(2);
+    return newHint ? `${result} ${HINTS[2]}` : result;
+  };
+
   // Any move closes an open question or preview.
   const send = (action: SessionAction) => {
     setPending(null);
@@ -53,7 +69,7 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
     dispatch(action);
     if (action.type !== 'play') {
       setStory(null);
-      announce(action.type === 'endTurn' ? describeTurn(game, next) : '');
+      announce(action.type === 'endTurn' ? turnResult(next) : '');
       return;
     }
 
@@ -67,7 +83,11 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
         heard.push(line);
       }
     }
-    if (next.outcome.status === 'won') heard.push('Everyone is out. Mission won.');
+    if (action.action.type === 'sync') {
+      setStory(SYNC_LINE);
+      heard.push(describeSync(game, next));
+    }
+    if (next.outcome.status === 'won') heard.push(WIN_ANNOUNCEMENT);
     announce(heard.join(' '));
   };
   const play = (action: PlayerAction) => {

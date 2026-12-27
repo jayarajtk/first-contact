@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { HINTS } from '../content/copy';
+import { HINTS, SYNC_LINE } from '../content/copy';
 import { createGame } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { withCharacter } from '../rules/testHelpers';
@@ -141,5 +141,80 @@ describe('first-turn hints', () => {
 
     expect(guide().getByText(SOL_HACK)).toBeVisible();
     expect(guide().getByText(HINTS[1])).toBeVisible();
+  });
+});
+
+describe('sync feedback', () => {
+  const linked = (): GameState => ({
+    ...createGame(FIRST_CONTACT),
+    links: [
+      ['ada', 'ren'],
+      ['ren', 'sol'],
+      ['sol', 'nils'],
+    ],
+  });
+
+  it('shows the story and announces who advanced and the new trace', async () => {
+    const user = setup(withCharacter(linked(), 'ada', { stepsCleared: 3 }));
+
+    await user.click(button('Sync'));
+
+    expect(guide().getByText(SYNC_LINE)).toBeVisible();
+    expect(announced()).toHaveTextContent(
+      `${SYNC_LINE} Ren, Sol, and Nils advanced. Trace is now 30%.`,
+    );
+    expect(announced()).not.toHaveTextContent('Mission won');
+  });
+
+  it('announces a winning sync in one message', async () => {
+    let game = linked();
+    game = withCharacter(game, 'ada', { stepsCleared: 2 });
+    game = withCharacter(game, 'ren', { stepsCleared: 3 });
+    game = withCharacter(game, 'sol', { stepsCleared: 2 });
+    game = withCharacter(game, 'nils', { stepsCleared: 3 });
+    const user = setup(game);
+
+    await user.click(button('Sync'));
+
+    expect(announced()).toHaveTextContent(
+      `${SYNC_LINE} Ada, Ren, Sol, and Nils advanced. Trace is now 30%. ` +
+        'Everyone is out. Mission won.',
+    );
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
+  it('clears the sync story on undo', async () => {
+    const user = setup(linked());
+    await user.click(button('Sync'));
+
+    await user.click(button('Undo'));
+
+    expect(screen.queryByText(SYNC_LINE)).not.toBeInTheDocument();
+  });
+});
+
+describe('the exposure hint', () => {
+  it('is announced once, with the turn 2 result', async () => {
+    const user = setup();
+    await borrowHack(user);
+
+    await user.click(button('End turn'));
+    expect(announced()).toHaveTextContent(`Turn 2. Ren took 1 damage. ${HINTS[2]}`);
+
+    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    expect(announced()).not.toHaveTextContent(HINTS[2]);
+    await user.click(button('End turn'));
+    expect(announced()).toHaveTextContent('Turn 3.');
+    expect(announced()).not.toHaveTextContent(HINTS[2]);
+  });
+});
+
+describe('the list of links', () => {
+  it('is not hidden from sighted players, who may have no lines to follow', async () => {
+    const user = setup();
+
+    await borrowHack(user);
+
+    expect(screen.getByRole('list', { name: 'Links' })).not.toHaveClass('visually-hidden');
   });
 });

@@ -25,7 +25,7 @@
 .guide {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   min-height: 3.25rem;
 }
 
@@ -43,9 +43,13 @@
 @media (min-width: 1024px) {
   .guide {
     height: 3.25rem;
+    /* Larger text spacing scrolls here rather than spilling over the scenes. */
+    overflow-y: auto;
   }
 
   .scenes {
+    /* Equal rows keep the link lines on their nodes. */
+    grid-auto-rows: 1fr;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

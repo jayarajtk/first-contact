@@ -1,5 +1,6 @@
-import { forecast, type Forecast } from './forecast';
-import { CHARACTER_IDS, type CharacterId, type CharacterState, type GameState } from './types';
+import { forecast } from './forecast';
+import { resolveStrikes } from './resolveStrikes';
+import type { CharacterId, CharacterState, GameState } from './types';
 
 /**
  * Resolves the end of the turn as `forecast` predicts it. A lost mission keeps its turn number.
@@ -11,23 +12,12 @@ export function endTurn(state: GameState): GameState {
   const { traceLoss, hunterCity, damage } = forecast(state);
   if (traceLoss) return { ...state, outcome: { status: 'lost', reason: 'trace' } };
 
-  const struck: GameState = { ...state, hunterCity, characters: applyDamage(state, damage) };
-  const captured = CHARACTER_IDS.filter((id) => struck.characters[id].health === 0);
+  const { characters, captured } = resolveStrikes(state, damage);
+  const struck: GameState = { ...state, hunterCity, characters };
   if (captured.length > 0) {
     return { ...struck, outcome: { status: 'lost', reason: 'captured', captured } };
   }
   return startNextTurn(struck);
-}
-
-function applyDamage(
-  state: GameState,
-  damage: Forecast['damage'],
-): Record<CharacterId, CharacterState> {
-  const hurt = (id: CharacterId): CharacterState => {
-    const character = state.characters[id];
-    return { ...character, health: Math.max(0, character.health - damage[id]) };
-  };
-  return { ada: hurt('ada'), ren: hurt('ren'), sol: hurt('sol'), nils: hurt('nils') };
 }
 
 function startNextTurn(state: GameState): GameState {

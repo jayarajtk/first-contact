@@ -1,42 +1,59 @@
 import type { JSX } from 'react';
-import type { CharacterId, GameState } from '../rules/types';
+import { linkDescription } from '../content/copy';
+import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import styles from './LinkLines.module.css';
 
-/** Scene centres in the two-column grid, in the order the scenes are laid out. */
-const CENTRES: Record<CharacterId, { x: string; y: string }> = {
-  ada: { x: '25%', y: '25%' },
-  ren: { x: '75%', y: '25%' },
-  sol: { x: '25%', y: '75%' },
-  nils: { x: '75%', y: '75%' },
+/** The corners of the SVG, which the stylesheet lays exactly over the four scenes' nodes. */
+const NODES: Record<CharacterId, { x: string; y: string }> = {
+  ada: { x: '0%', y: '0%' },
+  ren: { x: '100%', y: '0%' },
+  sol: { x: '0%', y: '100%' },
+  nils: { x: '100%', y: '100%' },
 };
 
-/** Lines between linked scenes, with the same facts as text for those who cannot see them. */
-export function LinkLines({ game }: { game: GameState }): JSX.Element | null {
-  const { links, mission } = game;
-  if (links.length === 0) return null;
+/** A node in each scene and a line for each link, with the links also listed as text. */
+export function LinkLines({ game }: { game: GameState }): JSX.Element {
+  const { links, mission, syncedThisTurn } = game;
+  const drawLines = (className: string | undefined) =>
+    links.map(([a, b]) => (
+      <line
+        key={`${a}-${b}`}
+        className={className}
+        x1={NODES[a].x}
+        y1={NODES[a].y}
+        x2={NODES[b].x}
+        y2={NODES[b].y}
+        pathLength={1}
+      />
+    ));
 
   return (
     <>
       <svg aria-hidden="true" className={styles.lines}>
-        {links.map(([a, b]) => (
-          <line
-            key={`${a}-${b}`}
-            className={styles.line}
-            x1={CENTRES[a].x}
-            y1={CENTRES[a].y}
-            x2={CENTRES[b].x}
-            y2={CENTRES[b].y}
-            pathLength={1}
+        {drawLines(styles.line)}
+        {/* A second, bright set that fades away: the links flare when everyone syncs. */}
+        {syncedThisTurn && drawLines(styles.flare)}
+        {CHARACTER_IDS.map((id) => (
+          <circle
+            key={id}
+            className={styles.node}
+            cx={NODES[id].x}
+            cy={NODES[id].y}
+            r={6}
+            data-city={id}
+            data-linked={links.some((link) => link.includes(id))}
           />
         ))}
       </svg>
-      <ul aria-label="Links" className="visually-hidden">
-        {links.map(([a, b]) => (
-          <li key={`${a}-${b}`}>
-            {`${mission.characters[a].name} and ${mission.characters[b].name} are linked`}
-          </li>
-        ))}
-      </ul>
+      {links.length > 0 && (
+        <ul aria-label="Links" className={styles.list}>
+          {links.map(([a, b]) => (
+            <li key={`${a}-${b}`}>
+              {linkDescription(mission.characters[a].name, mission.characters[b].name)}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

@@ -1,17 +1,39 @@
-/* One column would only be crossed by lines, so they show with the two-column grid. */
+/* One column would only be crossed by lines, so there the links are read as a list instead. */
 .lines {
   display: none;
 }
 
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 @media (min-width: 1024px) {
+  /*
+   * The box's corners sit on the four nodes, each 19px in from the right and 9px up from the
+   * bottom of its scene. The scenes are equal in size with a 0.5rem gap between them.
+   */
   .lines {
     position: absolute;
     z-index: 1;
-    inset: 0;
+    top: calc(50% - 0.25rem - 9px);
+    left: calc(50% - 0.25rem - 19px);
     display: block;
-    width: 100%;
-    height: 100%;
+    width: calc(50% + 0.25rem);
+    height: calc(50% + 0.25rem);
+    overflow: visible;
     pointer-events: none;
+  }
+
+  /* The lines say it to the eye; the list still says it to a screen reader. */
+  .list {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -20,10 +42,46 @@
   stroke-width: 4;
 }
 
+.flare {
+  stroke: var(--text);
+  stroke-width: 4;
+  opacity: 0;
+}
+
+.node {
+  fill: var(--panel);
+  stroke: var(--city);
+  stroke-width: 2;
+}
+
+.node[data-linked='true'] {
+  fill: var(--city);
+}
+
+.node[data-city='ada'] {
+  --city: var(--city-lagos);
+}
+
+.node[data-city='ren'] {
+  --city: var(--city-osaka);
+}
+
+.node[data-city='sol'] {
+  --city: var(--city-lima);
+}
+
+.node[data-city='nils'] {
+  --city: var(--city-oslo);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .line {
     stroke-dasharray: 1;
     animation: draw 600ms ease-out;
+  }
+
+  .flare {
+    animation: flare 1200ms ease-out;
   }
 }
 
@@ -34,5 +92,15 @@
 
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flare {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }

@@ -24,6 +24,11 @@
   cursor: pointer;
 }
 
+/* Drawn closer than usual, so the scrolling strip around it does not cut it off. */
+.dismiss:focus-visible {
+  outline-offset: 0;
+}
+
 .dismiss:hover {
   border-color: var(--text);
 }

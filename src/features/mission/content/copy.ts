@@ -1,3 +1,4 @@
+import { skillName } from '../rules/applyAction';
 import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../rules/types';
 
 /** One sentence for each possible borrow: the actor, then the skill they borrow. */
@@ -24,6 +25,39 @@ export const HINTS: Record<1 | 2, string> = {
   1: "No one can do this alone. When someone needs a skill they don't have, borrow it.",
   2: 'Lending leaves a character exposed. If they are struck this turn, damage doubles. Take cover to protect them.',
 };
+
+export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
+
+export const WIN_ANNOUNCEMENT = 'Everyone is out. Mission won.';
+
+/** The consequences listed in a borrow preview. */
+export const PREVIEW = {
+  win: 'This gets everyone out.',
+  trace: (from: number, to: number) => `Trace ${String(from)}% to ${String(to)}%`,
+  exposed: (name: string) => `${name} will be exposed: damage doubles this turn.`,
+  traceLimit: (limit: number) =>
+    `Trace will reach ${String(limit)}%. Go quiet or win before ending the turn.`,
+  hunterGoes: (city: string) => `The hunter will go to ${city}.`,
+  hunterStays: (city: string) => `The hunter will stay in ${city}.`,
+  hunterLeaves: (city: string) => `The hunter will leave ${city}.`,
+  endingNow: (hurt: string | null) => `If you end the turn now: ${hurt ?? 'nobody is hurt'}.`,
+};
+
+export function previewTitle(actor: string, skill: Skill, lender: string): string {
+  return `${actor} borrows ${skillName(skill)} from ${lender}`;
+}
+
+export function linkDescription(first: string, second: string): string {
+  return `${first} and ${second} are linked`;
+}
+
+/** Sync as heard: the story, who it moved on and what it cost in trace. */
+export function describeSync(before: GameState, after: GameState): string {
+  const advanced = CHARACTER_IDS.filter(
+    (id) => after.characters[id].stepsCleared > before.characters[id].stepsCleared,
+  ).map((id) => after.mission.characters[id].name);
+  return `${SYNC_LINE} ${list(advanced)} advanced. Trace is now ${String(after.trace)}%.`;
+}
 
 export function borrowLine(actor: CharacterId, skill: Skill): string {
   const line = BORROW_LINES[actor][skill];
@@ -54,10 +88,12 @@ export function damageClauses(
   state: GameState,
   damage: Record<CharacterId, number>,
   verb: 'takes' | 'took',
+  captured: readonly CharacterId[] = [],
 ): string | null {
-  const clauses = CHARACTER_IDS.filter((id) => damage[id] > 0).map(
-    (id) => `${state.mission.characters[id].name} ${verb} ${String(damage[id])} damage`,
-  );
+  const clauses = CHARACTER_IDS.filter((id) => damage[id] > 0).map((id) => {
+    const clause = `${state.mission.characters[id].name} ${verb} ${String(damage[id])} damage`;
+    return captured.includes(id) ? `${clause} and is captured` : clause;
+  });
   return clauses.length === 0 ? null : list(clauses);
 }
 

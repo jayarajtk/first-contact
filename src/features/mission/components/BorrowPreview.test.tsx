@@ -14,7 +14,7 @@ const sol = () => scene('Sol, Lima');
 const nils = () => scene('Nils, Oslo');
 const button = (name: string) => screen.getByRole('button', { name });
 const borrowHack = () => sol().getByRole('button', { name: 'Borrow Hack from Nils' });
-const preview = () => screen.queryByRole('dialog', { name: 'Borrow Hack from Nils' });
+const preview = () => screen.queryByRole('dialog', { name: 'Sol borrows Hack from Nils' });
 const start = () => createGame(FIRST_CONTACT);
 const TRACE_WARNING = 'Trace will reach 100%. Go quiet or win before ending the turn.';
 
@@ -70,6 +70,27 @@ describe('BorrowPreview contents', () => {
     expect(preview()).toHaveTextContent('The hunter will stay in Oslo.');
   });
 
+  it.each([2, 1])(
+    'says when ending the turn would capture a lender on %i health',
+    async (health) => {
+      let game = withCharacter(start(), 'sol', { stepsCleared: 2 });
+      game = withCharacter(game, 'ren', { health });
+      const user = setup(game);
+
+      await user.click(sol().getByRole('button', { name: 'Borrow Fight from Ren' }));
+
+      expect(screen.getByRole('dialog')).toHaveTextContent(
+        `If you end the turn now: Ren takes ${String(health)} damage and is captured.`,
+      );
+    },
+  );
+
+  it('says when the hunter would leave', async () => {
+    await open({ ...start(), trace: 20, hunterCity: 'ada' });
+
+    expect(preview()).toHaveTextContent('The hunter will leave Lagos.');
+  });
+
   it('warns that the trace will reach the limit instead of forecasting damage', async () => {
     await open({ ...start(), trace: 85 });
 
@@ -87,7 +108,7 @@ describe('BorrowPreview contents', () => {
     const user = setup(game);
     await user.click(sol().getByRole('button', { name: 'Borrow Fight from Ren' }));
 
-    const panel = screen.getByRole('dialog', { name: 'Borrow Fight from Ren' });
+    const panel = screen.getByRole('dialog', { name: 'Sol borrows Fight from Ren' });
     expect(panel).toHaveTextContent('This gets everyone out.');
     expect(panel).not.toHaveTextContent(/Trace|hunter|damage|exposed/);
   });
@@ -187,7 +208,7 @@ describe('BorrowPreview controls', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
     await user.click(scene('Ada, Lagos').getByRole('button', { name: 'Borrow Fight from Ren' }));
-    expect(screen.getByRole('dialog', { name: 'Borrow Fight from Ren' })).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Ada borrows Fight from Ren' })).toHaveFocus();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 

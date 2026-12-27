@@ -3,7 +3,7 @@ import { createGame } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { withCharacter } from '../rules/testHelpers';
 import { CHARACTER_IDS, type GameState } from '../rules/types';
-import { borrowLine, describeTurn, HINTS } from './copy';
+import { borrowLine, describeTurn, HINTS, SYNC_LINE } from './copy';
 
 const borrows = CHARACTER_IDS.flatMap((actor) => {
   const { skill, steps } = FIRST_CONTACT.characters[actor];
@@ -18,6 +18,13 @@ describe('story sentences', () => {
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(90);
   });
 
+  it('names all four in one short sentence for Sync', () => {
+    expect(SYNC_LINE.length).toBeLessThanOrEqual(90);
+    for (const id of CHARACTER_IDS) {
+      expect(SYNC_LINE).toContain(FIRST_CONTACT.characters[id].name);
+    }
+  });
+
   it('uses the given line for Ada borrowing Fight', () => {
     expect(borrowLine('ada', 'fight')).toBe(
       "Ada's hands close into fists she never learned to make.",
@@ -25,7 +32,7 @@ describe('story sentences', () => {
   });
 
   it('uses no names or terms from the series', () => {
-    for (const text of [...lines, ...Object.values(HINTS)]) {
+    for (const text of [...lines, SYNC_LINE, ...Object.values(HINTS)]) {
       expect(text).not.toMatch(/sense ?8|sensate|cluster|visit/i);
     }
   });
