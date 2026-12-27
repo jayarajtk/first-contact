@@ -16,7 +16,7 @@ const BORROW_LINES: Record<CharacterId, Partial<Record<Skill, string>>> = {
   },
   nils: {
     slip: 'Nils holds his breath the way Sol does and eases past the door before the lock bites.',
-    treat: 'Ada is half a world away, yet Nils feels her guide his shaking hands over the wound.',
+    treat: 'Ada is far off in Lagos, yet Nils feels her guide his shaking hands over the wound.',
   },
 };
 
