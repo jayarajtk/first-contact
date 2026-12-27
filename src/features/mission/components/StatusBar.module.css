@@ -3,9 +3,10 @@
   flex-wrap: wrap;
   align-items: center;
   flex: 1;
-  gap: 0.25rem 1.5rem;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   min-width: 0;
-  padding: 0.5rem 1rem;
+  padding: 0.375rem 1rem;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
@@ -15,45 +16,87 @@
   margin: 0;
 }
 
-.line {
-  flex-basis: 100%;
-}
-
 .turn {
+  font-size: 1.25rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
-.trace {
+.part {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
+.dots,
+.groups,
+.group {
+  display: flex;
+  align-items: center;
+}
+
+.dots {
+  gap: 0.375rem;
+}
+
+/* A filled dot against an empty ring, so this never relies on colour. */
+.dot {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--control-border);
+  border-radius: 50%;
+}
+
+.dot[data-lit='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  forced-color-adjust: none;
+}
+
 .track {
   position: relative;
-  width: 6rem;
-  height: 0.75rem;
+  width: 7rem;
+  height: 1rem;
   border: 1px solid var(--control-border);
-  border-right: 3px solid var(--danger);
+  border-right: 4px solid var(--danger);
+  border-radius: 4px 0 0 4px;
 }
 
-/* Taller than the track, so it still shows once the fill has passed it. */
-.mark {
+.fill,
+.preview {
   position: absolute;
-  top: -0.3rem;
-  bottom: -0.3rem;
-  width: 2px;
-  background: var(--text);
-}
-
-.marks {
-  color: var(--muted);
-  font-size: 0.875rem;
+  inset: 0 auto 0 0;
 }
 
 .fill {
-  display: block;
-  height: 100%;
   background: var(--danger);
+  forced-color-adjust: none;
+}
+
+.preview {
+  border: 2px dashed var(--text);
+}
+
+.mark {
+  position: absolute;
+  top: 50%;
+  padding: 0.125rem;
+  border-radius: 50%;
+  background: var(--panel);
+  transform: translate(-50%, -50%);
+}
+
+.groups {
+  gap: 0.125rem;
+}
+
+.group {
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 2px solid transparent;
+  border-radius: 2rem;
+}
+
+/* A ring round everyone who can already reach each other. */
+.group:not([data-group='1']) {
+  border-color: var(--link);
 }

@@ -42,6 +42,16 @@
   stroke-width: 4;
 }
 
+.beam {
+  stroke: var(--skill);
+  stroke-linecap: round;
+  stroke-width: 10;
+}
+
+.beam[data-preview='true'] {
+  stroke-dasharray: 1 18;
+}
+
 .flare {
   stroke: var(--text);
   stroke-width: 4;
@@ -60,8 +70,13 @@
     animation: draw 600ms ease-out;
   }
 
+  .beam[data-preview='false'] {
+    stroke-dasharray: 1;
+    animation: draw 500ms ease-out;
+  }
+
   .flare {
-    animation: flare 1200ms ease-out;
+    animation: flare 900ms ease-out;
   }
 }
 

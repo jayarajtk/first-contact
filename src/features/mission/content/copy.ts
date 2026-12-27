@@ -119,9 +119,14 @@ export function hunterForecast(from: CharacterId | null, state: GameState): stri
 }
 
 /** What ending the turn now would do, and whether that would lose the mission. */
-export function describeForecast(game: GameState): { text: string; loses: boolean } {
+export function describeForecast(game: GameState): {
+  text: string;
+  loses: boolean;
+  /** Who would lose health. */
+  hurt: CharacterId[];
+} {
   const { traceLoss, damage } = forecast(game);
-  if (traceLoss) return { text: traceWarning(game), loses: true };
+  if (traceLoss) return { text: traceWarning(game), loses: true, hurt: [] };
 
   const { taken, captured } = resolveStrikes(game, damage);
   const hurt = damageClauses(game, taken, 'takes', captured) ?? 'nobody is hurt';
@@ -131,7 +136,11 @@ export function describeForecast(game: GameState): { text: string; loses: boolea
     loses ? 'That loses the mission.' : null,
     hunterForecast(game.hunterCity, game),
   ];
-  return { text: sentences.filter((sentence) => sentence !== null).join(' '), loses };
+  return {
+    text: sentences.filter((sentence) => sentence !== null).join(' '),
+    loses,
+    hurt: CHARACTER_IDS.filter((id) => taken[id] > 0),
+  };
 }
 
 /** The trace only passes the limit during a turn, so undoing is always a way back. */

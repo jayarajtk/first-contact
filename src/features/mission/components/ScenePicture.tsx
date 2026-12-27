@@ -9,18 +9,26 @@ import { skillName } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook } from '../rules/forecast';
 import type { CharacterId, GameState } from '../rules/types';
+import type { SceneEffect } from './effects';
 import styles from './ScenePicture.module.css';
 
 type ScenePictureProps = {
   game: GameState;
   id: CharacterId;
+  /** What the last move did here, if anything. */
+  effect?: SceneEffect | undefined;
+  /** Changes with every move, so that the same effect can play twice running. */
+  moveCount?: number;
+  /** Whether a borrow being previewed would leave this character exposed. */
+  aboutToLend?: boolean;
 };
 
 /**
  * One character's situation as a picture. The scene card says all of it in words too, so this
  * is hidden from screen readers.
  */
-export function ScenePicture({ game, id }: ScenePictureProps): JSX.Element {
+export function ScenePicture(props: ScenePictureProps): JSX.Element {
+  const { game, id, effect, moveCount = 0, aboutToLend = false } = props;
   const { characters, maxHealth, exposedMultiplier } = game.mission;
   const { skill, steps } = characters[id];
   const { health, stepsCleared, activity, covered } = game.characters[id];
@@ -28,7 +36,7 @@ export function ScenePicture({ game, id }: ScenePictureProps): JSX.Element {
   const { localIn, hunter, blocked } = strikeOutlook(game, id);
   const struck = (localIn === 0 || hunter) && !blocked;
   // Cover blocks all damage, so there is nothing left for exposure to double.
-  const exposed = activity === 'lent' && !covered;
+  const exposed = (activity === 'lent' || aboutToLend) && !covered;
 
   return (
     <div
@@ -41,7 +49,9 @@ export function ScenePicture({ game, id }: ScenePictureProps): JSX.Element {
       <Backdrop id={id} />
       {step !== null && (
         <div className={styles.threat} data-near={localIn === 0}>
-          <Threat id={id} near={localIn === 0} />
+          <div key={moveCount} data-recoil={effect?.type === 'cleared'}>
+            <Threat id={id} near={localIn === 0} />
+          </div>
         </div>
       )}
       {hunter && (
@@ -51,10 +61,19 @@ export function ScenePicture({ game, id }: ScenePictureProps): JSX.Element {
       )}
       <div className={styles.person}>
         {exposed && <Cracks />}
-        <Person id={id} skill={skill} crop="body" />
+        <div key={moveCount} data-hit={effect?.type === 'hit'}>
+          <Person id={id} skill={skill} crop="body" />
+        </div>
         {covered && <Shield />}
       </div>
       {exposed && <p className={styles.double}>{`x${String(exposedMultiplier)}`}</p>}
+      {/* The doubling sits in the same place, and matters more. */}
+      {!exposed && effect !== undefined && effect.type !== 'cleared' && (
+        <p key={moveCount} className={styles.result} data-effect={effect.type}>
+          <Icon name={effect.type === 'hit' ? 'burst' : 'shield'} />
+          {effect.type === 'hit' ? `-${String(effect.damage)}` : BADGES.blocked}
+        </p>
+      )}
       <p className={styles.hearts}>
         {Array.from({ length: maxHealth }, (_, point) => (
           <span key={point} data-full={point < health}>

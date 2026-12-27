@@ -1,6 +1,7 @@
 import { useEffect, useId, useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
 import { Icon } from '../art/Icon';
+import { Person } from '../art/Person';
 import {
   describeForecast,
   describeMove,
@@ -11,7 +12,8 @@ import {
   storyFor,
 } from '../content/copy';
 import { isExpected, TUTORIAL } from '../content/tutorial';
-import type { PlayerAction } from '../rules/applyAction';
+import { applyAction, type PlayerAction } from '../rules/applyAction';
+import { currentStep } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
 import {
@@ -24,6 +26,7 @@ import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
 import { Coach } from './Coach';
+import { effectsOf, NO_EFFECTS } from './effects';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Guidance } from './Guidance';
 import { HowToPlay } from './HowToPlay';
@@ -44,6 +47,20 @@ type MissionScreenProps = {
   tutorial?: boolean;
 };
 
+/** What the board shows of a borrow that has yet to be confirmed. */
+function previewOf(game: GameState, pending: Pending | null) {
+  if (pending?.type !== 'borrow') return null;
+  const { actor, lender } = pending;
+  const skill = currentStep(game, actor);
+  const result = applyAction(game, { type: 'borrow', actor, lender });
+  if (skill === null || !result.ok) return null;
+  return {
+    lender,
+    trace: result.state.trace,
+    beam: { from: lender, to: actor, skill, preview: true },
+  };
+}
+
 function focusHeading(scenes: HTMLElement | null): void {
   scenes?.querySelector('h2')?.focus();
 }
@@ -62,6 +79,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
   /** The tutorial step being shown, or `null` once the player is on their own. */
   const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
+  /** What the last move did, and how many there have been. */
+  const [shown, setShown] = useState({ moveCount: 0, effects: NO_EFFECTS });
   const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
@@ -89,6 +108,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // These steps are about the status bar or the board as a whole, so they start from the top.
     if (readOnly) headerRef.current?.scrollIntoView({ block: 'nearest' });
   }, [readOnly]);
+
+  const preview = previewOf(game, pending);
 
   const guideFor = (action: SessionAction): Guide | undefined => {
     if (step === undefined) return undefined;
@@ -146,6 +167,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // The reducer is pure, so it can say what the move will do before React applies it.
     const next = sessionReducer(session, action).game;
     dispatch(action);
+    setShown(({ moveCount }) => ({
+      moveCount: moveCount + 1,
+      effects: effectsOf(game, action, next),
+    }));
     switch (action.type) {
       case 'play': {
         const line = storyFor(game, action.action);
@@ -206,7 +231,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
           {/* Escape should close only the help, so no preview or question stays open under it. */}
           <HowToPlay mission={game.mission} onOpen={closePreview} />
         </div>
-        <StatusBar game={game} point={step?.point} />
+        <StatusBar game={game} point={step?.point} previewTrace={preview?.trace ?? null} />
       </header>
       {over ? (
         <MissionSummary game={game} story={story} onRestart={playAgain} />
@@ -238,6 +263,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 game={game}
                 id={id}
                 guided={step !== undefined}
+                effect={shown.effects.scenes[id]}
+                moveCount={shown.moveCount}
+                aboutToLend={preview?.lender === id}
                 guideFor={(action) => guideFor({ type: 'play', action })}
                 onPlay={play}
                 previewLender={
@@ -251,7 +279,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 onBlocked={announce}
               />
             ))}
-            <LinkLines game={game} />
+            <LinkLines game={game} beam={preview?.beam ?? shown.effects.beam} />
           </div>
           <p
             id={forecastId}
@@ -259,6 +287,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             data-loses={ahead.loses}
             data-pointed={step?.point === 'forecast'}
           >
+            {ahead.hurt.map((id) => (
+              <Person key={id} id={id} skill={game.mission.characters[id].skill} crop="face" />
+            ))}
             {ahead.text}
           </p>
           <div className={styles.actions} data-asking={pending?.type === 'endTurn'}>

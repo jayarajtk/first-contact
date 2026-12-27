@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
+import { Icon } from '../art/Icon';
+import { Person } from '../art/Person';
+import { SkillSymbol } from '../art/SkillSymbol';
 import { damageClauses, hunterForecast, PREVIEW, previewTitle } from '../content/copy';
 import { applyAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
@@ -56,6 +59,13 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
       tabIndex={-1}
       className={styles.preview}
     >
+      <div className={styles.people}>
+        <Person id={lender} skill={step} crop="face" />
+        <Icon name="arrow" />
+        <SkillSymbol skill={step} size="small" />
+        <Icon name="arrow" />
+        <Person id={actor} skill={game.mission.characters[actor].skill} crop="face" />
+      </div>
       <h3 id={titleId} className={styles.title}>
         {previewTitle(
           game.mission.characters[actor].name,
@@ -63,7 +73,7 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
           game.mission.characters[lender].name,
         )}
       </h3>
-      {/* Above the facts, so neither button lands where Borrow was. */}
+      {/* Beside the borrower rather than over them, and above the facts, so neither button lands where Borrow was. */}
       <div className={styles.buttons}>
         <ActionButton
           label="Confirm"

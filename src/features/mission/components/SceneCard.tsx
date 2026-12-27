@@ -11,6 +11,7 @@ import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../
 import { ActionButton, type Guide } from './ActionButton';
 import { BorrowPreview } from './BorrowPreview';
 import { actionReason } from './actionReason';
+import type { SceneEffect } from './effects';
 import styles from './SceneCard.module.css';
 import { ScenePicture } from './ScenePicture';
 import { useReveal } from './useReveal';
@@ -20,6 +21,11 @@ type SceneCardProps = {
   id: CharacterId;
   /** Whether the tutorial is running. */
   guided: boolean;
+  /** What the last move did here, and which move that was. */
+  effect: SceneEffect | undefined;
+  moveCount: number;
+  /** Whether a borrow being previewed is from this character. */
+  aboutToLend: boolean;
   /** What the tutorial makes of an action, or `undefined` when it is not running. */
   guideFor: (action: PlayerAction) => Guide | undefined;
   onPlay: (action: PlayerAction) => void;
@@ -35,6 +41,9 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     game,
     id,
     guided,
+    effect,
+    moveCount,
+    aboutToLend,
     guideFor,
     onPlay,
     previewLender,
@@ -85,7 +94,13 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
       <div className={styles.content} inert={previewLender !== null} {...caption.handlers}>
-        <ScenePicture game={game} id={id} />
+        <ScenePicture
+          game={game}
+          id={id}
+          effect={effect}
+          moveCount={moveCount}
+          aboutToLend={aboutToLend}
+        />
         <div className={styles.words}>
           <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
             {name}, {city}

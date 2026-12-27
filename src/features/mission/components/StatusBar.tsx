@@ -1,4 +1,6 @@
 import type { JSX } from 'react';
+import { Icon } from '../art/Icon';
+import { Person } from '../art/Person';
 import { syncNeedsFocus, traceMarks } from '../content/copy';
 import type { Point } from '../content/tutorial';
 import { linkGroups } from '../rules/links';
@@ -9,49 +11,78 @@ type StatusBarProps = {
   game: GameState;
   /** The part the tutorial is talking about. */
   point?: Point | undefined;
+  /** The trace after the borrow being previewed, or `null`. */
+  previewTrace?: number | null;
 };
 
-export function StatusBar({ game, point }: StatusBarProps): JSX.Element {
-  const { turn, focus, trace, mission } = game;
+export function StatusBar({ game, point, previewTrace = null }: StatusBarProps): JSX.Element {
+  const { turn, focus, trace, links, mission } = game;
   const playing = game.outcome.status === 'playing';
+  const along = (value: number) => `${String(Math.min(100, (value / mission.lossAt) * 100))}%`;
 
   return (
     <div className={styles.bar}>
       <p className={styles.turn}>Turn {turn}</p>
       {playing && (
-        <p data-pointed={point === 'focus'}>
-          Focus {focus} of {mission.focusPerTurn}
-        </p>
+        <div className={styles.part} data-pointed={point === 'focus'}>
+          <p className="visually-hidden">
+            Focus {focus} of {mission.focusPerTurn}
+          </p>
+          <span aria-hidden="true">Focus</span>
+          <span aria-hidden="true" className={styles.dots}>
+            {Array.from({ length: mission.focusPerTurn }, (_, dot) => (
+              <span key={dot} className={styles.dot} data-lit={dot < focus} />
+            ))}
+          </span>
+        </div>
       )}
-      <p className={styles.trace} data-pointed={point === 'trace'}>
-        <span>Trace {trace}%</span>
+      <div className={styles.part} data-pointed={point === 'trace'}>
+        <p>Trace {trace}%</p>
+        <p className="visually-hidden">{traceMarks(mission)}</p>
         <span aria-hidden="true" className={styles.track}>
-          <span
-            className={styles.fill}
-            style={{ width: `${String(Math.min(100, (trace / mission.lossAt) * 100))}%` }}
-          />
-          {/* The end of the track is the other mark: the trace that loses the mission. */}
-          <span
-            className={styles.mark}
-            style={{ left: `${String((mission.hunterAt / mission.lossAt) * 100)}%` }}
-          />
+          {previewTrace !== null && (
+            <span
+              data-part="preview"
+              className={styles.preview}
+              style={{ width: along(previewTrace) }}
+            />
+          )}
+          <span data-part="fill" className={styles.fill} style={{ width: along(trace) }} />
+          {/* The hunter's eye, which opens at the trace that brings them. */}
+          <span className={styles.mark} style={{ left: along(mission.hunterAt) }}>
+            <Icon name={trace >= mission.hunterAt ? 'eye' : 'eyeClosed'} />
+          </span>
         </span>
-        <span className={styles.marks}>{traceMarks(mission)}</span>
-      </p>
+      </div>
       {playing && (
-        <p className={styles.line} data-pointed={point === 'sync'}>
-          {`Sync: ${syncProgress(game)}`}
-        </p>
+        <div className={styles.part} data-pointed={point === 'sync'}>
+          <p className="visually-hidden">{`Sync: ${syncProgress(game)}`}</p>
+          <span aria-hidden="true">Sync</span>
+          <span aria-hidden="true" className={styles.groups} data-used={game.syncUsed}>
+            {bySize(linkGroups(links)).map((group) => (
+              <span key={group.join('-')} data-group={group.length} className={styles.group}>
+                {group.map((id) => (
+                  <Person key={id} id={id} skill={mission.characters[id].skill} crop="face" />
+                ))}
+              </span>
+            ))}
+            {game.syncUsed && <Icon name="tick" />}
+          </span>
+        </div>
       )}
     </div>
   );
 }
 
+/** The largest group is the network the others still have to join; ties keep their order. */
+function bySize(groups: CharacterId[][]): CharacterId[][] {
+  return groups.sort((a, b) => b.length - a.length);
+}
+
 function syncProgress(game: GameState): string {
   if (game.syncUsed) return 'already used';
 
-  // The largest group is the network the others still have to join; ties go to the first.
-  const [network = [], ...others] = linkGroups(game.links).sort((a, b) => b.length - a.length);
+  const [network = [], ...others] = bySize(linkGroups(game.links));
   if (others.length === 0) {
     const { syncFocus } = game.mission;
     if (game.focus >= syncFocus) return 'ready';

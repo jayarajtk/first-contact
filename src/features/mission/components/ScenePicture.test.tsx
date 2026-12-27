@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
@@ -7,8 +8,10 @@ import type { CharacterId, GameState } from '../rules/types';
 import { ScenePicture } from './ScenePicture';
 
 /** What the picture of one character shows, as a player would list it. */
-function look(game: GameState, id: CharacterId) {
-  const { container } = render(<ScenePicture game={game} id={id} />);
+type Extras = Partial<ComponentProps<typeof ScenePicture>>;
+
+function look(game: GameState, id: CharacterId, extras: Extras = {}) {
+  const { container } = render(<ScenePicture game={game} id={id} {...extras} />);
   const root = container.firstElementChild;
   if (root === null) throw new Error('There is no picture.');
   const count = (selector: string) => root.querySelectorAll(selector).length;
@@ -16,6 +19,7 @@ function look(game: GameState, id: CharacterId) {
     hidden: root.getAttribute('aria-hidden'),
     steps: [...root.querySelectorAll('li')].map((each) => each.textContent),
     large: root.querySelector('[data-size="large"]')?.getAttribute('data-skill') ?? null,
+    result: root.querySelector('[data-effect]')?.textContent ?? null,
     hearts: count('[data-full="true"]'),
     danger: root.querySelector('[data-near]')?.getAttribute('data-near') ?? null,
     badge: root.querySelector('[data-imminent]')?.textContent ?? null,
@@ -41,6 +45,7 @@ describe('ScenePicture', () => {
       hidden: 'true',
       steps: ['Fight', 'Slip', 'Treat', 'Fight'],
       large: 'fight',
+      result: null,
       hearts: 3,
       danger: 'true',
       badge: 'Now',
@@ -74,6 +79,17 @@ describe('ScenePicture', () => {
       badge: 'Blocked',
       imminent: 'false',
     });
+  });
+
+  it('shows what the last turn did', () => {
+    expect(look(start, 'ren', { effect: { type: 'hit', damage: 2 } }).result).toBe('-2');
+    expect(look(start, 'ren', { effect: { type: 'blocked' } }).result).toBe('Blocked');
+    expect(look(start, 'ren', { effect: { type: 'cleared' } }).result).toBeNull();
+  });
+
+  it('warns about lending in place of the last hit, as both sit over the head', () => {
+    const extras: Extras = { effect: { type: 'hit', damage: 1 }, aboutToLend: true };
+    expect(look(start, 'ren', extras)).toMatchObject({ exposed: true, double: true, result: null });
   });
 
   it('takes the danger away once someone is clear', () => {

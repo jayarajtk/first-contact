@@ -481,6 +481,34 @@ test.describe('motion', () => {
   }
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a beam and a hit show with ${reducedMotion}, and go again`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await begin(page);
+    // Pictures are hidden from assistive technology, so they have no role to query.
+    const beam = page.locator('main line[data-skill="hack"]');
+
+    await press(page, button(page, 'Borrow Hack from Nils'));
+    await expect(beam).toHaveAttribute('data-preview', 'true');
+    await press(page, button(page.getByRole('dialog'), 'Confirm'));
+    await expect(beam).toHaveAttribute('data-preview', 'false');
+    await press(page, button(page, 'Undo'));
+    await expect(beam).toHaveCount(0);
+
+    await press(page, button(page, 'Use Fight'));
+    await endTurn(page, 2);
+    const hit = scene(page, 'Ren, Osaka').getByText('-1', { exact: true });
+    await expect(hit).toBeVisible();
+    await animationsFinished(page);
+    await expect(hit).toBeVisible();
+    if (reducedMotion === 'reduce') {
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    }
+    await press(page, button(page, 'Use Hack'));
+    await expect(hit).toHaveCount(0);
+  });
+}
+
 async function expectNothingCutOff(page: Page): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

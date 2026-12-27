@@ -11,7 +11,8 @@ export type IconName =
   | 'undo'
   | 'endTurn'
   | 'quiet'
-  | 'sync';
+  | 'sync'
+  | 'arrow';
 
 const PATHS: Record<IconName, JSX.Element> = {
   shield: <path d="M12 2l8 3v6c0 5.5-3.5 9-8 11-4.5-2-8-5.5-8-11V5z" className={styles.solid} />,
@@ -33,6 +34,7 @@ const PATHS: Record<IconName, JSX.Element> = {
   undo: <path d="M8 5L3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11H9" />,
   endTurn: <path d="M5 4l9 8-9 8zM18.5 4v16" />,
   quiet: <path d="M3 9.5h4L12.5 5v14L7 14.5H3zM17 9.5l5 5M22 9.5l-5 5" />,
+  arrow: <path d="M3 12h16M13 6l6 6-6 6" />,
   sync: (
     <>
       <path d="M5 5h14v14H5zM5 5l14 14M19 5L5 19" />
