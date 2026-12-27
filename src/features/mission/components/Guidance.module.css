@@ -1,0 +1,19 @@
+/* A fixed height on wide screens, so a story or hint coming and going moves nothing. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-height: 3.25rem;
+}
+
+.story {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .guide {
+    height: 3.25rem;
+    /* Larger text spacing scrolls here rather than spilling over the scenes. */
+    overflow-y: auto;
+  }
+}

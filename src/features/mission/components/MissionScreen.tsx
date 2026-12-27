@@ -15,7 +15,7 @@ import { ActionButton } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
 import { EndTurnConfirm } from './EndTurnConfirm';
-import { Hint } from './Hint';
+import { Guidance } from './Guidance';
 import { LinkLines } from './LinkLines';
 import { MissionSummary } from './MissionSummary';
 import styles from './MissionScreen.module.css';
@@ -47,7 +47,6 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [announcement, setAnnouncement] = useState<Announcement>({ id: 0, text: '' });
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
   const endTurnRef = useRef<HTMLButtonElement>(null);
-  const guideRef = useRef<HTMLDivElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
   const { game, undoStack } = session;
   const over = game.outcome.status !== 'playing';
@@ -141,25 +140,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         <MissionSummary game={game} story={story} onRestart={playAgain} />
       ) : (
         <>
-          <div
-            ref={guideRef}
-            role="group"
-            aria-label="Guidance"
-            tabIndex={-1}
-            className={styles.guide}
-          >
-            {story !== null && <p className={styles.story}>{story}</p>}
-            {showHint && (
-              <Hint
-                text={HINTS[hintTurn]}
-                onDismiss={() => {
-                  // The button is about to go, so its strip keeps the focus.
-                  guideRef.current?.focus();
-                  setDismissedHints([...dismissedHints, hintTurn]);
-                }}
-              />
-            )}
-          </div>
+          <Guidance
+            story={story}
+            hint={showHint ? HINTS[hintTurn] : null}
+            onDismissHint={() => {
+              if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
+            }}
+          />
           <div ref={scenesRef} className={styles.scenes}>
             {CHARACTER_IDS.map((id) => (
               <SceneCard
