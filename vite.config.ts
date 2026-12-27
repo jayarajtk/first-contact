@@ -3,8 +3,7 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /**
- * The game loads its own script and stylesheet and nothing else. `img-src` is only for the
- * icon a browser asks for by itself.
+ * The game loads its own script, stylesheet and icon, which is all that `img-src` is for.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
