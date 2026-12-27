@@ -11,8 +11,14 @@ const NODES: Record<CharacterId, { x: string; y: string }> = {
   nils: { x: '100%', y: '100%' },
 };
 
-/** A node in each scene and a line for each link, with the links also listed as text. */
-export function LinkLines({ game }: { game: GameState }): JSX.Element {
+type LinkLinesProps = {
+  game: GameState;
+  /** Whether to list the links as text too, for where nothing else does. */
+  listed?: boolean;
+};
+
+/** A node in each of four equal boxes and a line for each link. */
+export function LinkLines({ game, listed = true }: LinkLinesProps): JSX.Element {
   const { links, mission, syncedThisTurn } = game;
   const drawLines = (className: string | undefined) =>
     links.map(([a, b]) => (
@@ -45,7 +51,7 @@ export function LinkLines({ game }: { game: GameState }): JSX.Element {
           />
         ))}
       </svg>
-      {links.length > 0 && (
+      {listed && links.length > 0 && (
         <ul aria-label="Links" className={styles.list}>
           {links.map(([a, b]) => (
             <li key={`${a}-${b}`}>

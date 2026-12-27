@@ -5,13 +5,16 @@ import styles from './StatusBar.module.css';
 
 export function StatusBar({ game }: { game: GameState }): JSX.Element {
   const { turn, focus, trace, mission } = game;
+  const playing = game.outcome.status === 'playing';
 
   return (
     <div className={styles.bar}>
       <p className={styles.turn}>Turn {turn}</p>
-      <p>
-        Focus {focus} of {mission.focusPerTurn}
-      </p>
+      {playing && (
+        <p>
+          Focus {focus} of {mission.focusPerTurn}
+        </p>
+      )}
       <p className={styles.trace}>
         <span>Trace {trace}%</span>
         <span aria-hidden="true" className={styles.track}>
@@ -21,9 +24,7 @@ export function StatusBar({ game }: { game: GameState }): JSX.Element {
           />
         </span>
       </p>
-      {game.outcome.status === 'playing' && (
-        <p className={styles.line}>{`Sync: ${syncProgress(game)}`}</p>
-      )}
+      {playing && <p className={styles.line}>{`Sync: ${syncProgress(game)}`}</p>}
     </div>
   );
 }

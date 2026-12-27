@@ -22,6 +22,14 @@ const BORROW_LINES: Record<CharacterId, Partial<Record<Skill, string>>> = {
   },
 };
 
+/** What a character's own crisis did when its strike captured them. */
+const CRISIS_CAPTURES: Record<CharacterId, string> = {
+  ada: 'The armed men in the clinic reached Ada.',
+  ren: 'The ambush after the match caught Ren.',
+  sol: 'Sol ran out of air in the vault.',
+  nils: 'The locked-down building closed in on Nils.',
+};
+
 export const HINTS: Record<1 | 2, string> = {
   1: "No one can do this alone. When someone needs a skill they don't have, borrow it.",
   2: 'Lending leaves a character exposed. If they are struck this turn, damage doubles. Take cover to protect them.',
@@ -87,7 +95,10 @@ export function describeEnding(game: GameState): Ending | null {
       return {
         title: 'The hunter found all of you',
         verdict: [`Trace reached ${String(mission.lossAt)}%.`],
-        advice: `Next time, go quiet before ending a turn at ${String(mission.lossAt)}% trace.`,
+        // True whether or not there was Focus left to go quiet with.
+        advice:
+          `Next time, keep the trace under ${String(mission.lossAt)}% when you end a turn. ` +
+          `Sync adds ${String(mission.syncTrace)}%, so make room for it first.`,
         healthLeft: null,
       };
   }
@@ -97,10 +108,12 @@ function winEnding({ trace, mission, characters }: GameState): Ending {
   const health = CHARACTER_IDS.map(
     (id) => `${mission.characters[id].name} ${String(characters[id].health)}`,
   );
+  const cities = list(CHARACTER_IDS.map((id) => mission.characters[id].city));
   return {
     title: 'Everyone got out',
     verdict: [
-      'All four cleared every step.',
+      `Four people in ${cities} got each other out.`,
+      'Each of them did something only another one knew how to do.',
       // Winning comes before the trace is checked, so a last move can outrun it.
       ...(trace >= mission.lossAt
         ? [`The trace hit ${String(trace)}%, but they were already out.`]
@@ -114,26 +127,24 @@ function winEnding({ trace, mission, characters }: GameState): Ending {
 
 function captureEnding(game: GameState, captured: readonly CharacterId[]): Ending {
   const name = (id: CharacterId) => game.mission.characters[id].name;
-  const causes = captured.map((id) => ({ name: name(id), ...captureCause(game, id) }));
+  const causes = captured.map((id) => ({ id, ...captureCause(game, id) }));
   const verb = captured.length === 1 ? 'was' : 'were';
 
-  const verdict = causes.map(({ name, local, hunter, exposed }) => {
-    let strike = `${name}'s own crisis struck.`;
-    if (hunter) {
-      strike = local
-        ? `${name}'s own crisis and the hunter both struck.`
-        : `The hunter struck ${name}.`;
-    }
-    return exposed
-      ? `${strike} Lending had left ${name} exposed, which doubled the damage.`
-      : strike;
+  const verdict = causes.map(({ id, local, hunter, exposed }) => {
+    const sentences = [
+      local ? CRISIS_CAPTURES[id] : `The hunter struck ${name(id)}.`,
+      local && hunter && 'The hunter struck at the same moment.',
+      exposed && `Lending had left ${name(id)} exposed, which doubled the damage.`,
+    ];
+    return sentences.filter((sentence) => typeof sentence === 'string').join(' ');
   });
 
-  // One piece of advice: exposure is the costliest mistake, then letting the hunter come.
-  let advice = 'Next time, take cover for anyone marked Strike this turn.';
-  if (causes.some(({ exposed }) => exposed)) {
+  // The advice must save everyone captured, so the narrower kinds need all of them to fit.
+  let advice =
+    'Next time, take cover for anyone about to be struck, by their crisis or the hunter.';
+  if (causes.every(({ exposed }) => exposed)) {
     advice = 'Next time, take cover for a lender who is about to be struck.';
-  } else if (causes.some(({ hunter }) => hunter)) {
+  } else if (causes.every(({ local, hunter }) => hunter && !local)) {
     const hunterAt = String(game.mission.hunterAt);
     advice = `Next time, go quiet: below ${hunterAt}% trace the hunter leaves.`;
   }

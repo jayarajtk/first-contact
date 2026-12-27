@@ -1,12 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { HINTS } from '../content/copy';
+import { HINTS, SYNC_LINE } from '../content/copy';
 import { createGame } from '../rules/createGame';
 import { endTurn } from '../rules/endTurn';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { play, withCharacter } from '../rules/testHelpers';
-import type { GameState } from '../rules/types';
+import type { CharacterId, GameState } from '../rules/types';
 import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 import { MissionSummary } from './MissionSummary';
@@ -34,8 +34,9 @@ describe('MissionSummary after a win', () => {
     show(won());
 
     expect(heading('Everyone got out')).toHaveFocus();
-    expect(screen.getByText('All four cleared every step.')).toBeVisible();
-    expect(screen.getByText('None of them could have done it alone.')).toBeVisible();
+    expect(
+      screen.getByText('Four people in Lagos, Osaka, Lima, and Oslo got each other out.'),
+    ).toBeVisible();
     expect(screen.getByText('Turns taken: 6')).toBeVisible();
     expect(screen.getByText('Links made: 1')).toBeVisible();
     const links = within(screen.getByRole('list', { name: 'Links made' }));
@@ -43,6 +44,14 @@ describe('MissionSummary after a win', () => {
     expect(screen.getByText('Health left: Ada 2, Ren 3, Sol 3, Nils 3')).toBeVisible();
     expect(screen.queryByText(/Next time/)).not.toBeInTheDocument();
     expect(screen.queryByText(/already out/)).not.toBeInTheDocument();
+  });
+
+  it('shows the four characters by name and city', () => {
+    show(won());
+
+    for (const who of ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo']) {
+      expect(screen.getByText(who)).toBeVisible();
+    }
   });
 
   it('says when they got out ahead of the trace', () => {
@@ -55,7 +64,9 @@ describe('MissionSummary after a win', () => {
     show(won());
 
     expect(heading('Everyone got out')).toHaveAccessibleDescription(
-      'All four cleared every step. None of them could have done it alone.',
+      'Four people in Lagos, Osaka, Lima, and Oslo got each other out. ' +
+        'Each of them did something only another one knew how to do. ' +
+        'None of them could have done it alone.',
     );
   });
 });
@@ -67,7 +78,10 @@ describe('MissionSummary after a trace loss', () => {
     expect(heading('The hunter found all of you')).toHaveFocus();
     expect(screen.getByText('Trace reached 100%.')).toBeVisible();
     expect(
-      screen.getByText('Next time, go quiet before ending a turn at 100% trace.'),
+      screen.getByText(
+        'Next time, keep the trace under 100% when you end a turn. ' +
+          'Sync adds 30%, so make room for it first.',
+      ),
     ).toBeVisible();
     expect(screen.getByText('Turns taken: 4')).toBeVisible();
     expect(screen.getByText('Links made: 0')).toBeVisible();
@@ -76,51 +90,103 @@ describe('MissionSummary after a trace loss', () => {
   });
 });
 
-describe('MissionSummary after a capture', () => {
-  const coverAdvice = 'Next time, take cover for anyone marked Strike this turn.';
-  const quietAdvice = 'Next time, go quiet: below 50% trace the hunter leaves.';
-  const exposedAdvice = 'Next time, take cover for a lender who is about to be struck.';
-
-  it('blames the own crisis', () => {
-    show(endTurn(withCharacter(start, 'ren', { health: 1 })));
-
-    expect(heading('Ren was captured')).toHaveFocus();
-    expect(screen.getByText("Ren's own crisis struck.")).toBeVisible();
-    expect(screen.getByText(coverAdvice)).toBeVisible();
-  });
-
-  it('blames the hunter', () => {
-    const game: GameState = { ...start, trace: 50, mostRecentLender: 'nils' };
-    show(endTurn(withCharacter(game, 'nils', { health: 1 })));
-
-    expect(heading('Nils was captured')).toBeVisible();
-    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
-    expect(screen.getByText(quietAdvice)).toBeVisible();
-  });
-
-  it('blames both strikes and says exposure doubled them', () => {
-    const game: GameState = { ...start, turn: 3, trace: 60, mostRecentLender: 'sol' };
-    show(endTurn(withCharacter(game, 'sol', { activity: 'lent' })));
+describe('MissionSummary advice numbers', () => {
+  it('takes them from the mission', () => {
+    const mission = { ...FIRST_CONTACT, lossAt: 90, syncTrace: 20, hunterAt: 60 };
+    show(endTurn({ ...start, mission, trace: 90 }));
 
     expect(
       screen.getByText(
-        "Sol's own crisis and the hunter both struck. " +
+        'Next time, keep the trace under 90% when you end a turn. ' +
+          'Sync adds 20%, so make room for it first.',
+      ),
+    ).toBeVisible();
+    cleanup();
+
+    const hunted: GameState = { ...start, mission, trace: 60, mostRecentLender: 'nils' };
+    show(endTurn(withCharacter(hunted, 'nils', { health: 1 })));
+
+    expect(
+      screen.getByText('Next time, go quiet: below 60% trace the hunter leaves.'),
+    ).toBeVisible();
+  });
+});
+
+describe('MissionSummary after a capture', () => {
+  const coverAdvice =
+    'Next time, take cover for anyone about to be struck, by their crisis or the hunter.';
+  const quietAdvice = 'Next time, go quiet: below 50% trace the hunter leaves.';
+  const lenderAdvice = 'Next time, take cover for a lender who is about to be struck.';
+
+  const advice = () => screen.getByText(/^Next time/).textContent;
+  const hunting = (lender: CharacterId, turn = 1): GameState => ({
+    ...start,
+    turn,
+    trace: 60,
+    mostRecentLender: lender,
+  });
+  const weak = (game: GameState, id: CharacterId): GameState =>
+    withCharacter(game, id, { health: 1 });
+
+  it.each<[CharacterId, number, string]>([
+    ['ada', 2, 'The armed men in the clinic reached Ada.'],
+    ['ren', 1, 'The ambush after the match caught Ren.'],
+    ['sol', 3, 'Sol ran out of air in the vault.'],
+    ['nils', 4, 'The locked-down building closed in on Nils.'],
+  ])('tells what happened to %s, and advises cover', (id, turn, sentence) => {
+    show(endTurn(weak({ ...start, turn }, id)));
+
+    expect(screen.getByText(sentence)).toBeVisible();
+    expect(advice()).toBe(coverAdvice);
+  });
+
+  it('advises going quiet when the hunter alone struck', () => {
+    show(endTurn(weak(hunting('nils'), 'nils')));
+
+    expect(heading('Nils was captured')).toBeVisible();
+    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
+    expect(advice()).toBe(quietAdvice);
+  });
+
+  it('advises covering the lender when the captured one was exposed', () => {
+    show(endTurn(withCharacter(hunting('sol', 3), 'sol', { activity: 'lent' })));
+
+    expect(
+      screen.getByText(
+        'Sol ran out of air in the vault. The hunter struck at the same moment. ' +
           'Lending had left Sol exposed, which doubled the damage.',
       ),
     ).toBeVisible();
-    expect(screen.getByText(exposedAdvice)).toBeVisible();
+    expect(advice()).toBe(lenderAdvice);
   });
 
-  it('names everyone captured, with one line of advice', () => {
-    let game: GameState = { ...start, trace: 50, mostRecentLender: 'nils' };
-    game = withCharacter(game, 'ren', { health: 1 });
-    game = withCharacter(game, 'nils', { health: 1 });
+  it('advises cover, not quiet, when both strikes hit someone who was not exposed', () => {
+    show(endTurn(weak(hunting('sol', 3), 'sol')));
+
+    expect(
+      screen.getByText('Sol ran out of air in the vault. The hunter struck at the same moment.'),
+    ).toBeVisible();
+    expect(advice()).toBe(coverAdvice);
+  });
+
+  it('advises cover when the hunter took one and a crisis took another', () => {
+    show(endTurn(weak(weak(hunting('nils'), 'nils'), 'ren')));
+
+    expect(heading('Ren and Nils were captured')).toBeVisible();
+    expect(screen.getByText('The ambush after the match caught Ren.')).toBeVisible();
+    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
+    expect(advice()).toBe(coverAdvice);
+  });
+
+  it('advises cover when only one of the captured was exposed', () => {
+    const game = withCharacter(weak(hunting('nils'), 'ren'), 'nils', {
+      health: 1,
+      activity: 'lent',
+    });
     show(endTurn(game));
 
     expect(heading('Ren and Nils were captured')).toBeVisible();
-    expect(screen.getByText("Ren's own crisis struck.")).toBeVisible();
-    expect(screen.getByText('The hunter struck Nils.')).toBeVisible();
-    expect(screen.getAllByText(/Next time/)).toHaveLength(1);
+    expect(advice()).toBe(coverAdvice);
   });
 });
 
@@ -174,5 +240,57 @@ describe('MissionSummary in the mission', () => {
     await user.click(ren().getByRole('button', { name: 'Take cover' }));
     await user.click(button('End turn'));
     expect(screen.getByText(HINTS[2])).toBeVisible();
+  });
+});
+
+describe('MissionSummary story', () => {
+  const summary = () => within(screen.getByRole('region', { name: 'Everyone got out' }));
+  const nearlyOut = (sol: number, links: GameState['links'] = []): GameState => {
+    let game: GameState = { ...start, links };
+    game = withCharacter(game, 'ada', { stepsCleared: 3 });
+    game = withCharacter(game, 'ren', { stepsCleared: 4 });
+    game = withCharacter(game, 'sol', { stepsCleared: sol });
+    return withCharacter(game, 'nils', { stepsCleared: 4 });
+  };
+  function setup(game: GameState) {
+    render(<MissionScreen initialSession={{ ...createSession(FIRST_CONTACT), game }} />);
+    return userEvent.setup();
+  }
+
+  it('shows the winning borrow, and announces it once', async () => {
+    const line = "Ren's knuckles ache in Osaka as Sol's fist slams the jammed vault latch free.";
+    const user = setup(nearlyOut(2));
+
+    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Confirm'));
+
+    expect(summary().getByText(line)).toBeVisible();
+    expect(screen.getByRole('status').textContent).toBe(line);
+    expect(heading('Everyone got out')).not.toHaveAccessibleDescription(new RegExp(line));
+  });
+
+  it('shows the winning Sync', async () => {
+    const user = setup(
+      nearlyOut(2, [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+        ['sol', 'nils'],
+      ]),
+    );
+
+    await user.click(button('Sync'));
+
+    expect(summary().getByText(SYNC_LINE)).toBeVisible();
+  });
+
+  it('does not bring back an older story after winning with an own skill', async () => {
+    const user = setup(withCharacter(nearlyOut(2), 'nils', { stepsCleared: 3 }));
+    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Confirm'));
+
+    await user.click(button('Use Hack'));
+
+    expect(heading('Everyone got out')).toHaveFocus();
+    expect(screen.queryByText(/Ren's knuckles/)).not.toBeInTheDocument();
   });
 });

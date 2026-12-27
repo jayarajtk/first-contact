@@ -1,8 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import styles from './ErrorBoundary.module.css';
 
-type ErrorBoundaryProps = { children: ReactNode };
-type ErrorBoundaryState = { failed: boolean };
+type ErrorBoundaryProps = {
+  /** `restarted` is true once the player has restarted, so the content can take the focus. */
+  children: (restarted: boolean) => ReactNode;
+};
+type ErrorBoundaryState = { failed: boolean; restarted: boolean };
 
 const focusOnAttach = (element: HTMLElement | null) => {
   element?.focus();
@@ -13,9 +16,9 @@ const focusOnAttach = (element: HTMLElement | null) => {
  * component here because React offers no function component or hook that can catch errors.
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = { failed: false };
+  override state: ErrorBoundaryState = { failed: false, restarted: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
     return { failed: true };
   }
 
@@ -24,19 +27,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error(error, info.componentStack);
   }
 
-  override componentDidUpdate(_: ErrorBoundaryProps, previous: ErrorBoundaryState): void {
-    // The restart button is gone, so the first scene's heading takes over, as on Play again.
-    if (previous.failed && !this.state.failed) {
-      document.querySelector<HTMLElement>('h2[tabindex]')?.focus();
-    }
-  }
-
   private readonly restart = (): void => {
-    this.setState({ failed: false });
+    this.setState({ failed: false, restarted: true });
   };
 
   override render(): ReactNode {
-    if (!this.state.failed) return this.props.children;
+    if (!this.state.failed) return this.props.children(this.state.restarted);
 
     return (
       <main className={styles.screen}>

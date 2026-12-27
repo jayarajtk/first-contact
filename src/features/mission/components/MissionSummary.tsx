@@ -1,14 +1,18 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
 import { describeEnding, linkPairs } from '../content/copy';
-import type { GameState } from '../rules/types';
+import { CHARACTER_IDS, type GameState } from '../rules/types';
+import { LinkLines } from './LinkLines';
 import styles from './MissionSummary.module.css';
 
 type MissionSummaryProps = {
   game: GameState;
+  /** The story sentence of the winning move, if it had one. */
+  story?: string | null;
   onRestart: () => void;
 };
 
-export function MissionSummary({ game, onRestart }: MissionSummaryProps): JSX.Element | null {
+export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
+  const { game, story = null, onRestart } = props;
   const headingId = useId();
   const verdictId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -33,12 +37,25 @@ export function MissionSummary({ game, onRestart }: MissionSummaryProps): JSX.El
       >
         {ending.title}
       </h2>
+      {story !== null && <p className={styles.story}>{story}</p>}
       <div id={verdictId} className={styles.verdict}>
         {ending.verdict.map((sentence) => (
           <p key={sentence}>{sentence}</p>
         ))}
       </div>
       {ending.advice !== null && <p className={styles.advice}>{ending.advice}</p>}
+      {/* The same equal two-by-two boxes as the scenes, so the link nodes line up. */}
+      <div className={styles.cast}>
+        {CHARACTER_IDS.map((id) => {
+          const { name, city } = game.mission.characters[id];
+          return (
+            <p key={id} className={styles.member} data-city={id}>
+              <span className={styles.who}>{`${name}, ${city}`}</span>
+            </p>
+          );
+        })}
+        <LinkLines game={game} listed={false} />
+      </div>
       <p>{`Turns taken: ${String(game.turn)}`}</p>
       <p>{`Links made: ${String(pairs.length)}`}</p>
       {pairs.length > 0 && (

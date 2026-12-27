@@ -74,6 +74,20 @@ describe('MissionScreen at the start', () => {
   });
 });
 
+describe('MissionScreen focus on mount', () => {
+  it('leaves focus alone unless asked', () => {
+    setup();
+
+    expect(document.body).toHaveFocus();
+  });
+
+  it('focuses the first scene when asked', () => {
+    render(<MissionScreen focusOnMount />);
+
+    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+  });
+});
+
 describe('MissionScreen actions', () => {
   it('spends Focus on an own skill and restores it on undo', async () => {
     const user = setup();
@@ -287,6 +301,7 @@ describe('MissionScreen clear characters and endings', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'First Contact' })).toBeVisible();
     expect(screen.getByText('Turn 4')).toBeVisible();
     expect(screen.getByText('Trace 105%')).toBeVisible();
+    expect(screen.queryByText(/^Focus/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Sync:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Ren, Osaka' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Guidance' })).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState, type JSX } from 'react';
+import { useEffect, useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
 import { borrowLine, describeSync, describeTurn, HINTS, SYNC_LINE } from '../content/copy';
 import type { PlayerAction } from '../rules/applyAction';
@@ -25,7 +25,18 @@ import { StatusBar } from './StatusBar';
 /** The one question or preview that may be open at a time. */
 type Pending = { type: 'endTurn' } | { type: 'borrow'; actor: CharacterId; lender: CharacterId };
 
-export function MissionScreen({ initialSession }: { initialSession?: SessionState }): JSX.Element {
+type MissionScreenProps = {
+  initialSession?: SessionState;
+  /** Takes the focus on appearing, for when the screen replaces the one the player was on. */
+  focusOnMount?: boolean;
+};
+
+function focusHeading(scenes: HTMLElement | null): void {
+  scenes?.querySelector('h2')?.focus();
+}
+
+export function MissionScreen(props: MissionScreenProps): JSX.Element {
+  const { initialSession, focusOnMount = false } = props;
   const [session, dispatch] = useReducer(
     sessionReducer,
     initialSession,
@@ -42,6 +53,10 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
   const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
   const showHint = hintTurn !== null && !dismissedHints.includes(hintTurn);
+
+  useEffect(() => {
+    if (focusOnMount) focusHeading(scenesRef.current);
+  }, [focusOnMount]);
 
   const announce = (text: string) => {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
@@ -68,21 +83,23 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
       return;
     }
 
-    const heard: string[] = [];
+    let line: string | null = null;
+    let heard = '';
     if (action.action.type === 'borrow') {
       const { actor } = action.action;
       const skill = currentStep(game, actor);
       if (skill !== null) {
-        const line = borrowLine(actor, skill);
-        setStory(line);
-        heard.push(line);
+        line = borrowLine(actor, skill);
+        heard = line;
       }
     }
     if (action.action.type === 'sync') {
-      setStory(SYNC_LINE);
-      heard.push(describeSync(game, next));
+      line = SYNC_LINE;
+      heard = describeSync(game, next);
     }
-    announce(heard.join(' '));
+    // The summary shows the winning move's story, so an older one must not stand in for it.
+    if (line !== null || next.outcome.status === 'won') setStory(line);
+    announce(heard);
   };
   const play = (action: PlayerAction) => {
     send({ type: 'play', action });
@@ -111,7 +128,7 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
       send({ type: 'restart' });
       setDismissedHints([]);
     });
-    scenesRef.current?.querySelector('h2')?.focus();
+    focusHeading(scenesRef.current);
   };
 
   return (
@@ -121,7 +138,7 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
         <StatusBar game={game} />
       </header>
       {over ? (
-        <MissionSummary game={game} onRestart={playAgain} />
+        <MissionSummary game={game} story={story} onRestart={playAgain} />
       ) : (
         <>
           <div

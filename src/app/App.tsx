@@ -4,9 +4,5 @@ import { ErrorBoundary } from './ErrorBoundary';
 import './global.css';
 
 export function App(): JSX.Element {
-  return (
-    <ErrorBoundary>
-      <MissionScreen />
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary>{(restarted) => <MissionScreen focusOnMount={restarted} />}</ErrorBoundary>;
 }
