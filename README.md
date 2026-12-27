@@ -54,6 +54,14 @@ moves, so also play it through after changing anyone's steps or strikes.
 After a change, run `pnpm test` and `pnpm e2e`. Several tests replay the worked example from the
 design and will fail if it no longer wins; decide whether the change or the example is wrong.
 
+## New missions
+
+Every game but the tutorial is a new mission. [`rules/randomMission.ts`](src/features/mission/rules/randomMission.ts)
+shuffles who needs which skills and when each person is struck, then offers only missions that
+[`rules/solveMission.ts`](src/features/mission/rules/solveMission.ts) can win in 6 to 8 turns. The
+search follows only the most promising positions, so it is quick, and any win it finds is real.
+After changing the balance, run `pnpm test`: if fair missions become rare, those tests fail.
+
 ## Folder layout
 
 ```
@@ -82,6 +90,12 @@ its one-word name too, so nothing depends on colour alone. Red only ever means d
 Screen readers skip the pictures. The full wording is still on the page for them, and shows for
 everyone on pointing at a scene or button, or on reaching it with the Tab key. After changing what
 a picture shows, change its wording to match.
+
+## Motion
+
+All animation is CSS, and runs only inside `[data-motion='true']`, which the **Motion** switch sets.
+It starts off for anyone whose system asks for less motion. Moves last under a second, block nothing,
+and add nothing that cannot be seen without them.
 
 ## Sharing a build
 

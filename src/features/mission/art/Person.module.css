@@ -26,3 +26,27 @@
   fill: var(--ink);
   opacity: 0.25;
 }
+
+/* Slow breathing, out of step so that they look like four people. */
+[data-motion='true'] .person[data-crop='body'] {
+  transform-origin: 50% 100%;
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+[data-motion='true'] .person[data-crop='body'][data-skill='fight'] {
+  animation-duration: 2.6s;
+}
+
+[data-motion='true'] .person[data-crop='body'][data-skill='slip'] {
+  animation-duration: 4.2s;
+}
+
+[data-motion='true'] .person[data-crop='body'][data-skill='hack'] {
+  animation-duration: 3.1s;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.02, 0.975);
+  }
+}

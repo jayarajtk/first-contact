@@ -1,0 +1,76 @@
+/* Unseen at rest, so nothing is left behind and nothing shows when motion is off. */
+.mark {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 120px;
+  height: 140px;
+  margin-left: -60px;
+  color: var(--text);
+  fill: var(--skill);
+  opacity: 0;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+
+[data-motion='true'] .mark {
+  animation: grow 800ms ease-out;
+}
+
+[data-motion='true'] .mark[data-drawing='hack'],
+[data-motion='true'] .mark[data-drawing='treat'] {
+  animation-name: float;
+}
+
+[data-motion='true'] .mark[data-drawing='slip'] {
+  animation-name: trail;
+}
+
+@keyframes grow {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes float {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes trail {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  35% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}

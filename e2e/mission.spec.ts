@@ -157,7 +157,11 @@ async function loseByWaiting(page: Page): Promise<void> {
 /** Contrast read halfway through a fade or a drawing line would be of no use. */
 async function animationsFinished(page: Page): Promise<void> {
   await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState === 'finished'),
+    document
+      .getAnimations()
+      // The scenes never stop moving, so only what comes to an end is waited for.
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .every((animation) => animation.playState === 'finished'),
   );
 }
 
@@ -578,6 +582,28 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(hit).toHaveCount(0);
   });
 }
+
+test('the Motion switch stops everything, and results still show', async ({ page }) => {
+  const running = () => page.evaluate(() => document.getAnimations().length);
+  await begin(page);
+  expect(await running()).toBeGreaterThan(0);
+  const loops = await page.evaluate(() =>
+    document.getAnimations().map((animation) => {
+      const { duration, iterations } = animation.effect?.getComputedTiming() ?? {};
+      return { duration: Number(duration), endless: iterations === Infinity };
+    }),
+  );
+  // Anything quicker could flash more than three times a second.
+  for (const { duration, endless } of loops) if (endless) expect(duration).toBeGreaterThan(1000);
+
+  await press(page, page.getByRole('switch', { name: 'Motion' }));
+  expect(await running()).toBe(0);
+
+  await press(page, button(page, 'Use Fight'));
+  await endTurn(page, 2);
+  expect(await running()).toBe(0);
+  await expect(scene(page, 'Ren, Osaka').getByText('-1', { exact: true })).toBeVisible();
+});
 
 async function expectNothingCutOff(page: Page): Promise<void> {
   const overflow = await page.evaluate(

@@ -2,6 +2,22 @@ import type { JSX } from 'react';
 import type { CharacterId } from '../rules/types';
 import styles from './Backdrop.module.css';
 
+/** Flakes, each a small diamond. */
+const SNOW = [
+  'M20 30l4 4-4 4-4-4z',
+  'M64 110l4 4-4 4-4-4z',
+  'M112 62l4 4-4 4-4-4z',
+  'M150 20l4 4-4 4-4-4z',
+  'M196 130l4 4-4 4-4-4z',
+  'M228 78l4 4-4 4-4-4z',
+  'M262 40l4 4-4 4-4-4z',
+  'M300 100l4 4-4 4-4-4z',
+  'M40 150l4 4-4 4-4-4z',
+  'M130 140l4 4-4 4-4-4z',
+  'M210 12l4 4-4 4-4-4z',
+  'M286 156l4 4-4 4-4-4z',
+].join('');
+
 const PLACES: Record<CharacterId, JSX.Element> = {
   // A clinic in Lagos, in the afternoon.
   ada: (
@@ -26,9 +42,9 @@ const PLACES: Record<CharacterId, JSX.Element> = {
       <path d="M150 180l70-34h90l90 34z" fill="#2b2050" />
       <path d="M150 20h70v126h-70zM330 10h150v136H330z" fill="#261b47" />
       <path d="M220 60h110v86H220z" fill="#2c2152" />
-      <path d="M160 34h16v44h-16z" fill="#ff7ab8" />
+      <path d="M160 34h16v44h-16z" fill="#ff7ab8" className={styles.neon} />
       <path d="M190 48h22v10h-22z" fill="#6fd6e8" />
-      <path d="M346 26h62v16h-62z" fill="#6fd6e8" />
+      <path d="M346 26h62v16h-62z" fill="#6fd6e8" className={styles.neon} />
       <path d="M428 34h14v52h-14z" fill="#ff7ab8" />
       <path d="M350 56h14v14h-14zM374 56h14v14h-14zM350 80h14v14h-14z" fill="#f4cf7a" />
       <path d="M240 74h70v6h-70z" fill="#ff7ab8" />
@@ -64,6 +80,11 @@ const PLACES: Record<CharacterId, JSX.Element> = {
       <path d="M336 0h10v146h-10zM456 0h10v146h-10z" fill="#495a78" />
       <path d="M150 146l14-40 14 40zM182 146l10-30 10 30z" fill="#4f7a6a" />
       <path d="M157 126l7-20 7 20zM187 131l5-15 5 15z" fill="#f6faff" />
+      {/* Drawn twice, one height apart, so that the fall has no seam. */}
+      <g className={styles.snow}>
+        <path d={SNOW} />
+        <path d={SNOW} transform="translate(0 -180)" />
+      </g>
     </>
   ),
 };

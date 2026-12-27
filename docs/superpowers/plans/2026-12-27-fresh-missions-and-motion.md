@@ -23,13 +23,13 @@
 
 ## Tasks
 
-- [ ] **1. Missions.** `rules/solveMission.ts`: `turnsToWin(mission): number | null`.
+- [x] **1. Missions.** `rules/solveMission.ts`: `turnsToWin(mission): number | null`.
   `rules/randomMission.ts`: `randomMission(previous: MissionDef | null, random?: () => number): MissionDef`.
   Four new borrow sentences.
-- [ ] **2. Starting and ending.** `restart` carries its mission. Summary buttons. `Mission` starts a
+- [x] **2. Starting and ending.** `restart` carries its mission. Summary buttons. `Mission` starts a
   shuffled game without the tutorial. The browser tests reach First Contact by skipping the tutorial.
-- [ ] **3. Switch.** `components/useMotion.ts`, `data-motion` on `main`, and all animation CSS under it.
-- [ ] **4. Loops.** People, attackers, gauge, snow, neon.
-- [ ] **5. Moves.** `Effects` gains `moves` and `quiet`; strikes say whether crisis or hunter struck.
-- [ ] **6. Check.** Browser tests for the switch and a second mission, play through by eye, README and
+- [x] **3. Switch.** `components/useMotion.ts`, `data-motion` on `main`, and all animation CSS under it.
+- [x] **4. Loops.** People, attackers, gauge, snow, neon.
+- [x] **5. Moves.** `Effects` gains `moves` and `quiet`; strikes say whether crisis or hunter struck.
+- [x] **6. Check.** Browser tests for the switch and a second mission, play through by eye, README and
   playtest guide, all checks, one fresh reviewer, one fix pass.

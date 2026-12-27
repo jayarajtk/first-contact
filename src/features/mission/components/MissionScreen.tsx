@@ -33,6 +33,7 @@ import { HowToPlay } from './HowToPlay';
 import { LinkLines } from './LinkLines';
 import { MissionSummary } from './MissionSummary';
 import styles from './MissionScreen.module.css';
+import { useMotion } from './useMotion';
 import { SceneCard } from './SceneCard';
 import { StatusBar } from './StatusBar';
 
@@ -81,6 +82,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
   /** What the last move did, and how many there have been. */
   const [shown, setShown] = useState({ moveCount: 0, effects: NO_EFFECTS });
+  const { moving, toggle } = useMotion();
   const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
@@ -224,14 +226,30 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   };
 
   return (
-    <main className={styles.screen} data-tutorial={step !== undefined}>
+    <main className={styles.screen} data-motion={moving} data-tutorial={step !== undefined}>
       <header ref={headerRef} className={styles.header}>
         <div className={styles.titles}>
           <h1 className={styles.title}>{game.mission.title}</h1>
           {/* Escape should close only the help, so no preview or question stays open under it. */}
-          <HowToPlay mission={game.mission} onOpen={closePreview} />
+          <div className={styles.controls}>
+            <HowToPlay mission={game.mission} onOpen={closePreview} />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={moving}
+              className={styles.motion}
+              onClick={toggle}
+            >
+              Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
+            </button>
+          </div>
         </div>
-        <StatusBar game={game} point={step?.point} previewTrace={preview?.trace ?? null} />
+        <StatusBar
+          game={game}
+          point={step?.point}
+          previewTrace={preview?.trace ?? null}
+          quietMove={shown.effects.quiet ? shown.moveCount : null}
+        />
       </header>
       {over ? (
         <MissionSummary game={game} story={story} onStart={startOver} />
@@ -265,6 +283,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 id={id}
                 guided={step !== undefined}
                 effect={shown.effects.scenes[id]}
+                move={shown.effects.moves[id]}
                 moveCount={shown.moveCount}
                 aboutToLend={preview?.lender === id}
                 guideFor={(action) => guideFor({ type: 'play', action })}

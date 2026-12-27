@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { Backdrop } from '../art/Backdrop';
 import { Icon } from '../art/Icon';
+import { MoveMark } from '../art/MoveMark';
 import { Person } from '../art/Person';
 import { SkillSymbol } from '../art/SkillSymbol';
 import { Hunter, Threat } from '../art/Threat';
@@ -9,7 +10,7 @@ import { skillName } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook } from '../rules/forecast';
 import type { CharacterId, GameState } from '../rules/types';
-import type { SceneEffect } from './effects';
+import type { Move, SceneEffect } from './effects';
 import styles from './ScenePicture.module.css';
 
 type ScenePictureProps = {
@@ -17,6 +18,8 @@ type ScenePictureProps = {
   id: CharacterId;
   /** What the last move did here, if anything. */
   effect?: SceneEffect | undefined;
+  /** The move they are seen to make, if any. */
+  move?: Move | undefined;
   /** Changes with every move, so that the same effect can play twice running. */
   moveCount?: number;
   /** Whether a borrow being previewed would leave this character exposed. */
@@ -28,7 +31,7 @@ type ScenePictureProps = {
  * is hidden from screen readers.
  */
 export function ScenePicture(props: ScenePictureProps): JSX.Element {
-  const { game, id, effect, moveCount = 0, aboutToLend = false } = props;
+  const { game, id, effect, move, moveCount = 0, aboutToLend = false } = props;
   const { characters, maxHealth, exposedMultiplier } = game.mission;
   const { skill, steps } = characters[id];
   const { health, stepsCleared, activity, covered } = game.characters[id];
@@ -38,26 +41,36 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
   // Cover blocks all damage, so there is nothing left for exposure to double.
   const exposed = (activity === 'lent' || aboutToLend) && !covered;
 
+  const strikers = effect !== undefined && effect.type !== 'cleared' ? effect.by : [];
+
   return (
     <div aria-hidden="true" className={styles.picture}>
       <Backdrop id={id} />
       {step !== null && (
         <div className={styles.threat} data-near={localIn === 0}>
-          <div key={moveCount} data-recoil={effect?.type === 'cleared'}>
+          <div
+            key={moveCount}
+            data-of={id}
+            data-recoil={effect?.type === 'cleared'}
+            data-lunge={strikers.includes('crisis')}
+          >
             <Threat id={id} near={localIn === 0} />
           </div>
         </div>
       )}
       {hunter && (
         <div className={styles.hunter}>
-          <Hunter />
+          <div key={moveCount} data-lunge={strikers.includes('hunter')}>
+            <Hunter />
+          </div>
         </div>
       )}
       <div className={styles.person}>
         {exposed && <Cracks />}
-        <div key={moveCount} data-hit={effect?.type === 'hit'}>
+        <div key={moveCount} data-hit={effect?.type === 'hit'} data-move={move}>
           <Person id={id} skill={skill} crop="body" />
         </div>
+        {move !== undefined && <MoveMark key={`move-${String(moveCount)}`} move={move} />}
         {covered && <Shield />}
       </div>
       {exposed && <p className={styles.double}>{`x${String(exposedMultiplier)}`}</p>}

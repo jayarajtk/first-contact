@@ -64,20 +64,18 @@
   stroke-width: 2;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .line {
-    stroke-dasharray: 1;
-    animation: draw 600ms ease-out;
-  }
+[data-motion='true'] .line {
+  stroke-dasharray: 1;
+  animation: draw 600ms ease-out;
+}
 
-  .beam[data-preview='false'] {
-    stroke-dasharray: 1;
-    animation: draw 500ms ease-out;
-  }
+[data-motion='true'] .beam[data-preview='false'] {
+  stroke-dasharray: 1;
+  animation: draw 500ms ease-out;
+}
 
-  .flare {
-    animation: flare 900ms ease-out;
-  }
+[data-motion='true'] .flare {
+  animation: flare 900ms ease-out;
 }
 
 @keyframes draw {

@@ -33,6 +33,27 @@
   gap: 0.25rem 1rem;
 }
 
+.controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The same as How to play, beside it. */
+.motion {
+  min-width: 6.5rem;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.motion:hover {
+  border-color: var(--text);
+}
+
 .title {
   margin: 0;
   font-size: 1.5rem;

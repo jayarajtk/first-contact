@@ -65,6 +65,7 @@ function drawThreat(id: CharacterId, near: boolean): JSX.Element {
           <path d="M10 104a14 14 0 0 1 4-14" stroke="#ff6b6b" strokeWidth="5" fill="none" />
           <path d="M24 86a14 14 0 0 1 14 14" stroke="#4c5961" strokeWidth="3" fill="none" />
           <path
+            className={styles.needle}
             d={near ? 'M24 102L12 98' : 'M24 102l5-13'}
             stroke="#1a1a2a"
             strokeWidth="3"
@@ -95,13 +96,16 @@ function drawThreat(id: CharacterId, near: boolean): JSX.Element {
 function Attacker({ x, weapon }: { x: number; weapon: JSX.Element }): JSX.Element {
   return (
     <g transform={`translate(${String(x)} 0)`}>
-      <path d="M10 76h11v40H9zM23 76h11l1 40H23z" fill="#12141d" />
-      <path d="M7 42l15-5 15 5-3 38H10z" fill="#3d4358" />
-      <path d="M22 37l15 5-3 38H22z" fill="#2c3143" />
-      <path d="M22 6l11 7v13l-6 8H17l-6-8V13z" fill="#2c3143" />
-      <path d="M11 17h18v5H11z" fill="#ff6b6b" />
-      <path d="M8 43L-4 54l4 6 14-8z" fill="#3d4358" />
-      {weapon}
+      {/* A style's transform would replace the one above, so the swaying has its own group. */}
+      <g className={styles.sway}>
+        <path d="M10 76h11v40H9zM23 76h11l1 40H23z" fill="#12141d" />
+        <path d="M7 42l15-5 15 5-3 38H10z" fill="#3d4358" />
+        <path d="M22 37l15 5-3 38H22z" fill="#2c3143" />
+        <path d="M22 6l11 7v13l-6 8H17l-6-8V13z" fill="#2c3143" />
+        <path d="M11 17h18v5H11z" fill="#ff6b6b" />
+        <path d="M8 43L-4 54l4 6 14-8z" fill="#3d4358" />
+        {weapon}
+      </g>
     </g>
   );
 }

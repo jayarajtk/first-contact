@@ -108,3 +108,18 @@
     background: CanvasText;
   }
 }
+
+[data-motion='true'] .fill {
+  transition: width 700ms ease-out;
+}
+
+/* Going quiet makes the hunter's eye lose sight of them. */
+[data-motion='true'] .mark[data-blink='true'] {
+  animation: blink 700ms ease-in-out;
+}
+
+@keyframes blink {
+  40% {
+    transform: translate(-50%, -50%) scale(1.6, 0.15);
+  }
+}

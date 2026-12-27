@@ -50,8 +50,8 @@ export const TUTORIAL: readonly TutorialStep[] = [
   },
   {
     text: ({ hunterAt, lossAt }) =>
-      `The red bar is your trace. At ${String(hunterAt)}% the eye opens and a hunter comes. ` +
-      `End a turn at ${String(lossAt)}% and you lose.`,
+      `The red bar is your trace. At ${String(hunterAt)}% a hunter comes; end a turn at ` +
+      `${String(lossAt)}% and you lose. Go quiet lowers it.`,
     expects: null,
     point: 'trace',
   },

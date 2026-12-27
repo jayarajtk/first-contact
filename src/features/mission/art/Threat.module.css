@@ -14,3 +14,43 @@
   width: 60px;
   height: 140px;
 }
+
+.sway {
+  transform-origin: 22px 116px;
+}
+
+.needle {
+  transform-origin: 24px 102px;
+}
+
+[data-motion='true'] .sway {
+  animation: sway 2.8s ease-in-out infinite;
+}
+
+[data-motion='true'] :nth-child(2) > .sway {
+  animation-duration: 2.3s;
+}
+
+[data-motion='true'] :nth-child(3) > .sway {
+  animation-duration: 3.3s;
+}
+
+[data-motion='true'] .needle {
+  animation: tremble 1.7s ease-in-out infinite;
+}
+
+@keyframes sway {
+  50% {
+    transform: translateX(-3px) rotate(-2.5deg);
+  }
+}
+
+@keyframes tremble {
+  30% {
+    transform: rotate(-9deg);
+  }
+
+  60% {
+    transform: rotate(6deg);
+  }
+}

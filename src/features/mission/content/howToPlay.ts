@@ -60,12 +60,12 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
         {
           term: 'Go quiet',
           sign: 'quiet',
-          meaning: `Lowers trace by ${percent(mission.quietTrace)}. Costs ${cost}.`,
+          meaning: `Lowers trace by ${percent(mission.quietTrace)}. Costs ${cost}. Use it to borrow more without the hunter coming, or before trace ends the mission.`,
         },
         {
           term: 'Sync',
           sign: 'sync',
-          meaning: `Clears a step for everyone and blocks all damage this turn. Costs ${String(mission.syncFocus)} Focus and adds ${percent(mission.syncTrace)} trace. Works once, after borrowing has linked all four.`,
+          meaning: `Clears a step for everyone and blocks all damage this turn. Costs ${String(mission.syncFocus)} Focus and adds ${percent(mission.syncTrace)} trace. Works once, after borrowing has linked all four. Best when several people are stuck or about to be struck.`,
         },
         { term: 'Undo', sign: 'undo', meaning: 'Takes back your last move this turn. Free.' },
         {

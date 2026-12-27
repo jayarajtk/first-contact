@@ -13,9 +13,12 @@ type StatusBarProps = {
   point?: Point | undefined;
   /** The trace after the borrow being previewed, or `null`. */
   previewTrace?: number | null;
+  /** Which move went quiet, if the last one did, so that each is seen. */
+  quietMove?: number | null;
 };
 
-export function StatusBar({ game, point, previewTrace = null }: StatusBarProps): JSX.Element {
+export function StatusBar(props: StatusBarProps): JSX.Element {
+  const { game, point, previewTrace = null, quietMove = null } = props;
   const { turn, focus, trace, links, mission } = game;
   const playing = game.outcome.status === 'playing';
   const along = (value: number) => `${String(Math.min(100, (value / mission.lossAt) * 100))}%`;
@@ -49,7 +52,12 @@ export function StatusBar({ game, point, previewTrace = null }: StatusBarProps):
           )}
           <span data-part="fill" className={styles.fill} style={{ width: along(trace) }} />
           {/* The hunter's eye, which opens at the trace that brings them. */}
-          <span className={styles.mark} style={{ left: along(mission.hunterAt) }}>
+          <span
+            key={quietMove}
+            className={styles.mark}
+            data-blink={quietMove !== null}
+            style={{ left: along(mission.hunterAt) }}
+          >
             <Icon name={trace >= mission.hunterAt ? 'eye' : 'eyeClosed'} />
           </span>
         </span>

@@ -188,21 +188,98 @@
   font-size: 1.5rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .result {
-    animation: rise 700ms ease-out;
+[data-motion='true'] .result {
+  animation: rise 700ms ease-out;
+}
+
+[data-motion='true'] .person [data-hit='true'] {
+  animation: shake 450ms ease-in-out;
+}
+
+[data-motion='true'] .threat [data-recoil='true'] {
+  animation: recoil 700ms ease-out;
+}
+
+[data-motion='true'] .shield {
+  animation: raise 250ms ease-out;
+}
+
+[data-motion='true'] .threat [data-lunge='true'],
+[data-motion='true'] .hunter [data-lunge='true'] {
+  animation: lunge 600ms ease-in-out;
+}
+
+/* A vault and a building cannot charge at anyone. */
+[data-motion='true'] .threat [data-lunge='true']:is([data-of='sol'], [data-of='nils']) {
+  animation-name: shake;
+}
+
+[data-motion='true'] .hunter {
+  animation: emerge 800ms ease-out;
+}
+
+[data-motion='true'] .person [data-move='fight'] {
+  animation: punch 600ms ease-out;
+}
+
+[data-motion='true'] .person [data-move='treat'],
+[data-motion='true'] .person [data-move='sync'] {
+  animation: lift 800ms ease-in-out;
+}
+
+[data-motion='true'] .person [data-move='slip'] {
+  animation: dodge 700ms ease-in-out;
+}
+
+[data-motion='true'] .person [data-move='hack'] {
+  animation: type 600ms ease-in-out;
+}
+
+@keyframes lunge {
+  35% {
+    transform: translateX(-56px) rotate(-6deg);
+  }
+}
+
+@keyframes emerge {
+  from {
+    opacity: 0;
+    transform: translateX(20%);
+  }
+}
+
+@keyframes punch {
+  20% {
+    transform: translateX(-10px) rotate(-6deg);
   }
 
-  .person [data-hit='true'] {
-    animation: shake 450ms ease-in-out;
+  45% {
+    transform: translateX(24px) rotate(10deg);
+  }
+}
+
+@keyframes lift {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes dodge {
+  40% {
+    opacity: 0.45;
+    transform: translateX(-36px) skewX(10deg);
+  }
+}
+
+@keyframes type {
+  20%,
+  60% {
+    transform: translateY(3px) rotate(2deg);
   }
 
-  .threat [data-recoil='true'] {
-    animation: recoil 700ms ease-out;
-  }
-
-  .shield {
-    animation: raise 250ms ease-out;
+  40%,
+  80% {
+    transform: translateY(-2px) rotate(-2deg);
   }
 }
 

@@ -84,13 +84,35 @@ describe('ScenePicture', () => {
   });
 
   it('shows what the last turn did', () => {
-    expect(look(start, 'ren', { effect: { type: 'hit', damage: 2 } }).result).toBe('-2');
-    expect(look(start, 'ren', { effect: { type: 'blocked' } }).result).toBe('Blocked');
+    expect(look(start, 'ren', { effect: { type: 'hit', damage: 2, by: ['crisis'] } }).result).toBe(
+      '-2',
+    );
+    expect(look(start, 'ren', { effect: { type: 'blocked', by: ['crisis'] } }).result).toBe(
+      'Blocked',
+    );
     expect(look(start, 'ren', { effect: { type: 'cleared' } }).result).toBeNull();
   });
 
+  it('draws the move someone makes, and which danger lunges', () => {
+    const { container } = render(
+      <ScenePicture
+        game={hunted}
+        id="ren"
+        move="treat"
+        effect={{ type: 'hit', damage: 1, by: ['hunter'] }}
+      />,
+    );
+    expect(container.querySelector('[data-move="treat"]')).not.toBeNull();
+    expect(container.querySelector('[data-drawing="treat"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-lunge="true"]')).toHaveLength(1);
+    expect(container.querySelector('[data-lunge="true"] [data-drawing="hunter"]')).not.toBeNull();
+  });
+
   it('warns about lending in place of the last hit, as both sit over the head', () => {
-    const extras: Extras = { effect: { type: 'hit', damage: 1 }, aboutToLend: true };
+    const extras: Extras = {
+      effect: { type: 'hit', damage: 1, by: ['crisis'] },
+      aboutToLend: true,
+    };
     expect(look(start, 'ren', extras)).toMatchObject({ exposed: true, double: true, result: null });
   });
 

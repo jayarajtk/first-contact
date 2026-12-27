@@ -37,7 +37,8 @@ programming to run a session.
 This checks whether the pictures explain themselves. Use five people who have not seen the game, and
 do not use them again for a full session if you can avoid it.
 
-1. Press **Play without it** yourself, so that turn 1 is on the screen. Do not touch anything else.
+1. Press **Start tutorial** and then **Skip tutorial** yourself. That always gives the same turn 1,
+   which **Play without it** does not. Do not touch anything else.
 2. Show the screen for ten seconds, then cover it.
 3. Ask: "Who is in danger right now?" and then "Who can help Ada?"
 4. Write down the answers. Do not say whether they are right.
@@ -61,7 +62,8 @@ The answer to both is **Ren**. The pictures work if at least 3 of the 5 people s
    open it whenever they like.
 5. Watch and write. Note the turn number when something happens.
 6. When the mission ends, stay quiet for about 30 seconds and see whether they press
-   **Play again** by themselves. If they do, let them play. The briefing does not come back.
+   **New mission** or **Try again** by themselves. If they do, let them play. A new mission has the same
+   people with different steps and strikes. The briefing does not come back.
 7. Then ask the questions on the form.
 
 ## What not to say
@@ -96,7 +98,7 @@ lost: most of them should be able to explain why. If fewer than three players lo
 judge it. Write "not tested", not "no", and decide on the other three signs. Losing rarely may
 also mean the mission is too easy, so note that, and invite more players if you need an answer.
 
-**Sign 3.** Count it only if they pressed **Play again** without being asked. Saying "yes" when
+**Sign 3.** Count it only if they pressed **New mission** or **Try again** without being asked. Saying "yes" when
 you ask is often politeness, so write that answer down separately and do not count it.
 
 **Watch for one routine.** The idea has also failed if one obvious way of playing is best every
@@ -133,7 +135,7 @@ Did you record this session? Yes / No. If yes, did they agree first? ______
 
 Result: won / lost / gave up. Turns taken: ______
 
-Pressed **Play again** without being asked? Yes / No (only this counts for sign 3)
+Pressed **New mission** or **Try again** without being asked? Which? Yes / No (only this counts for sign 3)
 
 **After they play** (write their words, not your summary)
 
@@ -172,7 +174,7 @@ Pressed **Play again** without being asked? Yes / No (only this counts for sign 
 | ----------------------------------------- | -------- |
 | 1. Borrowed by themselves, without help   |          |
 | 2. Explained why they lost (or: not lost) |          |
-| 3. Pressed Play again without being asked |          |
+| 3. Started another game without being asked |          |
 | 4. Described the characters saving others |          |
 | Borrowing felt like a chore (warning)     |          |
 | Same routine every turn (warning)         |          |

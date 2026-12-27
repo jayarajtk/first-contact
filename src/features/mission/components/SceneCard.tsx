@@ -11,7 +11,7 @@ import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../
 import { ActionButton, type Guide } from './ActionButton';
 import { BorrowPreview } from './BorrowPreview';
 import { actionReason } from './actionReason';
-import type { SceneEffect } from './effects';
+import type { Move, SceneEffect } from './effects';
 import styles from './SceneCard.module.css';
 import { ScenePicture } from './ScenePicture';
 import { useReveal } from './useReveal';
@@ -23,6 +23,7 @@ type SceneCardProps = {
   guided: boolean;
   /** What the last move did here, and which move that was. */
   effect: SceneEffect | undefined;
+  move: Move | undefined;
   moveCount: number;
   /** Whether a borrow being previewed is from this character. */
   aboutToLend: boolean;
@@ -42,6 +43,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     id,
     guided,
     effect,
+    move,
     moveCount,
     aboutToLend,
     guideFor,
@@ -98,6 +100,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
           game={game}
           id={id}
           effect={effect}
+          move={move}
           moveCount={moveCount}
           aboutToLend={aboutToLend}
         />
