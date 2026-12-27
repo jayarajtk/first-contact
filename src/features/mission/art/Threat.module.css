@@ -1,0 +1,16 @@
+.threat,
+.hunter {
+  display: block;
+  flex: none;
+  forced-color-adjust: none;
+}
+
+.threat {
+  width: 120px;
+  height: 124px;
+}
+
+.hunter {
+  width: 60px;
+  height: 140px;
+}

@@ -1,0 +1,28 @@
+.person {
+  display: block;
+  flex: none;
+  forced-color-adjust: none;
+}
+
+.person[data-crop='body'] {
+  width: 64px;
+  height: 126px;
+}
+
+.person[data-crop='face'] {
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--skill);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.outfit {
+  fill: var(--skill);
+}
+
+/* The side away from the light. */
+.shade {
+  fill: var(--ink);
+  opacity: 0.25;
+}
