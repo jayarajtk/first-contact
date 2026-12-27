@@ -5,7 +5,7 @@
   gap: 1.25rem;
   max-width: 44rem;
   margin: 0 auto;
-  padding: clamp(1rem, 14vh, 8rem) 1rem 1rem;
+  padding: clamp(1rem, 8vh, 5rem) 1rem 1rem;
 }
 
 .title {
@@ -20,6 +20,51 @@
   font-size: 1.125rem;
   line-height: 1.6;
   text-wrap: pretty;
+}
+
+.cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  overflow: hidden;
+  padding-bottom: 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.picture {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 150px;
+  margin-bottom: 0.5rem;
+}
+
+/* Over the place, which is laid out to fill the picture. */
+.picture > :last-child {
+  position: relative;
+}
+
+.name,
+.skill {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.625rem;
+}
+
+.name {
+  color: var(--skill);
+  font-weight: 700;
 }
 
 .choices {

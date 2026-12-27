@@ -1,6 +1,10 @@
 import { useEffect, useRef, type JSX } from 'react';
+import { Backdrop } from '../art/Backdrop';
+import { Person } from '../art/Person';
+import { SkillSymbol } from '../art/SkillSymbol';
 import { briefing } from '../content/copy';
-import type { MissionDef } from '../rules/types';
+import { skillName } from '../rules/applyAction';
+import { CHARACTER_IDS, type MissionDef } from '../rules/types';
 import styles from './Briefing.module.css';
 
 type BriefingProps = {
@@ -26,6 +30,24 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
           {paragraph}
         </p>
       ))}
+      <ul className={styles.cast}>
+        {CHARACTER_IDS.map((id) => {
+          const { name, city, skill } = mission.characters[id];
+          return (
+            <li key={id} className={styles.member} data-skill={skill}>
+              <div className={styles.picture}>
+                <Backdrop id={id} />
+                <Person id={id} skill={skill} crop="body" />
+              </div>
+              <span className={styles.name}>{`${name}, ${city}`}</span>{' '}
+              <span className={styles.skill}>
+                <SkillSymbol skill={skill} size="small" />
+                {skillName(skill)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       <div className={styles.choices}>
         <button
           type="button"

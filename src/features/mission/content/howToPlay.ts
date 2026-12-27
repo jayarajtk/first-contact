@@ -1,10 +1,19 @@
-import type { MissionDef } from '../rules/types';
+import type { IconName } from '../art/Icon';
+import { skillName } from '../rules/applyAction';
+import { CHARACTER_IDS, type MissionDef, type Skill } from '../rules/types';
+
+const COLOURS: Record<Skill, string> = {
+  fight: 'orange',
+  treat: 'light blue',
+  slip: 'purple',
+  hack: 'yellow',
+};
 
 export type HelpSection = {
   title: string;
   /** Plain sentences, before any terms. */
   text?: string[];
-  terms?: { term: string; meaning: string }[];
+  terms?: { term: string; meaning: string; sign?: Skill | IconName }[];
 };
 
 /** The reference behind the How to play button. Every number comes from the mission. */
@@ -19,6 +28,14 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
         'You play all four people. Win by clearing every step on every card.',
         `You lose if anyone reaches 0 health, or if you end a turn with trace at ${percent(mission.lossAt)} or more.`,
       ],
+    },
+    {
+      title: 'Skills',
+      text: ['The big symbol on a card is the skill needed now. Small ones come after it.'],
+      terms: CHARACTER_IDS.map((id) => {
+        const { name, skill } = mission.characters[id];
+        return { term: skillName(skill), meaning: `${name}, in ${COLOURS[skill]}.`, sign: skill };
+      }),
     },
     {
       title: 'Each turn',
@@ -37,39 +54,55 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
         },
         {
           term: 'Take cover',
+          sign: 'shield',
           meaning: `Blocks all damage to that person this turn. Costs ${cost}.`,
         },
         {
           term: 'Go quiet',
+          sign: 'quiet',
           meaning: `Lowers trace by ${percent(mission.quietTrace)}. Costs ${cost}.`,
         },
         {
           term: 'Sync',
+          sign: 'sync',
           meaning: `Clears a step for everyone and blocks all damage this turn. Costs ${String(mission.syncFocus)} Focus and adds ${percent(mission.syncTrace)} trace. Works once, after borrowing has linked all four.`,
         },
-        { term: 'Undo', meaning: 'Takes back your last move this turn. Free.' },
-        { term: 'End turn', meaning: 'Strikes land, then you get new Focus. Free.' },
+        { term: 'Undo', sign: 'undo', meaning: 'Takes back your last move this turn. Free.' },
+        {
+          term: 'End turn',
+          sign: 'endTurn',
+          meaning: 'Strikes land, then you get new Focus. Free.',
+        },
       ],
     },
     {
-      title: 'Words on the screen',
+      title: 'Signs on the screen',
       terms: [
-        { term: 'Focus', meaning: 'Your moves left this turn.' },
+        { term: 'Focus', meaning: 'Your moves left this turn, one for each white dot.' },
         {
           term: 'Trace',
+          sign: 'eye',
           meaning: `How close Meridian is to finding you. From ${percent(mission.hunterAt)}, a hunter strikes whoever lent last.`,
         },
-        { term: 'Now and Next', meaning: 'The step to clear now, then the ones after it.' },
+        { term: 'Hearts', sign: 'heart', meaning: "A person's health." },
         {
-          term: 'Strike this turn',
+          term: 'Now',
+          sign: 'burst',
           meaning: `That person loses ${damage} health when you end the turn, unless they are in cover.`,
         },
-        { term: 'Hunter strike', meaning: 'The hunter will hit that person this turn.' },
+        {
+          term: 'Hunter strike',
+          meaning: 'A dark figure stands by the person the hunter will hit this turn.',
+        },
         {
           term: 'Exposed',
-          meaning: `They lent a skill, so any damage this turn is multiplied by ${String(mission.exposedMultiplier)}.`,
+          meaning: `Cracks and x${String(mission.exposedMultiplier)}: they lent a skill, so damage to them this turn is multiplied by ${String(mission.exposedMultiplier)}.`,
         },
-        { term: 'Clear', meaning: 'All their steps are done. Only the hunter can hurt them now.' },
+        {
+          term: 'Clear',
+          sign: 'tick',
+          meaning: 'All their steps are done. Only the hunter can hurt them now.',
+        },
         { term: 'White lines', meaning: 'Who has shared a skill with whom.' },
       ],
     },

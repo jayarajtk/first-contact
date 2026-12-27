@@ -335,6 +335,32 @@ test.describe('How to play', () => {
   });
 });
 
+test('the first turn asks for at most 90 words of reading', async ({ page }) => {
+  await begin(page);
+  // Keyboard focus starts on Ada, which opens the caption. Only what always shows counts here.
+  const caption = scene(page, 'Ada, Lagos').getByText('Trapped in a clinic by armed men');
+  await expect(caption).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+
+  const words = await page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    // Joined per element, as React writes "Ada, Lagos" in three pieces.
+    const perElement = new Map<Element, string>();
+    while (texts.nextNode()) {
+      const { parentElement: element, textContent } = texts.currentNode;
+      if (element === null || element.closest('.visually-hidden') !== null) continue;
+      if (element.getClientRects().length === 0) continue;
+      perElement.set(element, (perElement.get(element) ?? '') + (textContent ?? ''));
+    }
+    return [...perElement.values()].flatMap((text) => text.match(/\S+/g) ?? []);
+  });
+
+  // The control: the words that are meant to be there were counted.
+  expect(words).toEqual(expect.arrayContaining(['Turn', 'Lagos', 'Fight', 'Cover', 'damage.']));
+  expect(words.length, words.join(' ')).toBeLessThanOrEqual(90);
+  test.info().annotations.push({ type: 'words', description: String(words.length) });
+});
+
 test.describe('accessibility', () => {
   test.beforeEach(({ page }) => begin(page));
 
@@ -355,7 +381,7 @@ test.describe('accessibility', () => {
     await endTurn(page, 2);
     const guidance = page.getByRole('group', { name: 'Guidance' });
     await expect(guidance.getByText('Turn 2. Ren took 1 damage.')).toBeVisible();
-    await expect(guidance.getByText(/^Lending leaves a character exposed/)).toBeVisible();
+    await expect(guidance.getByText(/^Lenders take double damage/)).toBeVisible();
 
     await expectNoViolations(page);
   });

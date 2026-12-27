@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
+import { Person } from '../art/Person';
 import { describeEnding, linkPairs } from '../content/copy';
 import { CHARACTER_IDS, type GameState } from '../rules/types';
 import { LinkLines } from './LinkLines';
@@ -50,7 +51,10 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
           const { name, city, skill } = game.mission.characters[id];
           return (
             <p key={id} className={styles.member} data-skill={skill}>
-              <span className={styles.who}>{`${name}, ${city}`}</span>
+              <span className={styles.who}>
+                <Person id={id} skill={skill} crop="face" />
+                {`${name}, ${city}`}
+              </span>
             </p>
           );
         })}

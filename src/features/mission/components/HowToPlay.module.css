@@ -64,7 +64,15 @@
   border-top: 1px solid var(--line);
 }
 
+.sign {
+  flex: none;
+  width: 1.5rem;
+}
+
 .term {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
 }
 

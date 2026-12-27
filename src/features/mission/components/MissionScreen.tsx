@@ -242,6 +242,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               ref={coachRef}
               index={lesson}
               text={instruction(game.mission)}
+              skill={step.skill}
               news={story ?? lastTurn}
               readOnly={readOnly}
               onNext={nextLesson}

@@ -20,7 +20,7 @@ describe('the opening briefing', () => {
     expect(firstScene()).not.toBeInTheDocument();
   });
 
-  it('sets the scene, the goal and both ways to lose in at most 70 words', () => {
+  it('sets the scene, the goal and both ways to lose in at most 45 words', () => {
     render(<Mission />);
 
     const paragraphs = briefing(FIRST_CONTACT);
@@ -28,7 +28,18 @@ describe('the opening briefing', () => {
     const text = paragraphs.join(' ');
     expect(text).toMatch(/strangers.*headache.*hearing each other.*Meridian.*all four out/);
     expect(text).toMatch(/health reaches 0.*trace.*100%/);
-    expect(text.split(/\s+/).length).toBeLessThanOrEqual(70);
+    expect(text.split(/\s+/).length).toBeLessThanOrEqual(45);
+  });
+
+  it('introduces the four people with their skills', () => {
+    render(<Mission />);
+
+    expect(screen.getAllByRole('listitem').map((each) => each.textContent)).toEqual([
+      'Ada, Lagos Treat',
+      'Ren, Osaka Fight',
+      'Sol, Lima Slip',
+      'Nils, Oslo Hack',
+    ]);
   });
 
   it('leaves borrowing for the player to find', () => {

@@ -139,7 +139,7 @@ describe('How to play', () => {
     for (const term of ['Borrow', 'Take cover', 'Go quiet', 'Sync', 'Undo', 'End turn']) {
       expect(help.getByText(term, { selector: 'dt' })).toBeVisible();
     }
-    for (const term of ['Focus', 'Trace', 'Now and Next', 'Exposed', 'Hunter strike', 'Clear']) {
+    for (const term of ['Focus', 'Trace', 'Hearts', 'Now', 'Exposed', 'Hunter strike', 'Clear']) {
       expect(help.getByText(term, { selector: 'dt' })).toBeVisible();
     }
     expect(help.getByText(/adds 15% trace/)).toBeVisible();

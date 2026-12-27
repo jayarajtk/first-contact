@@ -39,23 +39,21 @@ const CRISIS_CAPTURES: Record<CharacterId, string> = {
 };
 
 export const HINTS: Record<1 | 2, string> = {
-  1: "No one can do this alone. When someone needs a skill they don't have, borrow it.",
-  2: 'Lending leaves a character exposed. If they are struck this turn, damage doubles. Take cover to protect them.',
+  1: "Need a skill you don't have? Borrow it from the person wearing its colour.",
+  2: 'Lenders take double damage this turn. Cover them if a strike is due now.',
 };
 
 /** The paragraphs before turn 1. How to borrow is left to the first hint. */
-export function briefing({ characters, lossAt }: MissionDef): string[] {
-  const cities = list(CHARACTER_IDS.map((id) => characters[id].city));
+export function briefing({ lossAt }: MissionDef): string[] {
   return [
-    `Four strangers in ${cities} wake with the same headache and start hearing each other. ` +
-      'Tonight a private security group called Meridian moves on all of them at once.',
-    'Get all four out by clearing every step each of them faces.',
-    "You lose if anyone's health reaches 0, or if Meridian's trace on them is " +
-      `${String(lossAt)}% or more when a turn ends.`,
+    'Four strangers wake with the same headache and start hearing each other. ' +
+      'Tonight a private security group, Meridian, comes for them.',
+    'Get all four out.',
+    `You lose if anyone's health reaches 0, or if a turn ends with the trace at ${String(lossAt)}%.`,
   ];
 }
 
-/** What an action does, shown under its button whether or not it is available. */
+/** What an action does, whether or not it is available. */
 export const EFFECTS = {
   cover: 'No damage this turn',
   quiet: ({ quietTrace }: MissionDef) => `Trace -${String(quietTrace)}%`,

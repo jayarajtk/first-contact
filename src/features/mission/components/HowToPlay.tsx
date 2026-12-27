@@ -1,7 +1,9 @@
 import { useId, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
+import { Icon, type IconName } from '../art/Icon';
+import { SkillSymbol } from '../art/SkillSymbol';
 import { howToPlay } from '../content/howToPlay';
-import type { MissionDef } from '../rules/types';
+import type { MissionDef, Skill } from '../rules/types';
 import styles from './HowToPlay.module.css';
 
 type HowToPlayProps = {
@@ -69,9 +71,12 @@ export function HowToPlay({ mission, onOpen }: HowToPlayProps): JSX.Element {
                 ))}
                 {terms.length > 0 && (
                   <dl className={styles.terms}>
-                    {terms.map(({ term, meaning }) => (
+                    {terms.map(({ term, meaning, sign }) => (
                       <div key={term} className={styles.row}>
-                        <dt className={styles.term}>{term}</dt>
+                        <dt className={styles.term}>
+                          <Sign sign={sign} />
+                          {term}
+                        </dt>
                         <dd className={styles.meaning}>{meaning}</dd>
                       </div>
                     ))}
@@ -84,4 +89,18 @@ export function HowToPlay({ mission, onOpen }: HowToPlayProps): JSX.Element {
       </dialog>
     </>
   );
+}
+
+/** The picture that a term goes by on the board. The space for it stays, so terms line up. */
+function Sign({ sign }: { sign: Skill | IconName | undefined }): JSX.Element {
+  return (
+    <span aria-hidden="true" className={styles.sign}>
+      {isSkill(sign) && <SkillSymbol skill={sign} size="small" />}
+      {sign !== undefined && !isSkill(sign) && <Icon name={sign} />}
+    </span>
+  );
+}
+
+function isSkill(sign: Skill | IconName | undefined): sign is Skill {
+  return sign === 'fight' || sign === 'treat' || sign === 'slip' || sign === 'hack';
 }
