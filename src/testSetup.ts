@@ -17,3 +17,15 @@ globalThis.ResizeObserver = class {
     // Nothing is watched.
   }
 };
+
+// jsdom has neither scrolling nor modal dialogs. The browser tests cover the real ones.
+Element.prototype.scrollIntoView = () => {
+  // There is nowhere to scroll.
+};
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};

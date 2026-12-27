@@ -1,0 +1,73 @@
+.open {
+  padding: 0.125rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.open:hover {
+  border-color: var(--text);
+}
+
+.dialog {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0 1.5rem 1.5rem;
+  border: 2px solid var(--text);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+/* Close stays in reach however far down the player reads. */
+.header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0 0.5rem;
+  background: var(--panel);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.heading {
+  margin: 1rem 0 0.375rem;
+  font-size: 1.125rem;
+}
+
+.text {
+  margin: 0 0 0.375rem;
+}
+
+.terms {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.term {
+  font-weight: 700;
+}
+
+.meaning {
+  margin: 0;
+}

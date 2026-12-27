@@ -9,6 +9,7 @@ import {
   HINTS,
   storyFor,
 } from '../content/copy';
+import { isExpected, TUTORIAL } from '../content/tutorial';
 import type { PlayerAction } from '../rules/applyAction';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
@@ -18,11 +19,13 @@ import {
   type SessionAction,
   type SessionState,
 } from '../session/sessionReducer';
-import { ActionButton } from './ActionButton';
+import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
+import { Coach } from './Coach';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Guidance } from './Guidance';
+import { HowToPlay } from './HowToPlay';
 import { LinkLines } from './LinkLines';
 import { MissionSummary } from './MissionSummary';
 import styles from './MissionScreen.module.css';
@@ -36,6 +39,8 @@ type MissionScreenProps = {
   initialSession?: SessionState;
   /** Takes the focus on appearing, for when the screen replaces the one the player was on. */
   focusOnMount?: boolean;
+  /** Starts with the guided first turns. */
+  tutorial?: boolean;
 };
 
 function focusHeading(scenes: HTMLElement | null): void {
@@ -43,7 +48,7 @@ function focusHeading(scenes: HTMLElement | null): void {
 }
 
 export function MissionScreen(props: MissionScreenProps): JSX.Element {
-  const { initialSession, focusOnMount = false } = props;
+  const { initialSession, focusOnMount = false, tutorial = false } = props;
   const [session, dispatch] = useReducer(
     sessionReducer,
     initialSession,
@@ -54,6 +59,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [lastTurn, setLastTurn] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement>({ id: 0, text: '' });
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
+  /** The tutorial step being shown, or `null` once the player is on their own. */
+  const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
+  const headerRef = useRef<HTMLElement>(null);
+  const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
   const forecastId = useId();
@@ -63,12 +72,59 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const ahead = describeForecast(game);
   const showHint = hintTurn !== null && !dismissedHints.includes(hintTurn);
 
+  const step = lesson === null ? undefined : TUTORIAL[lesson];
+  const instruction =
+    pending?.type === 'borrow' && step?.confirm !== undefined ? step.confirm : step?.text;
+
   useEffect(() => {
-    if (focusOnMount) focusHeading(scenesRef.current);
-  }, [focusOnMount]);
+    if (!focusOnMount) return;
+    // The coach is only there at the start of the tutorial, and is the first thing to read.
+    if (tutorial) coachRef.current?.focus();
+    else focusHeading(scenesRef.current);
+  }, [focusOnMount, tutorial]);
+
+  const readOnly = step?.expects === null;
+  useEffect(() => {
+    // These steps are about the status bar or the board as a whole, so they start from the top.
+    if (readOnly) headerRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [readOnly]);
+
+  const guideFor = (action: SessionAction): Guide | undefined => {
+    if (step === undefined) return undefined;
+    return isExpected(step, action) ? 'target' : 'locked';
+  };
 
   const announce = (text: string) => {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
+  };
+
+  /** Announces what a move did and, in the tutorial, what to do next. */
+  const announceMove = (action: SessionAction, result: string) => {
+    if (lesson === null || step === undefined || !isExpected(step, action)) {
+      announce(result);
+      return;
+    }
+    setLesson(lesson + 1);
+    announce([result, TUTORIAL[lesson + 1]?.text(game.mission)].filter(Boolean).join(' '));
+  };
+
+  const nextLesson = () => {
+    if (lesson === null) return;
+    if (lesson + 1 === TUTORIAL.length) {
+      leaveTutorial();
+      return;
+    }
+    // Focus moves to the new instruction, which reads it out, so it is not announced as well.
+    flushSync(() => {
+      setLesson(lesson + 1);
+    });
+    coachRef.current?.focus();
+  };
+  const leaveTutorial = () => {
+    flushSync(() => {
+      setLesson(null);
+    });
+    focusHeading(scenesRef.current);
   };
 
   const reportTurn = (next: GameState) => {
@@ -76,8 +132,11 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     const result = next.outcome.status === 'playing' ? describeTurn(game, next) : null;
     setLastTurn(result);
     // The second hint appears with turn 2, so it is read along with that turn's news.
-    const newHint = next.turn === 2 && !dismissedHints.includes(2);
-    announce([result, newHint && HINTS[2]].filter((text) => typeof text === 'string').join(' '));
+    const newHint = lesson === null && next.turn === 2 && !dismissedHints.includes(2);
+    announceMove(
+      { type: 'endTurn' },
+      [result, newHint && HINTS[2]].filter((text) => typeof text === 'string').join(' '),
+    );
   };
 
   // Any move closes an open question or preview.
@@ -91,7 +150,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         const line = storyFor(game, action.action);
         // The summary shows the winning move's story, so an older one must not stand in for it.
         if (line !== null || next.outcome.status === 'won') setStory(line);
-        announce(describeMove(game, action.action, next));
+        announceMove(action, describeMove(game, action.action, next));
         return;
       }
       case 'endTurn':
@@ -139,34 +198,53 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   };
 
   return (
-    <main className={styles.screen}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{game.mission.title}</h1>
-        <StatusBar game={game} />
+    <main className={styles.screen} data-tutorial={step !== undefined}>
+      <header ref={headerRef} className={styles.header}>
+        <div className={styles.titles}>
+          <h1 className={styles.title}>{game.mission.title}</h1>
+          {/* Escape should close only the help, so no preview or question stays open under it. */}
+          <HowToPlay mission={game.mission} onOpen={closePreview} />
+        </div>
+        <StatusBar game={game} point={step?.point} />
       </header>
       {over ? (
         <MissionSummary game={game} story={story} onRestart={playAgain} />
       ) : (
         <>
-          <Guidance
-            story={story ?? lastTurn}
-            hint={showHint ? HINTS[hintTurn] : null}
-            onDismissHint={() => {
-              if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
-            }}
-          />
-          <div ref={scenesRef} className={styles.scenes}>
+          {lesson !== null && step !== undefined && instruction !== undefined ? (
+            <Coach
+              ref={coachRef}
+              index={lesson}
+              text={instruction(game.mission)}
+              news={story ?? lastTurn}
+              readOnly={readOnly}
+              onNext={nextLesson}
+              onSkip={leaveTutorial}
+            />
+          ) : (
+            <Guidance
+              story={story ?? lastTurn}
+              hint={showHint ? HINTS[hintTurn] : null}
+              onDismissHint={() => {
+                if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
+              }}
+            />
+          )}
+          <div ref={scenesRef} className={styles.scenes} data-pointed={step?.point === 'scenes'}>
             {CHARACTER_IDS.map((id) => (
               <SceneCard
                 key={id}
                 game={game}
                 id={id}
+                guided={step !== undefined}
+                guideFor={(action) => guideFor({ type: 'play', action })}
                 onPlay={play}
                 previewLender={
                   pending?.type === 'borrow' && pending.actor === id ? pending.lender : null
                 }
                 onPreview={(lender) => {
                   setPending({ type: 'borrow', actor: id, lender });
+                  if (step?.confirm !== undefined) announce(step.confirm(game.mission));
                 }}
                 onClosePreview={closePreview}
                 onBlocked={announce}
@@ -174,7 +252,12 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             ))}
             <LinkLines game={game} />
           </div>
-          <p id={forecastId} className={styles.forecast} data-loses={ahead.loses}>
+          <p
+            id={forecastId}
+            className={styles.forecast}
+            data-loses={ahead.loses}
+            data-pointed={step?.point === 'forecast'}
+          >
             {ahead.text}
           </p>
           <div className={styles.actions} data-asking={pending?.type === 'endTurn'}>
@@ -183,6 +266,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 label="Go quiet"
                 reason={actionReason(game, { type: 'quiet' })}
                 effect={EFFECTS.quiet(game.mission)}
+                guide={guideFor({ type: 'play', action: { type: 'quiet' } })}
                 onBlocked={announce}
                 onActivate={() => {
                   play({ type: 'quiet' });
@@ -192,6 +276,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 label="Sync"
                 reason={actionReason(game, { type: 'sync' })}
                 effect={EFFECTS.sync(game.mission)}
+                guide={guideFor({ type: 'play', action: { type: 'sync' } })}
                 onBlocked={announce}
                 onActivate={() => {
                   play({ type: 'sync' });
@@ -202,6 +287,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               <ActionButton
                 label="Undo"
                 reason={undoStack.length === 0 ? 'Nothing to undo.' : null}
+                guide={guideFor({ type: 'undo' })}
                 onBlocked={announce}
                 onActivate={() => {
                   send({ type: 'undo' });
@@ -212,6 +298,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 label="End turn"
                 reason={null}
                 describedBy={forecastId}
+                guide={guideFor({ type: 'endTurn' })}
                 onBlocked={announce}
                 onActivate={requestEndTurn}
               />

@@ -155,6 +155,7 @@ The sketch shows the start of turn 3 in the worked example.
 - **Unavailable actions** explain why, such as "Ren has already lent this turn."
 - **Borrowing** draws a line between the two scenes and shows one sentence of story, such as "Ada's hands close into fists she never learned to make."
 - **First two turns:** short hints introduce borrowing, then exposure. They can be dismissed.
+- **Tutorial (added 2026-12-27):** the owner could not tell what to do from the hints alone, so the briefing now offers a tutorial. It plays turns 1 to 3 of the worked example with one button open at a time, and can be skipped. A How to play button explains every word and button at any time.
 - **Ending:** win or lose, a summary shows turns taken, links made and what decided the result, with a button to play again.
 - **Style:** dark background, one colour per city, simple shapes and text. No illustration is needed for this version.
 
@@ -184,7 +185,7 @@ These are proposed technical choices, following the project owner's React standa
 
 Have at least five people play without help. The idea is worth expanding if most of them:
 
-- borrow a skill by turn 2 without being told how
+- borrow a skill by themselves after the tutorial, without help (before the tutorial was added on 2026-12-27: by turn 2 without being told how)
 - can explain why they lost
 - choose to play again
 - describe a moment when the characters saved each other

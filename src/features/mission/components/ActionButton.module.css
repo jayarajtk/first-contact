@@ -22,6 +22,13 @@
   border-color: var(--text);
 }
 
+/* The tutorial names the button too, so this never relies on colour. */
+.action[data-guide='target'] .button {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--background);
+}
+
 .button[aria-disabled='true'] {
   border-style: dashed;
   /* Opaque inside a scene, where link lines run behind it. */

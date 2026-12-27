@@ -3,17 +3,19 @@ import { FIRST_CONTACT } from '../rules/firstContact';
 import { Briefing } from './Briefing';
 import { MissionScreen } from './MissionScreen';
 
-/** The briefing, then the mission. Playing again stays in the mission. */
+/** The briefing, then the mission. Playing again stays in the mission, without the tutorial. */
 export function Mission({ skipBriefing = false }: { skipBriefing?: boolean }): JSX.Element {
-  const [briefed, setBriefed] = useState(skipBriefing);
+  const [stage, setStage] = useState<'briefing' | 'tutorial' | 'mission'>(
+    skipBriefing ? 'mission' : 'briefing',
+  );
 
   // The mission replaces the button that was pressed, or the error screen, so it takes the focus.
-  if (briefed) return <MissionScreen focusOnMount />;
+  if (stage !== 'briefing') return <MissionScreen focusOnMount tutorial={stage === 'tutorial'} />;
   return (
     <Briefing
       mission={FIRST_CONTACT}
-      onBegin={() => {
-        setBriefed(true);
+      onBegin={(withTutorial) => {
+        setStage(withTutorial ? 'tutorial' : 'mission');
       }}
     />
   );

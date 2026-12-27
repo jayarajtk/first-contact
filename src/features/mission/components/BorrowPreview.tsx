@@ -12,6 +12,8 @@ type BorrowPreviewProps = {
   game: GameState;
   actor: CharacterId;
   lender: CharacterId;
+  /** Marks Confirm as the button the tutorial asks for. */
+  guided: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -21,14 +23,15 @@ type BorrowPreviewProps = {
  * Confirm, so a repeated Enter cannot borrow by accident.
  */
 export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
-  const { game, actor, lender, onConfirm, onCancel } = props;
+  const { game, actor, lender, guided, onConfirm, onCancel } = props;
   const titleId = useId();
   const factsId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    panelRef.current?.focus();
-  }, []);
+    // In the tutorial, Confirm has already been scrolled into view.
+    panelRef.current?.focus({ preventScroll: guided });
+  }, [guided]);
 
   useEffect(() => {
     const cancelOnEscape = (event: KeyboardEvent) => {
@@ -62,7 +65,12 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
       </h3>
       {/* Above the facts, so neither button lands where Borrow was. */}
       <div className={styles.buttons}>
-        <ActionButton label="Confirm" reason={null} onActivate={onConfirm} />
+        <ActionButton
+          label="Confirm"
+          reason={null}
+          guide={guided ? 'target' : undefined}
+          onActivate={onConfirm}
+        />
         <ActionButton label="Cancel" reason={null} onActivate={onCancel} />
       </div>
       <div id={factsId} className={styles.facts}>

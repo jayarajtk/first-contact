@@ -55,7 +55,7 @@ describe('ErrorBoundary', () => {
   it('restarts the mission fresh, without the briefing and with focus on its first scene', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Begin' }));
+    await user.click(screen.getByRole('button', { name: 'Play without it' }));
     await user.click(screen.getByRole('button', { name: 'Use Fight' }));
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
 

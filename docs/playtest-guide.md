@@ -40,9 +40,13 @@ programming to run a session.
    names, email addresses, ages or anything else that identifies them.
 3. Tell them: "This is an early version of a game. I am testing the game, not you. Please say
    out loud what you are thinking. I will not be able to help while you play."
-4. Refresh the page and hand over the computer. The game opens on a short briefing with a
-   **Begin** button. Let them read it by themselves: do not read it out, add to it or press
-   **Begin** for them.
+4. Refresh the page and hand over the computer. The game opens on a short briefing with two
+   buttons, **Start tutorial** and **Play without it**. Let them read it by themselves: do not read
+   it out, add to it or choose for them. Write down which they press.
+
+   The tutorial plays turns 1 to 3 with them, one highlighted button at a time. From turn 4 they
+   are on their own. The **How to play** button explains every word on the screen, and they may
+   open it whenever they like.
 5. Watch and write. Note the turn number when something happens.
 6. When the mission ends, stay quiet for about 30 seconds and see whether they press
    **Play again** by themselves. If they do, let them play. The briefing does not come back.
@@ -65,13 +69,15 @@ If the game itself breaks, restart it and write down what happened.
 
 The idea is worth expanding if **most players** (at least 3 of 5):
 
-1. borrow a skill by turn 2 without being told how
+1. borrow a skill by themselves after the tutorial, without help from you
 2. can explain why they lost
 3. choose to play again
 4. describe a moment when the characters saved each other
 
-**Sign 1.** The briefing leaves borrowing out on purpose. The hint on turn 1 mentions it, and that
-does not count as being told. You telling them does.
+**Sign 1.** The tutorial makes everyone borrow three times, so those borrows do not count. Count the
+first one the player chooses, from turn 4 on or in a later mission, and note whether they could say
+why they chose it. If they play without the tutorial, count a borrow by turn 2. If someone skips the
+tutorial and gets lost, write that down too.
 
 **Sign 2.** A player who never loses cannot show this sign, so judge it only among the players who
 lost: most of them should be able to explain why. If fewer than three players lost, you cannot
@@ -100,7 +106,9 @@ Did you record this session? Yes / No. If yes, did they agree first? ______
 
 | Look for                            | Notes (include the turn number) |
 | ----------------------------------- | ------------------------------- |
-| First borrow: which turn? Any help? |                                 |
+| Tutorial: finished, skipped, where? |                                 |
+| Opened How to play? For what?       |                                 |
+| First own borrow: turn? Any help?   |                                 |
 | Read the briefing, or skipped it?   |                                 |
 | Read the preview before confirming? |                                 |
 | Took cover for someone exposed?     |                                 |
@@ -150,7 +158,7 @@ Pressed **Play again** without being asked? Yes / No (only this counts for sign 
 
 | Sign                                      | Yes / No |
 | ----------------------------------------- | -------- |
-| 1. Borrowed by turn 2 without being told  |          |
+| 1. Borrowed by themselves, without help   |          |
 | 2. Explained why they lost (or: not lost) |          |
 | 3. Pressed Play again without being asked |          |
 | 4. Described the characters saving others |          |

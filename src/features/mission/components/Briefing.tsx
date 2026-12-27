@@ -5,7 +5,7 @@ import styles from './Briefing.module.css';
 
 type BriefingProps = {
   mission: MissionDef;
-  onBegin: () => void;
+  onBegin: (withTutorial: boolean) => void;
 };
 
 /** The story, the goal and the ways to lose, before turn 1. */
@@ -26,9 +26,26 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
           {paragraph}
         </p>
       ))}
-      <button type="button" className={styles.begin} onClick={onBegin}>
-        Begin
-      </button>
+      <div className={styles.choices}>
+        <button
+          type="button"
+          className={styles.primary}
+          onClick={() => {
+            onBegin(true);
+          }}
+        >
+          Start tutorial
+        </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          onClick={() => {
+            onBegin(false);
+          }}
+        >
+          Play without it
+        </button>
+      </div>
     </main>
   );
 }

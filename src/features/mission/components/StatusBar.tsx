@@ -1,10 +1,17 @@
 import type { JSX } from 'react';
 import { syncNeedsFocus, traceMarks } from '../content/copy';
+import type { Point } from '../content/tutorial';
 import { linkGroups } from '../rules/links';
 import type { CharacterId, GameState } from '../rules/types';
 import styles from './StatusBar.module.css';
 
-export function StatusBar({ game }: { game: GameState }): JSX.Element {
+type StatusBarProps = {
+  game: GameState;
+  /** The part the tutorial is talking about. */
+  point?: Point | undefined;
+};
+
+export function StatusBar({ game, point }: StatusBarProps): JSX.Element {
   const { turn, focus, trace, mission } = game;
   const playing = game.outcome.status === 'playing';
 
@@ -12,11 +19,11 @@ export function StatusBar({ game }: { game: GameState }): JSX.Element {
     <div className={styles.bar}>
       <p className={styles.turn}>Turn {turn}</p>
       {playing && (
-        <p>
+        <p data-pointed={point === 'focus'}>
           Focus {focus} of {mission.focusPerTurn}
         </p>
       )}
-      <p className={styles.trace}>
+      <p className={styles.trace} data-pointed={point === 'trace'}>
         <span>Trace {trace}%</span>
         <span aria-hidden="true" className={styles.track}>
           <span
@@ -31,7 +38,11 @@ export function StatusBar({ game }: { game: GameState }): JSX.Element {
         </span>
         <span className={styles.marks}>{traceMarks(mission)}</span>
       </p>
-      {playing && <p className={styles.line}>{`Sync: ${syncProgress(game)}`}</p>}
+      {playing && (
+        <p className={styles.line} data-pointed={point === 'sync'}>
+          {`Sync: ${syncProgress(game)}`}
+        </p>
+      )}
     </div>
   );
 }

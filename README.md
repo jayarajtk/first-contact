@@ -45,8 +45,11 @@ pnpm exec playwright install chromium
 Every number is in [`rules/firstContact.ts`](src/features/mission/rules/firstContact.ts): health,
 Focus, trace costs, the hunter and loss limits, each character's steps and when they are struck.
 The briefing, story sentences, hints and result text are in
-[`content/copy.ts`](src/features/mission/content/copy.ts). Some hints and advice describe the
-rules, so read them again after changing a number.
+[`content/copy.ts`](src/features/mission/content/copy.ts), the tutorial in
+[`content/tutorial.ts`](src/features/mission/content/tutorial.ts) and the How to play text in
+[`content/howToPlay.ts`](src/features/mission/content/howToPlay.ts). Hints, advice and tutorial
+steps describe the rules, so read them again after changing a number. The tutorial plays fixed
+moves, so also play it through after changing anyone's steps or strikes.
 
 After a change, run `pnpm test` and `pnpm e2e`. Several tests replay the worked example from the
 design and will fail if it no longer wins; decide whether the change or the example is wrong.
@@ -60,7 +63,7 @@ src/
   features/mission/
     rules/                 plain functions and mission data; no React
     session/               undo, restart, history
-    content/               briefing, story sentences, hints, result text
+    content/               briefing, tutorial, How to play, story and result text
     components/            what the player sees
 public/                    the icon
 e2e/                       full playthroughs in a browser

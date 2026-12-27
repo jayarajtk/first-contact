@@ -5,7 +5,7 @@ import { briefing } from '../content/copy';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { Mission } from './Mission';
 
-const begin = () => screen.getByRole('button', { name: 'Begin' });
+const begin = () => screen.getByRole('button', { name: 'Play without it' });
 const firstScene = () => screen.queryByRole('heading', { name: 'Ada, Lagos' });
 
 describe('the opening briefing', () => {
@@ -13,7 +13,10 @@ describe('the opening briefing', () => {
     render(<Mission />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'First Contact' })).toHaveFocus();
-    expect(screen.getAllByRole('button')).toEqual([begin()]);
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Start tutorial' }),
+      begin(),
+    ]);
     expect(firstScene()).not.toBeInTheDocument();
   });
 
@@ -32,14 +35,14 @@ describe('the opening briefing', () => {
     expect(briefing(FIRST_CONTACT).join(' ')).not.toMatch(/borrow|lend|skill|link|sync/i);
   });
 
-  it('gives way to turn 1 on Begin, with focus on the first scene', async () => {
+  it('gives way to turn 1 without the tutorial, with focus on the first scene', async () => {
     render(<Mission />);
 
     await userEvent.click(begin());
 
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(firstScene()).toHaveFocus();
-    expect(screen.queryByRole('button', { name: 'Begin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play without it' })).not.toBeInTheDocument();
   });
 
   it('is skipped on Play again', async () => {

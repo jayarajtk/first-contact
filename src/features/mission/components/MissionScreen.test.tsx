@@ -427,7 +427,10 @@ describe('MissionScreen clear characters and endings', () => {
     expect(screen.queryByText(/^Sync:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Ren, Osaka' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Guidance' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Play again']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'How to play',
+      'Play again',
+    ]);
   });
 });
 

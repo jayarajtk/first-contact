@@ -14,6 +14,25 @@
   gap: 0.5rem 1rem;
 }
 
+/* Buttons and headings scroll clear of the tutorial's instruction, which stays on top. */
+.screen[data-tutorial='true'] :is(h2, button, [data-guide]) {
+  scroll-margin: 13rem 0 1rem;
+}
+
+.screen [data-pointed='true'] {
+  border-radius: 2px;
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.titles {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
 .title {
   margin: 0;
   font-size: 1.5rem;
@@ -29,6 +48,13 @@
 }
 
 @media (min-width: 1024px) {
+  /* Beside the status bar, which is as tall as both together. */
+  .titles {
+    flex-basis: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .scenes {
     /* Equal rows keep the link lines on their nodes. */
     grid-auto-rows: 1fr;

@@ -1,11 +1,11 @@
-import { useId, useRef, type JSX } from 'react';
+import { useId, useRef, type JSX, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { EFFECTS, STRIKES } from '../content/copy';
 import { skillName, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook, type StrikeOutlook } from '../rules/forecast';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
-import { ActionButton } from './ActionButton';
+import { ActionButton, type Guide } from './ActionButton';
 import { BorrowPreview } from './BorrowPreview';
 import { actionReason } from './actionReason';
 import styles from './SceneCard.module.css';
@@ -13,6 +13,10 @@ import styles from './SceneCard.module.css';
 type SceneCardProps = {
   game: GameState;
   id: CharacterId;
+  /** Whether the tutorial is running. */
+  guided: boolean;
+  /** What the tutorial makes of an action, or `undefined` when it is not running. */
+  guideFor: (action: PlayerAction) => Guide | undefined;
   onPlay: (action: PlayerAction) => void;
   /** The lender whose borrow is being previewed over this scene, or `null`. */
   previewLender: CharacterId | null;
@@ -22,7 +26,17 @@ type SceneCardProps = {
 };
 
 export function SceneCard(props: SceneCardProps): JSX.Element {
-  const { game, id, onPlay, previewLender, onPreview, onClosePreview, onBlocked } = props;
+  const {
+    game,
+    id,
+    guided,
+    guideFor,
+    onPlay,
+    previewLender,
+    onPreview,
+    onClosePreview,
+    onBlocked,
+  } = props;
   const borrowRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -40,28 +54,21 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     covered && 'In cover',
   ].filter((status) => status !== false);
 
-  const actionButton = (label: string, action: PlayerAction): JSX.Element => (
-    <ActionButton
-      // A different action is a different button, so focus is never silently relabelled.
-      key={label}
-      ref={action.type === 'borrow' ? borrowRef : undefined}
-      label={label}
-      reason={actionReason(game, action)}
-      effect={action.type === 'cover' ? EFFECTS.cover : undefined}
-      onBlocked={onBlocked}
-      onActivate={(button) => {
-        if (action.type === 'borrow') {
-          onPreview(action.lender);
-          return;
-        }
-        flushSync(() => {
-          onPlay(action);
-        });
-        // A removed button would drop keyboard focus to the page.
-        if (!button.isConnected) headingRef.current?.focus();
-      }}
-    />
-  );
+  // The tutorial scrolls to its next button, which moving the focus must not undo.
+  const focusOptions = { preventScroll: guided };
+
+  const activate = (button: HTMLButtonElement, action: PlayerAction) => {
+    if (action.type === 'borrow') {
+      onPreview(action.lender);
+      return;
+    }
+    flushSync(() => {
+      onPlay(action);
+    });
+    // A removed button would drop keyboard focus to the page.
+    if (!button.isConnected) headingRef.current?.focus(focusOptions);
+  };
+  const shared = { game, guideFor, onBlocked, onActivate: activate };
 
   return (
     <section
@@ -108,16 +115,31 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
           ))}
         </ul>
         <div className={styles.actions}>
-          {step === skill && actionButton(`Use ${skillName(step)}`, { type: 'use', actor: id })}
-          {step !== null &&
-            step !== skill &&
-            lender !== undefined &&
-            actionButton(`Borrow ${skillName(step)} from ${characters[lender].name}`, {
-              type: 'borrow',
-              actor: id,
-              lender,
-            })}
-          {actionButton('Take cover', { type: 'cover', target: id })}
+          {/* A different action is a different button, so focus is never silently relabelled. */}
+          {step === skill && (
+            <SceneAction
+              key={step}
+              {...shared}
+              label={`Use ${skillName(step)}`}
+              action={{ type: 'use', actor: id }}
+            />
+          )}
+          {step !== null && step !== skill && lender !== undefined && (
+            <SceneAction
+              key={step}
+              {...shared}
+              ref={borrowRef}
+              label={`Borrow ${skillName(step)} from ${characters[lender].name}`}
+              action={{ type: 'borrow', actor: id, lender }}
+            />
+          )}
+          <SceneAction
+            key="cover"
+            {...shared}
+            label="Take cover"
+            action={{ type: 'cover', target: id }}
+            effect={EFFECTS.cover}
+          />
         </div>
       </div>
       {previewLender !== null && (
@@ -125,14 +147,15 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
           game={game}
           actor={id}
           lender={previewLender}
+          guided={guideFor({ type: 'borrow', actor: id, lender: previewLender }) === 'target'}
           onConfirm={() => {
             const button = borrowRef.current;
             flushSync(() => {
               onPlay({ type: 'borrow', actor: id, lender: previewLender });
             });
             // Borrowing usually removes the button, and another may have taken its place.
-            if (button?.isConnected) button.focus();
-            else headingRef.current?.focus();
+            if (button?.isConnected) button.focus(focusOptions);
+            else headingRef.current?.focus(focusOptions);
           }}
           onCancel={() => {
             flushSync(onClosePreview);
@@ -141,6 +164,35 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
         />
       )}
     </section>
+  );
+}
+
+type SceneActionProps = {
+  game: GameState;
+  label: string;
+  action: PlayerAction;
+  effect?: string;
+  guideFor: (action: PlayerAction) => Guide | undefined;
+  onBlocked: (reason: string) => void;
+  onActivate: (button: HTMLButtonElement, action: PlayerAction) => void;
+  ref?: Ref<HTMLButtonElement>;
+};
+
+function SceneAction(props: SceneActionProps): JSX.Element {
+  const { game, label, action, effect, guideFor, onBlocked, onActivate, ref } = props;
+
+  return (
+    <ActionButton
+      ref={ref}
+      label={label}
+      reason={actionReason(game, action)}
+      effect={effect}
+      guide={guideFor(action)}
+      onBlocked={onBlocked}
+      onActivate={(button) => {
+        onActivate(button, action);
+      }}
+    />
   );
 }
 
