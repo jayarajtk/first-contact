@@ -1,0 +1,39 @@
+.briefing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 14vh, 8rem) 1rem 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.text {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.begin {
+  margin-top: 0.5rem;
+  padding: 0.5rem 2rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.begin:hover {
+  border-color: var(--text);
+}

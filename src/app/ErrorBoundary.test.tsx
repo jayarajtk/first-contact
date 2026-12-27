@@ -52,10 +52,10 @@ describe('ErrorBoundary', () => {
     expect(log).toHaveBeenCalledWith(fault.error, expect.stringContaining('Broken'));
   });
 
-  it('restarts the mission fresh, with focus on its first scene', async () => {
+  it('restarts the mission fresh, without the briefing and with focus on its first scene', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(document.body).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Begin' }));
     await user.click(screen.getByRole('button', { name: 'Use Fight' }));
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
 

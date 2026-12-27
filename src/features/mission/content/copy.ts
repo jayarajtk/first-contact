@@ -43,6 +43,18 @@ export const HINTS: Record<1 | 2, string> = {
   2: 'Lending leaves a character exposed. If they are struck this turn, damage doubles. Take cover to protect them.',
 };
 
+/** The paragraphs before turn 1. How to borrow is left to the first hint. */
+export function briefing({ characters, lossAt }: MissionDef): string[] {
+  const cities = list(CHARACTER_IDS.map((id) => characters[id].city));
+  return [
+    `Four strangers in ${cities} wake with the same headache and start hearing each other. ` +
+      'Tonight a private security group called Meridian moves on all of them at once.',
+    'Get all four out by clearing every step each of them faces.',
+    "You lose if anyone's health reaches 0, or if Meridian's trace on them is " +
+      `${String(lossAt)}% or more when a turn ends.`,
+  ];
+}
+
 /** What an action does, shown under its button whether or not it is available. */
 export const EFFECTS = {
   cover: 'No damage this turn',

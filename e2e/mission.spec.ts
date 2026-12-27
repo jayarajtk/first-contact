@@ -26,9 +26,10 @@ const test = base.extend<{ cleanConsole: undefined }>({
   ],
 });
 
+/** Every test starts on the briefing. */
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'First Contact' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'First Contact' })).toBeFocused();
 });
 
 test('the production build carries its Content Security Policy', async ({ page }) => {
@@ -37,6 +38,19 @@ test('the production build carries its Content Security Policy', async ({ page }
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
       "base-uri 'none'; form-action 'none'",
   );
+});
+
+test('has an icon that the server and the policy allow', async ({ page }) => {
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(href).toBe('/favicon.svg');
+  // Drawn as an image, so the test fails if the policy blocks it or the file is broken.
+  const width = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return image.naturalWidth;
+  }, '/favicon.svg');
+  expect(width).toBeGreaterThan(0);
 });
 
 function button(scope: Page | Locator, name: string): Locator {
@@ -64,6 +78,11 @@ async function tabTo(page: Page, target: Locator): Promise<void> {
 async function press(page: Page, target: Locator): Promise<void> {
   await tabTo(page, target);
   await page.keyboard.press('Enter');
+}
+
+async function begin(page: Page): Promise<void> {
+  await press(page, button(page, 'Begin'));
+  await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
 }
 
 /** Two scenes can offer the same borrow, so it is asked for by scene. */
@@ -118,8 +137,8 @@ async function playWorkedExample(page: Page, lastTurn = 6): Promise<void> {
   }
 }
 
-async function loseByWaiting(page: Page): Promise<void> {
-  for (let turn = 1; turn <= 5; turn += 1) {
+async function waitThroughTurns(page: Page, lastTurn: number): Promise<void> {
+  for (let turn = 1; turn <= lastTurn; turn += 1) {
     await press(page, button(page, 'End turn'));
     await expect(page.getByRole('dialog', { name: 'End turn without acting?' })).toBeFocused();
     await press(page, button(page, 'End turn anyway'));
@@ -127,6 +146,10 @@ async function loseByWaiting(page: Page): Promise<void> {
       await expect(page.getByText(`Turn ${String(turn + 1)}`, { exact: true })).toBeVisible();
     }
   }
+}
+
+async function loseByWaiting(page: Page): Promise<void> {
+  await waitThroughTurns(page, 5);
 }
 
 /** Contrast read halfway through a fade or a drawing line would be of no use. */
@@ -145,6 +168,8 @@ async function expectNoViolations(page: Page): Promise<void> {
 }
 
 test.describe('keyboard only', () => {
+  test.beforeEach(({ page }) => begin(page));
+
   test('wins the worked example', async ({ page }) => {
     await playWorkedExample(page);
 
@@ -162,7 +187,28 @@ test.describe('keyboard only', () => {
   });
 });
 
+test.describe('the briefing', () => {
+  test('has no violations and one way on', async ({ page }) => {
+    await expect(page.getByRole('button')).toHaveCount(1);
+    await expect(page.getByText(/You lose if/)).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
+  test('is skipped on Play again', async ({ page }) => {
+    await begin(page);
+    await loseByWaiting(page);
+
+    await press(page, button(page, 'Play again'));
+
+    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(button(page, 'Begin')).toHaveCount(0);
+  });
+});
+
 test.describe('accessibility', () => {
+  test.beforeEach(({ page }) => begin(page));
+
   test('the opening board has no violations', async ({ page }) => {
     await expectNoViolations(page);
   });
@@ -170,6 +216,30 @@ test.describe('accessibility', () => {
   test('an open borrow preview, over a drawn link, has no violations', async ({ page }) => {
     await borrow(page, 'Sol, Lima', 'Borrow Hack from Nils');
     await press(page, button(page, 'Borrow Fight from Ren'));
+    await expect(page.getByRole('dialog')).toBeFocused();
+
+    await expectNoViolations(page);
+  });
+
+  test('a turn result beside the second hint has no violations', async ({ page }) => {
+    await press(page, button(page, 'Use Fight'));
+    await endTurn(page, 2);
+    const guidance = page.getByRole('group', { name: 'Guidance' });
+    await expect(guidance.getByText('Turn 2. Ren took 1 damage.')).toBeVisible();
+    await expect(guidance.getByText(/^Lending leaves a character exposed/)).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
+  test('a warning that ending the turn loses has no violations', async ({ page }) => {
+    await waitThroughTurns(page, 4);
+    await expect(page.getByText(/Ren takes 1 damage and is captured\. That loses/)).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
+  test('the question before an idle end of turn has no violations', async ({ page }) => {
+    await press(page, button(page, 'End turn'));
     await expect(page.getByRole('dialog')).toBeFocused();
 
     await expectNoViolations(page);
@@ -198,7 +268,66 @@ function lineAnimations(page: Page): Promise<string[]> {
     .evaluateAll((lines) => lines.map((line) => getComputedStyle(line).animationName));
 }
 
+/**
+ * Records where the scenes and the buttons under them are, at every change to the page. A board
+ * that never moves leaves one entry.
+ */
+function recordLayouts(page: Page) {
+  return page.evaluateHandle(() => {
+    const seen = new Set<string>();
+    const record = () => {
+      const scenes = [...document.querySelectorAll('main section h2')];
+      // The summary has one heading like these, and is meant to replace the board.
+      if (scenes.length !== 4) return;
+      const actions = [...document.querySelectorAll('main button')].filter((each) =>
+        ['Take cover', 'Go quiet', 'Sync', 'Undo', 'End turn'].includes(each.textContent),
+      );
+      const places = [...scenes, ...actions].map((each) => {
+        const { x, y } = each.getBoundingClientRect();
+        return `${each.textContent} ${String(Math.round(x))},${String(Math.round(y + scrollY))}`;
+      });
+      seen.add([...places, `page ${String(document.documentElement.scrollHeight)}`].join('; '));
+    };
+    record();
+    new MutationObserver(record).observe(document.body, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return seen;
+  });
+}
+
+test.describe('a steady board', () => {
+  for (const { width, height, scroll } of [
+    { width: 1280, height: 800, scroll: 0 },
+    // A small scroll is accepted here, but no more than the first version had.
+    { width: 1024, height: 768, scroll: 22 },
+  ]) {
+    test(`nothing moves through a full win at ${String(width)} by ${String(height)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await begin(page);
+      const layouts = await recordLayouts(page);
+
+      await press(page, button(page, 'End turn'));
+      await expect(page.getByRole('dialog')).toBeFocused();
+      await press(page, button(page, 'Keep playing'));
+      const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      await playWorkedExample(page);
+      await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
+
+      expect(await layouts.evaluate((seen) => [...seen])).toHaveLength(1);
+      expect(pageHeight - height).toBeLessThanOrEqual(scroll);
+    });
+  }
+});
+
 test.describe('motion', () => {
+  test.beforeEach(({ page }) => begin(page));
+
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     test(`link lines and the Sync flare with ${reducedMotion}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
@@ -241,7 +370,9 @@ test.describe('at 200% zoom', () => {
   // 1280 by 800 pixels at 200% zoom leaves this much room.
   test.use({ viewport: { width: 640, height: 400 } });
 
-  test('nothing is cut off on the board, its panels or the summary', async ({ page }) => {
+  test('nothing is cut off on the briefing, board, panels or summary', async ({ page }) => {
+    await expectNothingCutOff(page);
+    await begin(page);
     await expectNothingCutOff(page);
 
     await press(page, button(page, 'End turn'));
@@ -260,6 +391,7 @@ test.describe('at 200% zoom', () => {
   });
 
   test('the scenes stack in one column', async ({ page }) => {
+    await begin(page);
     const boxes = [];
     for (const name of ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo']) {
       const box = await scene(page, name).boundingBox();
@@ -275,6 +407,7 @@ test.describe('at 200% zoom', () => {
 test.describe('the guidance strip with enlarged text', () => {
   // A player's own text settings are not subject to the page's policy, but this style tag is.
   test.use({ bypassCSP: true });
+  test.beforeEach(({ page }) => begin(page));
 
   /** The text spacing that WCAG 1.4.12 says a page must survive, and then some size. */
   const ENLARGED = `

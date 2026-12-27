@@ -1,1 +1,1 @@
-export { MissionScreen } from './components/MissionScreen';
+export { Mission } from './components/Mission';
