@@ -100,3 +100,11 @@
 .group:not([data-group='1']) {
   border-color: var(--link);
 }
+
+/* The game's own pale text colour would vanish on a light high-contrast theme. */
+@media (forced-colors: active) {
+  .dot[data-lit='true'] {
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+}

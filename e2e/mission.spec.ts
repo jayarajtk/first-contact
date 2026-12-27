@@ -400,6 +400,28 @@ test.describe('accessibility', () => {
     await expectNoViolations(page);
   });
 
+  test('a lender about to be struck has no violations', async ({ page }) => {
+    await borrow(page, 'Ada, Lagos', 'Borrow Fight from Ren');
+    await expect(scene(page, 'Ren, Osaka').getByText('x2', { exact: true })).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
+  test('an open label has no violations', async ({ page }) => {
+    const ada = scene(page, 'Ada, Lagos');
+    await tabTo(page, button(ada, 'Take cover'));
+    await expect(ada.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
+
+    await expectNoViolations(page);
+  });
+
+  test('someone clear but hunted has no violations', async ({ page }) => {
+    await playWorkedExample(page, 4);
+    await expect(scene(page, 'Sol, Lima').getByText('Now', { exact: true })).toBeVisible();
+
+    await expectNoViolations(page);
+  });
+
   test('the winning summary has no violations', async ({ page }) => {
     await playWorkedExample(page);
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
@@ -550,6 +572,39 @@ async function expectNothingCutOff(page: Page): Promise<void> {
   }
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a ${colorScheme} high-contrast theme keeps the pictures apart`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme });
+    await begin(page);
+    await press(page, button(page, 'Use Fight'));
+
+    /** How far each fill stands out from the page, as a WCAG contrast ratio. */
+    const contrast = await page.evaluate(() => {
+      const luminance = (colour: string) => {
+        const [red = 0, green = 0, blue = 0] = (colour.match(/[\d.]+/g) ?? []).map((each) => {
+          const part = Number(each) / 255;
+          return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      const behind = luminance(getComputedStyle(document.body).backgroundColor);
+      const of = (selector: string, property: 'backgroundColor' | 'borderTopColor') => {
+        const element = document.querySelector(selector);
+        if (element === null) throw new Error(`${selector} is missing.`);
+        const own = luminance(getComputedStyle(element)[property]);
+        return (Math.max(own, behind) + 0.05) / (Math.min(own, behind) + 0.05);
+      };
+      return {
+        lit: of('[data-lit="true"]', 'backgroundColor'),
+        spent: of('[data-lit="false"]', 'borderTopColor'),
+      };
+    });
+
+    expect(contrast.lit).toBeGreaterThanOrEqual(3);
+    expect(contrast.spent).toBeGreaterThanOrEqual(3);
+  });
+}
+
 test.describe('at 200% zoom', () => {
   // 1280 by 800 pixels at 200% zoom leaves this much room.
   test.use({ viewport: { width: 640, height: 400 } });
@@ -557,6 +612,11 @@ test.describe('at 200% zoom', () => {
   test('nothing is cut off on the briefing, board, panels or summary', async ({ page }) => {
     await expectNothingCutOff(page);
     await begin(page);
+    await expectNothingCutOff(page);
+
+    const ada = scene(page, 'Ada, Lagos');
+    await tabTo(page, button(ada, 'Take cover'));
+    await expect(ada.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
     await expectNothingCutOff(page);
 
     await press(page, button(page, 'End turn'));

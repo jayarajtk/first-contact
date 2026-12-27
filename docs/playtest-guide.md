@@ -32,6 +32,18 @@ programming to run a session.
   be sharing it.
 - Print one note form for each player.
 
+## The ten-second test
+
+This checks whether the pictures explain themselves. Use five people who have not seen the game, and
+do not use them again for a full session if you can avoid it.
+
+1. Press **Play without it** yourself, so that turn 1 is on the screen. Do not touch anything else.
+2. Show the screen for ten seconds, then cover it.
+3. Ask: "Who is in danger right now?" and then "Who can help Ada?"
+4. Write down the answers. Do not say whether they are right.
+
+The answer to both is **Ren**. The pictures work if at least 3 of the 5 people say so both times.
+
 ## Running a session (about 30 minutes)
 
 1. **Ask before recording.** If you want to record the screen, their voice or their face, ask

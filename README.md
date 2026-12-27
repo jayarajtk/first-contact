@@ -64,6 +64,7 @@ src/
     rules/                 plain functions and mission data; no React
     session/               undo, restart, history
     content/               briefing, tutorial, How to play, story and result text
+    art/                   the people, places, dangers and symbols, drawn in code
     components/            what the player sees
 public/                    the icon
 e2e/                       full playthroughs in a browser
@@ -71,6 +72,16 @@ docs/                      design, plan and the playtest guide
 ```
 
 Unit tests sit beside the files they test.
+
+## Pictures
+
+Every picture is an SVG drawn in [`art/`](src/features/mission/art): there are no image files, and
+the game loads nothing from elsewhere. Each skill has one colour and one symbol, and always shows
+its one-word name too, so nothing depends on colour alone. Red only ever means danger.
+
+Screen readers skip the pictures. The full wording is still on the page for them, and shows for
+everyone on pointing at a scene or button, or on reaching it with the Tab key. After changing what
+a picture shows, change its wording to match.
 
 ## Sharing a build
 
