@@ -3,13 +3,7 @@ import { linkGroups } from '../rules/links';
 import type { CharacterId, GameState } from '../rules/types';
 import styles from './StatusBar.module.css';
 
-type StatusBarProps = {
-  game: GameState;
-  /** Replaces the sync progress once the mission is over. */
-  outcome: string | null;
-};
-
-export function StatusBar({ game, outcome }: StatusBarProps): JSX.Element {
+export function StatusBar({ game }: { game: GameState }): JSX.Element {
   const { turn, focus, trace, mission } = game;
 
   return (
@@ -27,10 +21,8 @@ export function StatusBar({ game, outcome }: StatusBarProps): JSX.Element {
           />
         </span>
       </p>
-      {outcome === null ? (
+      {game.outcome.status === 'playing' && (
         <p className={styles.line}>{`Sync: ${syncProgress(game)}`}</p>
-      ) : (
-        <p className={`${styles.line ?? ''} ${styles.outcome ?? ''}`}>{outcome}</p>
       )}
     </div>
   );

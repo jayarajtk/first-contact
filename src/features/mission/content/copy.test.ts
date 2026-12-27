@@ -72,18 +72,4 @@ describe('describeTurn', () => {
     const hunted: GameState = { ...before, hunterCity: 'sol' };
     expect(describeTurn(hunted, { ...hunted, turn: 2 })).toBe('Turn 2. Nobody was hurt.');
   });
-
-  it('gives the result instead of a turn number when the mission is lost', () => {
-    const captured = withCharacter(
-      { ...before, outcome: { status: 'lost', reason: 'captured', captured: ['ren'] } },
-      'ren',
-      { health: 0 },
-    );
-    expect(describeTurn(before, captured)).toBe(
-      'Ren took 3 damage. Mission lost: Ren was captured.',
-    );
-    expect(describeTurn(before, { ...before, outcome: { status: 'lost', reason: 'trace' } })).toBe(
-      'Mission lost: the trace reached 100%.',
-    );
-  });
 });

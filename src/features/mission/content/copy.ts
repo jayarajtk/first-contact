@@ -1,4 +1,5 @@
 import { skillName } from '../rules/applyAction';
+import { captureCause } from '../rules/forecast';
 import { CHARACTER_IDS, type CharacterId, type GameState, type Skill } from '../rules/types';
 
 /** One sentence for each possible borrow: the actor, then the skill they borrow. */
@@ -27,8 +28,6 @@ export const HINTS: Record<1 | 2, string> = {
 };
 
 export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
-
-export const WIN_ANNOUNCEMENT = 'Everyone is out. Mission won.';
 
 /** The consequences listed in a borrow preview. */
 export const PREVIEW = {
@@ -65,22 +64,91 @@ export function borrowLine(actor: CharacterId, skill: Skill): string {
   return line;
 }
 
+/** What the summary says about a finished mission. */
+export type Ending = {
+  title: string;
+  /** What decided the result. */
+  verdict: string[];
+  /** One thing to try next time, after a loss. */
+  advice: string | null;
+  healthLeft: string | null;
+};
+
 /** How a finished mission ended, or `null` while it is being played. */
-export function outcomeLine({ outcome, mission }: GameState): string | null {
+export function describeEnding(game: GameState): Ending | null {
+  const { outcome, mission } = game;
   switch (outcome.status) {
     case 'playing':
       return null;
     case 'won':
-      return 'Mission won.';
-    case 'lost': {
-      if (outcome.reason === 'trace') {
-        return `Mission lost: the trace reached ${String(mission.lossAt)}%.`;
-      }
-      const names = outcome.captured.map((id) => mission.characters[id].name);
-      const verb = names.length === 1 ? 'was' : 'were';
-      return `Mission lost: ${list(names)} ${verb} captured.`;
-    }
+      return winEnding(game);
+    case 'lost':
+      if (outcome.reason === 'captured') return captureEnding(game, outcome.captured);
+      return {
+        title: 'The hunter found all of you',
+        verdict: [`Trace reached ${String(mission.lossAt)}%.`],
+        advice: `Next time, go quiet before ending a turn at ${String(mission.lossAt)}% trace.`,
+        healthLeft: null,
+      };
   }
+}
+
+function winEnding({ trace, mission, characters }: GameState): Ending {
+  const health = CHARACTER_IDS.map(
+    (id) => `${mission.characters[id].name} ${String(characters[id].health)}`,
+  );
+  return {
+    title: 'Everyone got out',
+    verdict: [
+      'All four cleared every step.',
+      // Winning comes before the trace is checked, so a last move can outrun it.
+      ...(trace >= mission.lossAt
+        ? [`The trace hit ${String(trace)}%, but they were already out.`]
+        : []),
+      'None of them could have done it alone.',
+    ],
+    advice: null,
+    healthLeft: `Health left: ${health.join(', ')}`,
+  };
+}
+
+function captureEnding(game: GameState, captured: readonly CharacterId[]): Ending {
+  const name = (id: CharacterId) => game.mission.characters[id].name;
+  const causes = captured.map((id) => ({ name: name(id), ...captureCause(game, id) }));
+  const verb = captured.length === 1 ? 'was' : 'were';
+
+  const verdict = causes.map(({ name, local, hunter, exposed }) => {
+    let strike = `${name}'s own crisis struck.`;
+    if (hunter) {
+      strike = local
+        ? `${name}'s own crisis and the hunter both struck.`
+        : `The hunter struck ${name}.`;
+    }
+    return exposed
+      ? `${strike} Lending had left ${name} exposed, which doubled the damage.`
+      : strike;
+  });
+
+  // One piece of advice: exposure is the costliest mistake, then letting the hunter come.
+  let advice = 'Next time, take cover for anyone marked Strike this turn.';
+  if (causes.some(({ exposed }) => exposed)) {
+    advice = 'Next time, take cover for a lender who is about to be struck.';
+  } else if (causes.some(({ hunter }) => hunter)) {
+    const hunterAt = String(game.mission.hunterAt);
+    advice = `Next time, go quiet: below ${hunterAt}% trace the hunter leaves.`;
+  }
+
+  return {
+    title: `${list(captured.map(name))} ${verb} captured`,
+    verdict,
+    advice,
+    healthLeft: null,
+  };
+}
+
+/** One "Ada and Ren"-style line for each linked pair. */
+export function linkPairs({ links, mission }: GameState): string[] {
+  return links.map((pair) => list(pair.map((id) => mission.characters[id].name)));
 }
 
 /** Joins "Ren takes 1 damage"-style clauses for everyone who is hurt, or `null` if nobody is. */
@@ -97,9 +165,11 @@ export function damageClauses(
   return clauses.length === 0 ? null : list(clauses);
 }
 
-/** What ending a turn did, for players who cannot see the board change. */
+/**
+ * What ending a turn did, for players who cannot see the board change. A turn that ends the
+ * mission is left to the summary, which takes the focus.
+ */
 export function describeTurn(before: GameState, after: GameState): string {
-  const lost = after.outcome.status === 'lost';
   const lostHealth = (id: CharacterId): number =>
     before.characters[id].health - after.characters[id].health;
   const damage = damageClauses(
@@ -114,14 +184,11 @@ export function describeTurn(before: GameState, after: GameState): string {
   );
 
   return [
-    // A lost mission starts no new turn, and a trace loss ends it before anyone is struck.
-    !lost && `Turn ${String(after.turn)}.`,
-    damage !== null && `${damage}.`,
-    damage === null && !lost && 'Nobody was hurt.',
+    `Turn ${String(after.turn)}.`,
+    damage === null ? 'Nobody was hurt.' : `${damage}.`,
     hunterChange(before, after),
-    outcomeLine(after),
   ]
-    .filter((sentence) => typeof sentence === 'string')
+    .filter((sentence) => sentence !== null)
     .join(' ');
 }
 

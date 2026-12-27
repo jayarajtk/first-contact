@@ -59,7 +59,7 @@ describe('borrowing feedback', () => {
     expect(screen.queryByText(SOL_HACK)).not.toBeInTheDocument();
   });
 
-  it('announces a winning borrow once, with its story', async () => {
+  it('announces only the story of a winning borrow, leaving the result to the summary', async () => {
     let game = createGame(FIRST_CONTACT);
     game = withCharacter(game, 'ada', { stepsCleared: 3 });
     game = withCharacter(game, 'ren', { stepsCleared: 4 });
@@ -70,7 +70,8 @@ describe('borrowing feedback', () => {
     await user.click(scene('Sol, Lima').getByRole('button', { name: 'Borrow Fight from Ren' }));
     await user.click(button('Confirm'));
 
-    expect(announced()).toHaveTextContent(`${SOL_FIGHT} Everyone is out. Mission won.`);
+    expect(announced().textContent).toBe(SOL_FIGHT);
+    expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 
@@ -163,7 +164,6 @@ describe('sync feedback', () => {
     expect(announced()).toHaveTextContent(
       `${SYNC_LINE} Ren, Sol, and Nils advanced. Trace is now 30%.`,
     );
-    expect(announced()).not.toHaveTextContent('Mission won');
   });
 
   it('announces a winning sync in one message', async () => {
@@ -176,10 +176,10 @@ describe('sync feedback', () => {
 
     await user.click(button('Sync'));
 
-    expect(announced()).toHaveTextContent(
-      `${SYNC_LINE} Ada, Ren, Sol, and Nils advanced. Trace is now 30%. ` +
-        'Everyone is out. Mission won.',
+    expect(announced().textContent).toBe(
+      `${SYNC_LINE} Ada, Ren, Sol, and Nils advanced. Trace is now 30%.`,
     );
+    expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 

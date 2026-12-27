@@ -1,15 +1,7 @@
 import { useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  borrowLine,
-  describeSync,
-  describeTurn,
-  HINTS,
-  outcomeLine,
-  SYNC_LINE,
-  WIN_ANNOUNCEMENT,
-} from '../content/copy';
-import { missionOverReason, type PlayerAction } from '../rules/applyAction';
+import { borrowLine, describeSync, describeTurn, HINTS, SYNC_LINE } from '../content/copy';
+import type { PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
@@ -25,6 +17,7 @@ import { Announcer, type Announcement } from './Announcer';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Hint } from './Hint';
 import { LinkLines } from './LinkLines';
+import { MissionSummary } from './MissionSummary';
 import styles from './MissionScreen.module.css';
 import { SceneCard } from './SceneCard';
 import { StatusBar } from './StatusBar';
@@ -44,10 +37,11 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
   const endTurnRef = useRef<HTMLButtonElement>(null);
   const guideRef = useRef<HTMLDivElement>(null);
+  const scenesRef = useRef<HTMLDivElement>(null);
   const { game, undoStack } = session;
+  const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
-  const showHint =
-    hintTurn !== null && !dismissedHints.includes(hintTurn) && game.outcome.status === 'playing';
+  const showHint = hintTurn !== null && !dismissedHints.includes(hintTurn);
 
   const announce = (text: string) => {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
@@ -55,9 +49,10 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
 
   // The second hint appears with turn 2, so it is read along with that turn's news.
   const turnResult = (next: GameState): string => {
+    // The summary takes the focus and says how the mission ended, so it is not said twice.
+    if (next.outcome.status !== 'playing') return '';
     const result = describeTurn(game, next);
-    const newHint =
-      next.turn === 2 && next.outcome.status === 'playing' && !dismissedHints.includes(2);
+    const newHint = next.turn === 2 && !dismissedHints.includes(2);
     return newHint ? `${result} ${HINTS[2]}` : result;
   };
 
@@ -87,7 +82,6 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
       setStory(SYNC_LINE);
       heard.push(describeSync(game, next));
     }
-    if (next.outcome.status === 'won') heard.push(WIN_ANNOUNCEMENT);
     announce(heard.join(' '));
   };
   const play = (action: PlayerAction) => {
@@ -111,90 +105,111 @@ export function MissionScreen({ initialSession }: { initialSession?: SessionStat
     setPending(null);
   };
 
+  const playAgain = () => {
+    // The new board must be on screen before its first heading can take the focus.
+    flushSync(() => {
+      send({ type: 'restart' });
+      setDismissedHints([]);
+    });
+    scenesRef.current?.querySelector('h2')?.focus();
+  };
+
   return (
     <main className={styles.screen}>
       <header className={styles.header}>
         <h1 className={styles.title}>{game.mission.title}</h1>
-        <StatusBar game={game} outcome={outcomeLine(game)} />
+        <StatusBar game={game} />
       </header>
-      <div ref={guideRef} role="group" aria-label="Guidance" tabIndex={-1} className={styles.guide}>
-        {story !== null && <p className={styles.story}>{story}</p>}
-        {showHint && (
-          <Hint
-            text={HINTS[hintTurn]}
-            onDismiss={() => {
-              // The button is about to go, so its strip keeps the focus.
-              guideRef.current?.focus();
-              setDismissedHints([...dismissedHints, hintTurn]);
-            }}
-          />
-        )}
-      </div>
-      <div className={styles.scenes}>
-        {CHARACTER_IDS.map((id) => (
-          <SceneCard
-            key={id}
-            game={game}
-            id={id}
-            onPlay={play}
-            previewLender={
-              pending?.type === 'borrow' && pending.actor === id ? pending.lender : null
-            }
-            onPreview={(lender) => {
-              setPending({ type: 'borrow', actor: id, lender });
-            }}
-            onClosePreview={closePreview}
-            onBlocked={announce}
-          />
-        ))}
-        <LinkLines game={game} />
-      </div>
-      <div className={styles.actions}>
-        <div className={styles.group}>
-          <ActionButton
-            label="Go quiet"
-            reason={actionReason(game, { type: 'quiet' })}
-            onBlocked={announce}
-            onActivate={() => {
-              play({ type: 'quiet' });
-            }}
-          />
-          <ActionButton
-            label="Sync"
-            reason={actionReason(game, { type: 'sync' })}
-            onBlocked={announce}
-            onActivate={() => {
-              play({ type: 'sync' });
-            }}
-          />
-        </div>
-        <div className={styles.group}>
-          <ActionButton
-            label="Undo"
-            reason={undoStack.length === 0 ? 'Nothing to undo.' : null}
-            onBlocked={announce}
-            onActivate={() => {
-              send({ type: 'undo' });
-            }}
-          />
-          <ActionButton
-            ref={endTurnRef}
-            label="End turn"
-            reason={missionOverReason(game)}
-            onBlocked={announce}
-            onActivate={requestEndTurn}
-          />
-        </div>
-      </div>
-      {pending?.type === 'endTurn' && (
-        <EndTurnConfirm
-          onConfirm={() => {
-            answerEndTurn(true);
-          }}
-          onCancel={() => {
-            answerEndTurn(false);
-          }}
-        />
+      {over ? (
+        <MissionSummary game={game} onRestart={playAgain} />
+      ) : (
+        <>
+          <div
+            ref={guideRef}
+            role="group"
+            aria-label="Guidance"
+            tabIndex={-1}
+            className={styles.guide}
+          >
+            {story !== null && <p className={styles.story}>{story}</p>}
+            {showHint && (
+              <Hint
+                text={HINTS[hintTurn]}
+                onDismiss={() => {
+                  // The button is about to go, so its strip keeps the focus.
+                  guideRef.current?.focus();
+                  setDismissedHints([...dismissedHints, hintTurn]);
+                }}
+              />
+            )}
+          </div>
+          <div ref={scenesRef} className={styles.scenes}>
+            {CHARACTER_IDS.map((id) => (
+              <SceneCard
+                key={id}
+                game={game}
+                id={id}
+                onPlay={play}
+                previewLender={
+                  pending?.type === 'borrow' && pending.actor === id ? pending.lender : null
+                }
+                onPreview={(lender) => {
+                  setPending({ type: 'borrow', actor: id, lender });
+                }}
+                onClosePreview={closePreview}
+                onBlocked={announce}
+              />
+            ))}
+            <LinkLines game={game} />
+          </div>
+          <div className={styles.actions}>
+            <div className={styles.group}>
+              <ActionButton
+                label="Go quiet"
+                reason={actionReason(game, { type: 'quiet' })}
+                onBlocked={announce}
+                onActivate={() => {
+                  play({ type: 'quiet' });
+                }}
+              />
+              <ActionButton
+                label="Sync"
+                reason={actionReason(game, { type: 'sync' })}
+                onBlocked={announce}
+                onActivate={() => {
+                  play({ type: 'sync' });
+                }}
+              />
+            </div>
+            <div className={styles.group}>
+              <ActionButton
+                label="Undo"
+                reason={undoStack.length === 0 ? 'Nothing to undo.' : null}
+                onBlocked={announce}
+                onActivate={() => {
+                  send({ type: 'undo' });
+                }}
+              />
+              <ActionButton
+                ref={endTurnRef}
+                label="End turn"
+                reason={null}
+                onBlocked={announce}
+                onActivate={requestEndTurn}
+              />
+            </div>
+          </div>
+          {pending?.type === 'endTurn' && (
+            <EndTurnConfirm
+              onConfirm={() => {
+                answerEndTurn(true);
+              }}
+              onCancel={() => {
+                answerEndTurn(false);
+              }}
+            />
+          )}
+        </>
       )}
       <Announcer announcement={announcement} />
     </main>

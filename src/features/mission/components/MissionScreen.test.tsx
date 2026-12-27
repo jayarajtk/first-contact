@@ -281,31 +281,16 @@ describe('MissionScreen clear characters and endings', () => {
     expect(ada().getAllByRole('button')).toHaveLength(1);
   });
 
-  it.each<[string, GameState['outcome']]>([
-    ['Mission won.', { status: 'won' }],
-    ['Mission lost: the trace reached 100%.', { status: 'lost', reason: 'trace' }],
-    ['Mission lost: Ren was captured.', { status: 'lost', reason: 'captured', captured: ['ren'] }],
-    [
-      'Mission lost: Ada and Ren were captured.',
-      { status: 'lost', reason: 'captured', captured: ['ada', 'ren'] },
-    ],
-  ])('shows "%s" and makes every action unavailable', (line, outcome) => {
-    setup({ ...createGame(FIRST_CONTACT), outcome });
+  it('replaces the board and actions with the summary, keeping the header', () => {
+    setup({ ...createGame(FIRST_CONTACT), turn: 4, trace: 105, outcome: { status: 'won' } });
 
-    expect(screen.getByText(line)).toBeVisible();
-    for (const action of screen.getAllByRole('button')) {
-      expect(action).toHaveAttribute('aria-disabled', 'true');
-      expect(action).toHaveAccessibleDescription();
-    }
-  });
-
-  it('does not ask or advance once the mission is over', async () => {
-    const user = setup({ ...createGame(FIRST_CONTACT), outcome: { status: 'won' } });
-
-    await user.click(button('End turn'));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expectUnavailable(button('End turn'), 'The mission is over.');
+    expect(screen.getByRole('heading', { level: 1, name: 'First Contact' })).toBeVisible();
+    expect(screen.getByText('Turn 4')).toBeVisible();
+    expect(screen.getByText('Trace 105%')).toBeVisible();
+    expect(screen.queryByText(/^Sync:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Ren, Osaka' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Guidance' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Play again']);
   });
 });
 
@@ -351,7 +336,7 @@ describe('MissionScreen worked example', () => {
     expect(ada().getByText('Hunter here')).toBeVisible();
 
     await act(nils, 'Use Hack');
-    expect(screen.getByText('Mission won.')).toBeVisible();
-    expect(nils().getByRole('heading', { name: 'Nils, Oslo' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
+    expect(screen.getByText('Turns taken: 6')).toBeVisible();
   });
 });

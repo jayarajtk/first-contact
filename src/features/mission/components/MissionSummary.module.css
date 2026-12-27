@@ -1,0 +1,49 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.summary p {
+  margin: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.verdict {
+  font-size: 1.125rem;
+}
+
+.advice {
+  color: var(--muted);
+}
+
+.links {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.again {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.again:hover {
+  border-color: var(--text);
+}

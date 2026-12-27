@@ -38,7 +38,7 @@ export function applyAction(state: GameState, action: PlayerAction): ActionResul
 }
 
 /** Why nothing more can be done in a finished mission, or `null` while it is being played. */
-export function missionOverReason(state: GameState): string | null {
+function missionOverReason(state: GameState): string | null {
   return state.outcome.status === 'playing' ? null : 'The mission is over.';
 }
 

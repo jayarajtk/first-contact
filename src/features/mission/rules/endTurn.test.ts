@@ -3,9 +3,9 @@ import type { PlayerAction } from './applyAction';
 import { createGame } from './createGame';
 import { endTurn } from './endTurn';
 import { FIRST_CONTACT } from './firstContact';
-import { forecast, turnsUntilStrike } from './forecast';
+import { captureCause, forecast, turnsUntilStrike } from './forecast';
 import { play, withCharacter } from './testHelpers';
-import type { GameState, MissionDef } from './types';
+import type { CharacterId, GameState, MissionDef } from './types';
 
 function newGame(mission: MissionDef = FIRST_CONTACT): GameState {
   return createGame(mission);
@@ -172,6 +172,34 @@ describe('losing', () => {
     g = endTurn(g);
     expect(g.outcome).toEqual({ status: 'lost', reason: 'captured', captured: ['ren'] });
     expect(g.turn).toBe(5);
+  });
+});
+
+describe('captureCause', () => {
+  const lastTurn = (changes: Partial<GameState>): GameState => ({ ...newGame(), ...changes });
+  const weakened = (state: GameState, id: CharacterId): GameState =>
+    withCharacter(state, id, { health: 1 });
+
+  it('names the own crisis alone', () => {
+    const lost = endTurn(weakened(newGame(), 'ren'));
+    expect(captureCause(lost, 'ren')).toEqual({ local: true, hunter: false, exposed: false });
+  });
+
+  it('names the hunter alone', () => {
+    const lost = endTurn(weakened(lastTurn({ trace: 50, mostRecentLender: 'nils' }), 'nils'));
+    expect(captureCause(lost, 'nils')).toEqual({ local: false, hunter: true, exposed: false });
+  });
+
+  it('names both strikes, and exposure', () => {
+    const start = lastTurn({ turn: 3, trace: 60, mostRecentLender: 'sol' });
+    const lost = endTurn(withCharacter(start, 'sol', { activity: 'lent' }));
+    expect(captureCause(lost, 'sol')).toEqual({ local: true, hunter: true, exposed: true });
+  });
+
+  it('does not blame the crisis of a clear character', () => {
+    const start = lastTurn({ trace: 50, mostRecentLender: 'ren' });
+    const lost = endTurn(withCharacter(start, 'ren', { health: 1, stepsCleared: 4 }));
+    expect(captureCause(lost, 'ren')).toEqual({ local: false, hunter: true, exposed: false });
   });
 });
 

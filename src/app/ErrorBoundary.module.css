@@ -1,0 +1,20 @@
+.screen {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.restart {
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.restart:hover {
+  border-color: var(--text);
+}
