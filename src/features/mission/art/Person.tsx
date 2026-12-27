@@ -44,7 +44,7 @@ const LOOKS: Record<CharacterId, Look> = {
         <path d="M32 80h12l4 22H32z" className={styles.shade} />
         <path d="M30 48h4v5h5v4h-5v5h-4v-5h-5v-4h5z" fill="#ffffff" />
         <path d="M46 72h18v14H46z" fill="#ffffff" />
-        <path d="M53.5 75h3v2.5H59v3h-2.5V83h-3v-2.5H51v-3h2.5z" fill="#d65a4a" />
+        <path d="M53.5 75h3v2.5H59v3h-2.5V83h-3v-2.5H51v-3h2.5z" fill="#1f5f86" />
       </>
     ),
   },

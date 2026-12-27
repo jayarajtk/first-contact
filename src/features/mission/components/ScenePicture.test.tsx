@@ -24,9 +24,10 @@ function look(game: GameState, id: CharacterId, extras: Extras = {}) {
     danger: root.querySelector('[data-near]')?.getAttribute('data-near') ?? null,
     badge: root.querySelector('[data-imminent]')?.textContent ?? null,
     imminent: root.querySelector('[data-imminent]')?.getAttribute('data-imminent') ?? null,
-    exposed: root.getAttribute('data-exposed') === 'true',
+    exposed: count('[data-drawing="cracks"]') === 1,
     double: root.textContent.includes('x2'),
-    covered: root.getAttribute('data-covered') === 'true',
+    covered: count('[data-drawing="shield"]') === 1,
+    hunter: count('[data-drawing="hunter"]') === 1,
     tick: count('[data-icon="tick"]') === 1,
   };
 }
@@ -53,6 +54,7 @@ describe('ScenePicture', () => {
       exposed: false,
       double: false,
       covered: false,
+      hunter: false,
       tick: false,
     });
   });
@@ -100,6 +102,7 @@ describe('ScenePicture', () => {
   it('still warns someone who is clear but hunted', () => {
     expect(look(hunted, 'ren')).toMatchObject({
       tick: true,
+      hunter: true,
       danger: null,
       badge: 'Now',
       imminent: 'true',

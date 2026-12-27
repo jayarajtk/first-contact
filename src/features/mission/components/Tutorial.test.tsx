@@ -88,6 +88,11 @@ describe('the tutorial', () => {
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent(LOCKED);
     expect(button('End turn')).toHaveAccessibleDescription(/Not part of this tutorial step\.$/);
+    // Every locked button carries the reason, hidden until it is asked for.
+    const shown = screen
+      .getAllByText(LOCKED)
+      .filter((each) => each.closest('.visually-hidden') === null && !each.closest('[role]'));
+    expect(shown).toHaveLength(1);
   });
 
   it('reads out the next instruction with the result of a move', async () => {

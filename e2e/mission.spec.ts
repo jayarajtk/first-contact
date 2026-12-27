@@ -417,7 +417,12 @@ test.describe('accessibility', () => {
 
   test('someone clear but hunted has no violations', async ({ page }) => {
     await playWorkedExample(page, 4);
-    await expect(scene(page, 'Sol, Lima').getByText('Now', { exact: true })).toBeVisible();
+    const sol = scene(page, 'Sol, Lima');
+    await expect(sol.getByText('Now', { exact: true })).toBeVisible();
+    await expect(sol.locator('[data-drawing="hunter"]')).toBeInViewport({ ratio: 0.9 });
+    // The red frame is drawn over the scene, so it is only there in the computed style.
+    const frame = await sol.evaluate((card) => getComputedStyle(card, '::after').borderTopWidth);
+    expect(frame).toBe('5px');
 
     await expectNoViolations(page);
   });

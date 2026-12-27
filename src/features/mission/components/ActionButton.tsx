@@ -34,11 +34,11 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
     props;
   const locked = guide === 'locked';
   const reason = locked ? LOCKED : props.reason;
-  const tip = useReveal();
   const slotRef = useRef<HTMLDivElement>(null);
   const effectId = useId();
   const reasonId = useId();
   const unavailable = reason !== null;
+  const tip = useReveal(word !== undefined || effect !== undefined || unavailable);
   const descriptions = [
     effect !== undefined && effectId,
     describedBy,
@@ -74,7 +74,7 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
         )}
       </button>
       {/* Always there to be heard. It is shown on pointing at the button or reaching it by keyboard. */}
-      <div className={tip.open && !locked ? styles.tip : 'visually-hidden'}>
+      <div className={tip.open ? styles.tip : 'visually-hidden'}>
         {word !== undefined && <p aria-hidden="true">{label}</p>}
         {effect !== undefined && <p id={effectId}>{effect}</p>}
         {unavailable && <p id={reasonId}>{reason}</p>}

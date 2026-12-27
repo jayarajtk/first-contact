@@ -103,7 +103,11 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
           sign: 'tick',
           meaning: 'All their steps are done. Only the hunter can hurt them now.',
         },
-        { term: 'White lines', meaning: 'Who has shared a skill with whom.' },
+        {
+          term: 'White lines',
+          meaning:
+            'Who has shared a skill with whom. Narrow windows leave them out: see the ring by Sync.',
+        },
       ],
     },
   ];

@@ -274,6 +274,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 }
                 onPreview={(lender) => {
                   setPending({ type: 'borrow', actor: id, lender });
+                  // The preview takes their place, and cancelling it must not play them again.
+                  setShown(({ moveCount }) => ({ moveCount, effects: NO_EFFECTS }));
                   if (step?.confirm !== undefined) announce(step.confirm(game.mission));
                 }}
                 onClosePreview={closePreview}

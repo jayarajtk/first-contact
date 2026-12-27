@@ -42,7 +42,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
       `That used ${String(actionFocus)} of your ${String(focusPerTurn)} Focus. ` +
       "Sol needs yellow: Hack. Nils is yellow. Press Hack on Sol's card.",
     confirm: ({ borrowTrace }) =>
-      `The beam shows the loan. It costs ${String(borrowTrace)}% trace, ` +
+      `A loan costs ${String(borrowTrace)}% trace, ` +
       'and damage to Nils doubles this turn. Press Confirm.',
     skill: 'hack',
     expects: { type: 'play', action: { type: 'borrow', actor: 'sol', lender: 'nils' } },
@@ -118,7 +118,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
   },
   {
     text: ({ syncFocus, syncTrace }) =>
-      'White lines now join all four. That unlocks Sync: once, everyone clears a step, for ' +
+      'One ring now joins all four faces. That unlocks Sync: once, everyone clears a step, for ' +
       `${String(syncFocus)} Focus and ${String(syncTrace)}% trace.`,
     expects: null,
     point: 'sync',

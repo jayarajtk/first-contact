@@ -20,7 +20,7 @@ export function Threat({ id, near }: ThreatProps): JSX.Element {
 /** Whoever Meridian sent. */
 export function Hunter(): JSX.Element {
   return (
-    <svg aria-hidden="true" viewBox="0 0 60 140" className={styles.hunter}>
+    <svg aria-hidden="true" viewBox="0 0 60 140" className={styles.hunter} data-drawing="hunter">
       <path d="M30 34l20 8 6 92H4l6-92z" fill="#05070c" />
       <path d="M30 34l20 8 6 92H30z" fill="#1b2130" />
       <path d="M30 4l13 8v16l-8 8H25l-8-8V12z" fill="#05070c" />

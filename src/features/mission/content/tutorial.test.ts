@@ -28,6 +28,10 @@ describe('the tutorial wording', () => {
     }
   });
 
+  it('names nothing that a narrow window does not draw', () => {
+    for (const line of lines) expect(line).not.toMatch(/beam|white lines/i);
+  });
+
   it('takes its numbers from the mission', () => {
     const other = { ...FIRST_CONTACT };
     const numbers = ['strikeDamage', 'exposedMultiplier', 'focusPerTurn', 'actionFocus'] as const;

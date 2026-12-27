@@ -39,13 +39,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
   const exposed = (activity === 'lent' || aboutToLend) && !covered;
 
   return (
-    <div
-      aria-hidden="true"
-      className={styles.picture}
-      data-struck={struck}
-      data-exposed={exposed}
-      data-covered={covered}
-    >
+    <div aria-hidden="true" className={styles.picture}>
       <Backdrop id={id} />
       {step !== null && (
         <div className={styles.threat} data-near={localIn === 0}>
@@ -114,7 +108,7 @@ function badgeText(localIn: number | null, hunter: boolean, blocked: boolean): s
 /** A broken outline round someone whose damage doubles. */
 function Cracks(): JSX.Element {
   return (
-    <svg viewBox="0 0 90 140" className={styles.cracks}>
+    <svg viewBox="0 0 90 140" className={styles.cracks} data-drawing="cracks">
       <path d="M30 6L12 22l6 14L4 58l8 16-8 20 12 12-4 24M58 4l20 16-8 14 16 22-8 18 8 20-12 14 4 22" />
     </svg>
   );
@@ -122,7 +116,7 @@ function Cracks(): JSX.Element {
 
 function Shield(): JSX.Element {
   return (
-    <svg viewBox="0 0 90 100" className={styles.shield}>
+    <svg viewBox="0 0 90 100" className={styles.shield} data-drawing="shield">
       <path d="M45 3l38 12v32c0 24-16 40-38 50C23 87 7 71 7 47V15z" />
       <path d="M45 3l38 12v32c0 24-16 40-38 50z" />
     </svg>

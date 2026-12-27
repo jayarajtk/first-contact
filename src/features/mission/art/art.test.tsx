@@ -52,3 +52,16 @@ describe('the drawings', () => {
     expect(others).not.toContain(drawing(<Hunter />).innerHTML);
   });
 });
+
+test('draws nobody in red, which only ever means danger', () => {
+  for (const id of CHARACTER_IDS) {
+    const { container } = render(<Person id={id} skill="treat" crop="body" />);
+    const reds = [...container.innerHTML.matchAll(/#([\da-f]{2})([\da-f]{2})([\da-f]{2})/gi)]
+      .filter(([, red = '', green = '', blue = '']) => {
+        const [r, g, b] = [red, green, blue].map((part) => parseInt(part, 16));
+        return (r ?? 0) > 200 && (g ?? 0) < 100 && (b ?? 0) < 100;
+      })
+      .map(([colour]) => colour);
+    expect(reds, id).toEqual([]);
+  }
+});

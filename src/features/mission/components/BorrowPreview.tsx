@@ -38,7 +38,8 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
 
   useEffect(() => {
     const cancelOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCancel();
+      // An open label takes the first Escape for itself.
+      if (event.key === 'Escape' && !event.defaultPrevented) onCancel();
     };
     document.addEventListener('keydown', cancelOnEscape);
     return () => {
