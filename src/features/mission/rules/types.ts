@@ -20,6 +20,8 @@ export type MissionDef = {
   characters: Record<CharacterId, CharacterDef>;
   maxHealth: number;
   focusPerTurn: number;
+  /** Focus spent by each action other than Sync. */
+  actionFocus: number;
   borrowTrace: number;
   quietTrace: number;
   syncTrace: number;

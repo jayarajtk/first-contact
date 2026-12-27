@@ -93,6 +93,25 @@ describe('go quiet', () => {
   });
 });
 
+describe('Focus cost', () => {
+  const costlyMission = { ...FIRST_CONTACT, actionFocus: 2 };
+
+  it.each([
+    renFights,
+    solBorrowsNils,
+    { type: 'cover', target: 'ada' },
+    { type: 'quiet' },
+  ] satisfies PlayerAction[])('takes the cost of $type from the mission', (action) => {
+    const g = play({ ...createGame(costlyMission), trace: 45 }, action);
+    expect(g.focus).toBe(1);
+  });
+
+  it('blocks an action when the Focus left does not cover its cost', () => {
+    const g = play(createGame(costlyMission), renFights);
+    expect(applyAction(g, solBorrowsNils)).toEqual({ ok: false, reason: 'Not enough Focus.' });
+  });
+});
+
 describe('winning', () => {
   it('wins when the last step is cleared, even past the trace limit', () => {
     let g = withCharacter(newGame(), 'ada', { stepsCleared: 3 });

@@ -20,7 +20,7 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; reason:
 /** Validates and applies one action. A blocked action costs nothing. */
 export function applyAction(state: GameState, action: PlayerAction): ActionResult {
   if (state.outcome.status !== 'playing') return blocked('The mission is over.');
-  if (state.focus === 0) return blocked('Not enough Focus.');
+  if (state.focus < state.mission.actionFocus) return blocked('Not enough Focus.');
 
   switch (action.type) {
     case 'use':
@@ -121,7 +121,7 @@ function withCharacter(
 }
 
 function spendFocus(state: GameState): ActionResult {
-  return { ok: true, state: { ...state, focus: state.focus - 1 } };
+  return { ok: true, state: { ...state, focus: state.focus - state.mission.actionFocus } };
 }
 
 function blocked(reason: string): ActionResult {
