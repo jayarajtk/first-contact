@@ -1,0 +1,106 @@
+import { useId, useRef, type JSX } from 'react';
+import { flushSync } from 'react-dom';
+import { skillName, type PlayerAction } from '../rules/applyAction';
+import { currentStep } from '../rules/createGame';
+import { turnsUntilStrike } from '../rules/forecast';
+import { CHARACTER_IDS, type CharacterId, type GameState } from '../rules/types';
+import { ActionButton } from './ActionButton';
+import { actionReason } from './actionReason';
+import styles from './SceneCard.module.css';
+
+type SceneCardProps = {
+  game: GameState;
+  id: CharacterId;
+  onPlay: (action: PlayerAction) => void;
+};
+
+export function SceneCard({ game, id, onPlay }: SceneCardProps): JSX.Element {
+  const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { characters, maxHealth } = game.mission;
+  const { name, city, skill, crisis, steps } = characters[id];
+  const { health, stepsCleared, activity, covered } = game.characters[id];
+  const step = currentStep(game, id);
+  const nextSteps = steps.slice(stepsCleared + 1);
+  const strikeIn = turnsUntilStrike(game, id);
+  const lender = CHARACTER_IDS.find((other) => characters[other].skill === step);
+  const statuses = [
+    activity === 'lent' && 'Exposed',
+    covered && 'In cover',
+    game.hunterCity === id && 'Hunter here',
+    step === null && 'Clear',
+  ].filter((status) => status !== false);
+
+  const actionButton = (label: string, action: PlayerAction): JSX.Element => (
+    <ActionButton
+      label={label}
+      reason={actionReason(game, action)}
+      onActivate={(button) => {
+        flushSync(() => {
+          onPlay(action);
+        });
+        // A removed button would drop keyboard focus to the page.
+        if (!button.isConnected) headingRef.current?.focus();
+      }}
+    />
+  );
+
+  return (
+    <section
+      className={styles.card}
+      aria-labelledby={headingId}
+      data-city={id}
+      data-imminent={strikeIn === 0}
+    >
+      <header className={styles.header}>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
+          {name}, {city}
+        </h2>
+        <p className={styles.health}>
+          <span>
+            Health {health} of {maxHealth}
+          </span>
+          <span aria-hidden="true" className={styles.pips}>
+            {Array.from({ length: maxHealth }, (_, point) => (
+              <span key={point} className={styles.pip} data-full={point < health} />
+            ))}
+          </span>
+        </p>
+      </header>
+      <p className={styles.detail}>{`Skill: ${skillName(skill)}`}</p>
+      <p className={styles.detail}>{crisis}</p>
+      {step !== null && <p className={styles.step}>{`Now: ${skillName(step)}`}</p>}
+      {nextSteps.length > 0 && (
+        <p className={styles.detail}>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>
+      )}
+      <ul className={styles.badges}>
+        <li className={styles.strike} data-imminent={strikeIn === 0}>
+          {strikeText(strikeIn)}
+        </li>
+        {statuses.map((status) => (
+          <li key={status} className={styles.status}>
+            {status}
+          </li>
+        ))}
+      </ul>
+      <div className={styles.actions}>
+        {step === skill && actionButton(`Use ${skillName(step)}`, { type: 'use', actor: id })}
+        {step !== null &&
+          step !== skill &&
+          lender !== undefined &&
+          actionButton(`Borrow ${skillName(step)} from ${characters[lender].name}`, {
+            type: 'borrow',
+            actor: id,
+            lender,
+          })}
+        {actionButton('Take cover', { type: 'cover', target: id })}
+      </div>
+    </section>
+  );
+}
+
+function strikeText(turns: number | null): string {
+  if (turns === null) return 'No more strikes';
+  if (turns === 0) return 'Strike this turn';
+  return `Strike in ${String(turns)} ${turns === 1 ? 'turn' : 'turns'}`;
+}

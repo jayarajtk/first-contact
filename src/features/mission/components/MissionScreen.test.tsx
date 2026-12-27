@@ -1,0 +1,326 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { PlayerAction } from '../rules/applyAction';
+import { createGame } from '../rules/createGame';
+import { FIRST_CONTACT } from '../rules/firstContact';
+import { play, withCharacter } from '../rules/testHelpers';
+import type { GameState } from '../rules/types';
+import { createSession, type SessionState } from '../session/sessionReducer';
+import { MissionScreen } from './MissionScreen';
+
+const scene = (name: string) => within(screen.getByRole('region', { name }));
+const ada = () => scene('Ada, Lagos');
+const ren = () => scene('Ren, Osaka');
+const sol = () => scene('Sol, Lima');
+const nils = () => scene('Nils, Oslo');
+const button = (name: string) => screen.getByRole('button', { name });
+
+function setup(game?: GameState): UserEvent {
+  const initialSession: SessionState | undefined = game && {
+    ...createSession(FIRST_CONTACT),
+    game,
+  };
+  render(<MissionScreen {...(initialSession && { initialSession })} />);
+  return userEvent.setup();
+}
+
+function expectUnavailable(element: HTMLElement, reason: string): void {
+  expect(element).toHaveAttribute('aria-disabled', 'true');
+  expect(element).toHaveAccessibleDescription(reason);
+  expect(element).not.toBeDisabled();
+}
+
+const borrow = (actor: 'ada' | 'ren' | 'sol', lender: 'ren' | 'sol' | 'nils'): PlayerAction => ({
+  type: 'borrow',
+  actor,
+  lender,
+});
+
+describe('MissionScreen at the start', () => {
+  it('shows the title, the status and four scenes', () => {
+    setup();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'First Contact' })).toBeVisible();
+    expect(screen.getByText('Turn 1')).toBeVisible();
+    expect(screen.getByText('Focus 3 of 3')).toBeVisible();
+    expect(screen.getByText('Trace 0%')).toBeVisible();
+    expect(screen.getByText('Sync: no one is linked yet')).toBeVisible();
+    expect(screen.getAllByRole('region')).toHaveLength(4);
+    for (const get of [ada, ren, sol, nils]) {
+      expect(get().getByText('Health 3 of 3')).toBeVisible();
+      expect(get().getByRole('button', { name: 'Take cover' })).toBeVisible();
+    }
+  });
+
+  it('shows each crisis, skill, step and strike timing', () => {
+    setup();
+
+    expect(ren().getByText('Ambushed after a match')).toBeVisible();
+    expect(ren().getByText('Skill: Fight')).toBeVisible();
+    expect(ren().getByText('Now: Fight')).toBeVisible();
+    expect(ren().getByText('Next: Slip, Treat, Fight')).toBeVisible();
+    expect(ren().getByText('Strike this turn')).toBeVisible();
+    expect(ada().getByText('Strike in 1 turn')).toBeVisible();
+    expect(sol().getByText('Strike in 2 turns')).toBeVisible();
+    expect(nils().getByText('Strike in 3 turns')).toBeVisible();
+  });
+
+  it('explains every unavailable action below the scenes', () => {
+    setup();
+
+    expectUnavailable(button('Go quiet'), 'There is no trace to reduce.');
+    expectUnavailable(button('Sync'), 'Link all four characters first.');
+    expectUnavailable(button('Undo'), 'Nothing to undo.');
+    expect(screen.getByText('Nothing to undo.')).toBeVisible();
+  });
+});
+
+describe('MissionScreen actions', () => {
+  it('spends Focus on an own skill and restores it on undo', async () => {
+    const user = setup();
+
+    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    expect(screen.getByText('Focus 2 of 3')).toBeVisible();
+
+    await user.click(button('Undo'));
+    expect(screen.getByText('Focus 3 of 3')).toBeVisible();
+    expect(ren().getByText('Now: Fight')).toBeVisible();
+  });
+
+  it('offers own skill or borrowing according to the current step', async () => {
+    const user = setup();
+    expect(ada().queryByRole('button', { name: /^Use/ })).not.toBeInTheDocument();
+
+    await user.click(ada().getByRole('button', { name: 'Borrow Fight from Ren' }));
+
+    expectUnavailable(
+      ada().getByRole('button', { name: 'Use Treat' }),
+      'Ada has already acted this turn.',
+    );
+    expect(ada().queryByRole('button', { name: /^Borrow/ })).not.toBeInTheDocument();
+  });
+
+  it('marks a lender as exposed and never dispatches an unavailable action', async () => {
+    const user = setup();
+
+    await user.click(sol().getByRole('button', { name: 'Borrow Hack from Nils' }));
+
+    expect(nils().getByText('Exposed')).toBeVisible();
+    expect(screen.getByText('Trace 15%')).toBeVisible();
+    const useHack = nils().getByRole('button', { name: 'Use Hack' });
+    await user.click(useHack);
+    expectUnavailable(useHack, 'Nils has already lent this turn.');
+    expect(nils().getByText('Nils has already lent this turn.')).toBeVisible();
+    expect(screen.getByText('Focus 2 of 3')).toBeVisible();
+
+    await user.click(button('Undo'));
+    expect(nils().queryByText('Exposed')).not.toBeInTheDocument();
+  });
+
+  it('keeps focus on a button that becomes unavailable', async () => {
+    const user = setup();
+    const cover = ren().getByRole('button', { name: 'Take cover' });
+
+    await user.click(cover);
+
+    expect(ren().getByText('In cover')).toBeVisible();
+    expectUnavailable(cover, 'Ren is already in cover.');
+    expect(cover).toHaveFocus();
+  });
+
+  it.each([
+    ['Ren, Osaka', 'Use Fight'],
+    ['Ada, Lagos', 'Borrow Fight from Ren'],
+  ])('moves focus to the %s heading when %s is removed', async (name, action) => {
+    const user = setup();
+
+    scene(name).getByRole('button', { name: action }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(scene(name).getByRole('heading', { name })).toHaveFocus();
+  });
+});
+
+describe('MissionScreen end turn', () => {
+  const question = 'End turn without acting?';
+  const confirmation = () => screen.queryByRole('dialog', { name: question });
+
+  it('asks first when no Focus was spent', async () => {
+    const user = setup();
+
+    await user.click(button('End turn'));
+
+    expect(confirmation()).toHaveFocus();
+    expect(button('End turn anyway')).toBeVisible();
+    expect(screen.getByText('Turn 1')).toBeVisible();
+  });
+
+  it('closes on Keep playing and returns focus to End turn', async () => {
+    const user = setup();
+    await user.click(button('End turn'));
+
+    await user.click(button('Keep playing'));
+
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(button('End turn')).toHaveFocus();
+    expect(screen.getByText('Turn 1')).toBeVisible();
+  });
+
+  it('closes on Escape and returns focus to End turn', async () => {
+    const user = setup();
+    await user.click(button('End turn'));
+
+    await user.keyboard('{Escape}');
+
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(button('End turn')).toHaveFocus();
+  });
+
+  it('ends the turn on End turn anyway and leaves focus on End turn', async () => {
+    const user = setup();
+    await user.click(button('End turn'));
+
+    await user.click(button('End turn anyway'));
+
+    expect(screen.getByText('Turn 2')).toBeVisible();
+    expect(ren().getByText('Health 2 of 3')).toBeVisible();
+    expect(confirmation()).not.toBeInTheDocument();
+    expect(button('End turn')).toHaveFocus();
+  });
+
+  it('does not confirm itself when Enter is pressed again', async () => {
+    const user = setup();
+    button('End turn').focus();
+
+    await user.keyboard('{Enter}{Enter}{Enter}');
+
+    expect(screen.getByText('Turn 1')).toBeVisible();
+    expect(confirmation()).toBeInTheDocument();
+  });
+
+  it('advances only one turn on a double click', async () => {
+    const user = setup();
+    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+
+    await user.dblClick(button('End turn'));
+
+    expect(screen.getByText('Turn 2')).toBeVisible();
+  });
+
+  it('drops the question once the player acts instead', async () => {
+    const user = setup();
+    await user.click(button('End turn'));
+
+    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+
+    expect(confirmation()).not.toBeInTheDocument();
+  });
+});
+
+describe('MissionScreen sync progress', () => {
+  it('names who is not yet linked', () => {
+    setup(play(createGame(FIRST_CONTACT), borrow('ada', 'ren')));
+
+    expect(screen.getByText('Sync: Sol and Nils not yet linked to Ada and Ren')).toBeVisible();
+  });
+
+  it('says when sync is ready and when it has been used', async () => {
+    const user = setup({
+      ...createGame(FIRST_CONTACT),
+      links: [
+        ['ada', 'ren'],
+        ['ren', 'sol'],
+        ['sol', 'nils'],
+      ],
+    });
+    expect(screen.getByText('Sync: ready')).toBeVisible();
+
+    await user.click(button('Sync'));
+
+    expect(screen.getByText('Sync: already used')).toBeVisible();
+    expectUnavailable(button('Sync'), 'Sync can only be used once.');
+  });
+});
+
+describe('MissionScreen clear characters and endings', () => {
+  it('gives a clear character no skill buttons and no strikes', () => {
+    setup(withCharacter(createGame(FIRST_CONTACT), 'ada', { stepsCleared: 3 }));
+
+    expect(ada().getByText('Clear')).toBeVisible();
+    expect(ada().getByText('No more strikes')).toBeVisible();
+    expect(ada().getAllByRole('button')).toHaveLength(1);
+  });
+
+  it.each<[string, GameState['outcome']]>([
+    ['Mission won.', { status: 'won' }],
+    ['Mission lost: the trace reached 100%.', { status: 'lost', reason: 'trace' }],
+    ['Mission lost: Ren was captured.', { status: 'lost', reason: 'captured', captured: ['ren'] }],
+    [
+      'Mission lost: Ada and Ren were captured.',
+      { status: 'lost', reason: 'captured', captured: ['ada', 'ren'] },
+    ],
+  ])('shows "%s" and makes every action unavailable', (line, outcome) => {
+    setup({ ...createGame(FIRST_CONTACT), outcome });
+
+    expect(screen.getByText(line)).toBeVisible();
+    for (const action of screen.getAllByRole('button')) {
+      expect(action).toHaveAttribute('aria-disabled', 'true');
+      expect(action).toHaveAccessibleDescription();
+    }
+  });
+
+  it('does not ask or advance once the mission is over', async () => {
+    const user = setup({ ...createGame(FIRST_CONTACT), outcome: { status: 'won' } });
+
+    await user.click(button('End turn'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expectUnavailable(button('End turn'), 'The mission is over.');
+  });
+});
+
+describe('MissionScreen worked example', () => {
+  it('can be won in six turns', async () => {
+    const user = setup();
+    const act = async (get: typeof ada, name: string) => {
+      await user.click(get().getByRole('button', { name }));
+    };
+    const endTurn = async (trace: number, nextTurn: number) => {
+      expect(screen.getByText(`Trace ${String(trace)}%`)).toBeVisible();
+      await user.click(button('End turn'));
+      expect(screen.getByText(`Turn ${String(nextTurn)}`)).toBeVisible();
+    };
+
+    await act(ren, 'Use Fight');
+    await act(sol, 'Borrow Hack from Nils');
+    await act(ren, 'Take cover');
+    await endTurn(15, 2);
+
+    await act(ada, 'Borrow Fight from Ren');
+    await act(sol, 'Use Slip');
+    await act(nils, 'Use Hack');
+    await endTurn(30, 3);
+    expect(ada().getByText('Health 2 of 3')).toBeVisible();
+
+    await act(ada, 'Use Treat');
+    await act(ren, 'Borrow Slip from Sol');
+    await act(sol, 'Take cover');
+    await endTurn(45, 4);
+    expect(ren().getByText('Health 2 of 3')).toBeVisible();
+
+    await user.click(button('Sync'));
+    await endTurn(75, 5);
+    expect(sol().getByText('Hunter here')).toBeVisible();
+
+    await act(ren, 'Use Fight');
+    await act(nils, 'Borrow Treat from Ada');
+    await act(ada, 'Take cover');
+    await endTurn(90, 6);
+    expect(ada().getByText('Hunter here')).toBeVisible();
+
+    await act(nils, 'Use Hack');
+    expect(screen.getByText('Mission won.')).toBeVisible();
+    expect(nils().getByRole('heading', { name: 'Nils, Oslo' })).toHaveFocus();
+  });
+});

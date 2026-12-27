@@ -1,0 +1,119 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--city);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.card[data-city='ada'] {
+  --city: var(--city-lagos);
+}
+
+.card[data-city='ren'] {
+  --city: var(--city-osaka);
+}
+
+.card[data-city='sol'] {
+  --city: var(--city-lima);
+}
+
+.card[data-city='nils'] {
+  --city: var(--city-oslo);
+}
+
+.card[data-imminent='true'] {
+  border-color: var(--danger);
+  border-top-color: var(--city);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.heading {
+  margin: 0;
+  color: var(--city);
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.health {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.pips {
+  display: flex;
+  gap: 2px;
+}
+
+.pip {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--control-border);
+}
+
+.pip[data-full='true'] {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.detail {
+  margin: 0;
+  color: var(--muted);
+}
+
+.step {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strike,
+.status {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.status {
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.strike[data-imminent='true'] {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--background);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: auto;
+}

@@ -7,15 +7,25 @@ export function addLink(links: readonly Link[], a: CharacterId, b: CharacterId):
   return linked ? links : [...links, pair];
 }
 
+/** The connected groups of characters. Members and groups are in `CHARACTER_IDS` order. */
+export function linkGroups(links: readonly Link[]): CharacterId[][] {
+  const grouped = new Set<CharacterId>();
+  return CHARACTER_IDS.flatMap((start) => {
+    if (grouped.has(start)) return [];
+    const reached = new Set<CharacterId>([start]);
+    // A Set visits members added during iteration, so this walks the whole group.
+    for (const id of reached) {
+      grouped.add(id);
+      for (const [a, b] of links) {
+        if (a === id) reached.add(b);
+        if (b === id) reached.add(a);
+      }
+    }
+    return [CHARACTER_IDS.filter((id) => reached.has(id))];
+  });
+}
+
 /** Whether the links join all the characters into one network. */
 export function allConnected(links: readonly Link[]): boolean {
-  const reached = new Set<CharacterId>([CHARACTER_IDS[0]]);
-  // A Set visits members added during iteration, so this walks the whole network.
-  for (const id of reached) {
-    for (const [a, b] of links) {
-      if (a === id) reached.add(b);
-      if (b === id) reached.add(a);
-    }
-  }
-  return reached.size === CHARACTER_IDS.length;
+  return linkGroups(links).length === 1;
 }

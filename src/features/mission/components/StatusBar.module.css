@@ -1,0 +1,37 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.bar p {
+  margin: 0;
+}
+
+.turn {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.trace {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.track {
+  width: 8rem;
+  height: 0.75rem;
+  border: 1px solid var(--control-border);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--danger);
+}

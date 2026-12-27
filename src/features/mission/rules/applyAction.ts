@@ -157,6 +157,6 @@ function nameOf(state: GameState, id: CharacterId): string {
   return state.mission.characters[id].name;
 }
 
-function skillName(skill: Skill): string {
+export function skillName(skill: Skill): string {
   return skill.charAt(0).toUpperCase() + skill.slice(1);
 }

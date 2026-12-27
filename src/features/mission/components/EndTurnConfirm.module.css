@@ -1,0 +1,16 @@
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--text);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.question {
+  margin: 0;
+  font-weight: 700;
+}

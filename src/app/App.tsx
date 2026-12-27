@@ -1,9 +1,7 @@
 import type { JSX } from 'react';
+import { MissionScreen } from '@/features/mission';
+import './global.css';
 
 export function App(): JSX.Element {
-  return (
-    <main>
-      <h1>First Contact</h1>
-    </main>
-  );
+  return <MissionScreen />;
 }
