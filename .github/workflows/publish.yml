@@ -1,0 +1,116 @@
+name: Check and publish
+
+# Every pull request is checked. What reaches main is checked, then published.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time for each branch. A release is never stopped halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Types, lint, format, audit and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Fetches the pnpm version that package.json names.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm audit
+      # The searches through random missions take longer than the usual 5 seconds on a slower computer.
+      - run: pnpm test --testTimeout=30000
+
+  play:
+    name: Play in ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      # This computer's own font is far wider than any phone's. Liberation Sans is as wide as Arial.
+      - name: Use a font like the ones players have
+        run: |
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'XML'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern">
+              <test name="family" qual="any"><string>system-ui</string></test>
+              <edit name="family" mode="prepend" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+            <match target="pattern">
+              <test name="family" qual="any"><string>sans-serif</string></test>
+              <edit name="family" mode="prepend" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+          </fontconfig>
+          XML
+          fc-cache -f
+          fc-match system-ui | tee /dev/stderr | grep -q 'Liberation Sans'
+          fc-match sans-serif | tee /dev/stderr | grep -q 'Liberation Sans'
+      - run: pnpm e2e --project=${{ matrix.browser }} --timeout=90000
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-tests-${{ matrix.browser }}
+          path: test-results/
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: [check, play]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # To approve each release by hand, add required reviewers to this environment on GitHub.
+    environment:
+      name: production
+      url: https://playfirstcontact.web.app
+    env:
+      SITE_URL: https://playfirstcontact.web.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # firebase.json builds the game as part of this.
+      - uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0.12.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PLAYFIRSTCONTACT }}
+          projectId: playfirstcontact
+          channelId: live
+          firebaseToolsVersion: 16.0.1
+      - name: Check that the new version is the one online
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors "$SITE_URL/" | cmp - dist/index.html

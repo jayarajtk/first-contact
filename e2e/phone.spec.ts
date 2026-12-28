@@ -393,6 +393,20 @@ test.describe('on a tablet that is turned', () => {
   });
 });
 
+test('the bar keeps its height in a wide font', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await begin(page);
+  await page.evaluate(() => {
+    document.body.style.fontFamily = "Verdana, 'DejaVu Sans'";
+  });
+
+  const over = await page.evaluate(() => {
+    const { scrollHeight, clientHeight } = document.documentElement;
+    return scrollHeight - clientHeight;
+  });
+  expect(over).toBeLessThanOrEqual(0);
+});
+
 test('a suggested move is still lit after tapping the scene it is in', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.clock.install();

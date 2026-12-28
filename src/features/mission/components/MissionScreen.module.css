@@ -310,6 +310,11 @@
   min-height: 0;
 }
 
+/* In a wide font "End turn" takes two lines beside its icon, as three lines would not fit. */
+.screen:not([data-layout='wide']) .group:not(.tools) > :last-child button {
+  flex-wrap: nowrap;
+}
+
 /* A question lies over these, so they must not take the focus from behind it. */
 .screen:not([data-layout='wide']) .actions[data-asking='endTurn'] > .group,
 .screen:not([data-layout='wide']) :is(.forecast, .actions)[data-asking='borrow'] {
