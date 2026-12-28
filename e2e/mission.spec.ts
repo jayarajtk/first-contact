@@ -878,3 +878,26 @@ test('a refreshed mission can be continued where it was', async ({ page }) => {
   expect(await board.textContent()).toBe(before);
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'false');
 });
+
+test('a shared link has a title, a description and a picture that is there', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const content = (name: string) =>
+    page.locator(`head meta:is([property="${name}"], [name="${name}"])`).getAttribute('content');
+
+  expect(await content('og:title')).toBe(await page.title());
+  expect(await content('description')).toContain('Four strangers');
+  expect(await content('og:description')).toContain('Four strangers');
+  expect(await content('og:url')).toBe('https://first-contact.example/');
+
+  const image = new URL((await content('og:image')) ?? '');
+  expect(image.origin).toBe('https://first-contact.example');
+  const response = await request.get(image.pathname);
+  expect(response.headers()['content-type']).toBe('image/png');
+  const png = await response.body();
+  // Every PNG says its size here.
+  expect(png.readUInt32BE(16)).toBe(Number(await content('og:image:width')));
+  expect(png.readUInt32BE(20)).toBe(Number(await content('og:image:height')));
+});

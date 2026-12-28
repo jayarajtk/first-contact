@@ -1,0 +1,78 @@
+.picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 1200px;
+  height: 630px;
+  padding: 36px 30px 30px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 0;
+  font-size: 84px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.title svg {
+  width: 104px;
+  height: 104px;
+}
+
+.line {
+  margin: 14px 0 24px;
+  font-size: 38px;
+  line-height: 1.2;
+}
+
+.scenes {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+
+.scene {
+  position: relative;
+  overflow: hidden;
+  border: 5px solid var(--skill);
+  border-radius: 14px;
+}
+
+.person {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%) scale(2.5);
+  transform-origin: 50% 100%;
+}
+
+/* All four chests are the same way up from the ground. */
+.link {
+  position: absolute;
+  z-index: 1;
+  bottom: 170px;
+  left: 12.5%;
+  width: 75%;
+  height: 8px;
+  background: var(--link);
+}
+
+.node {
+  position: absolute;
+  z-index: 2;
+  bottom: 153px;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  border: 6px solid var(--link);
+  border-radius: 50%;
+  background: var(--skill);
+  transform: translateX(-50%);
+}

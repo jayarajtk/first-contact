@@ -15,6 +15,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm exec vite preview --port ${String(PORT)} --strictPort`,
     url: BASE_URL,
+    env: { SITE_URL: 'https://first-contact.example' },
     reuseExistingServer: false,
   },
 });

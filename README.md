@@ -95,7 +95,8 @@ src/
     content/               briefing, tutorial, How to play, story and result text
     art/                   the people, places, dangers and symbols, drawn in code
     components/            what the player sees
-public/                    the icon
+public/                    the icon, and the picture for shared links
+tools/                     draws the picture for shared links
 e2e/                       full playthroughs in a browser
 docs/                      design, plan and the playtest guide
 ```
@@ -104,8 +105,9 @@ Unit tests sit beside the files they test.
 
 ## Pictures
 
-Every picture is an SVG drawn in [`art/`](src/features/mission/art): there are no image files, and
-the game loads nothing from elsewhere. Each skill has one colour and one symbol, and always shows
+Every picture is an SVG drawn in [`art/`](src/features/mission/art), and the game loads nothing from elsewhere. The
+one image file is `public/link-preview.png`, which other sites show with a shared link. It is drawn from the same
+art: after changing the four people, the logo or the title, run `pnpm link-preview` to draw it again. Each skill has one colour and one symbol, and always shows
 its one-word name too, so nothing depends on colour alone. Red only ever means danger.
 
 Screen readers skip the pictures. The full wording is still on the page for them, and shows for
@@ -130,6 +132,15 @@ The only stored data is the player's total of stars and their unfinished mission
 browser. The mission is stored as its moves, which the rules make again when it is continued
 (`session/savedMission.ts`): raise `VERSION` there when a change to the rules would make old moves come
 out differently.
+
+Set `SITE_URL` to the address the game will be at, so that a shared link shows its picture:
+
+```bash
+SITE_URL=https://your-address.example pnpm build
+```
+
+It can also go in a `.env` file; see `.env.example`. Without it the build still works, and shared links show the title
+and description only.
 
 Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
 serve it from your own computer. It must be served over HTTP from the root of its address:

@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { linkPreviewTags } from './src/app/linkPreviewTags.ts';
 
 /**
  * The game loads its own script, stylesheet and icon, which is all that `img-src` is for.
@@ -30,8 +31,22 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** Whoever makes a preview of a shared link needs full addresses, so the build has to be told one. */
+function linkPreview(): Plugin {
+  let siteUrl: string | undefined;
+  return {
+    name: 'link-preview',
+    apply: 'build',
+    configResolved: ({ mode, envDir, root, logger }) => {
+      siteUrl = loadEnv(mode, envDir === false ? root : envDir, 'SITE_URL').SITE_URL;
+      if (!siteUrl) logger.warn('SITE_URL is not set, so shared links will have no picture.');
+    },
+    transformIndexHtml: () => linkPreviewTags(siteUrl),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), linkPreview()],
   // Path aliases are declared once, in tsconfig.app.json.
   resolve: { tsconfigPaths: true },
   test: {
