@@ -403,3 +403,19 @@ test('a suggested move is still lit after tapping the scene it is in', async ({ 
   await expect(page.locator('[data-mark="suggested"]')).toBeVisible();
   await expectAllInReach(page);
 });
+
+for (const { width, height } of SIZES) {
+  test(`every choice is in reach after a refresh on a ${String(width)} by ${String(height)} phone`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await begin(page);
+    await page.reload();
+    for (const name of ['Continue from turn 1', 'Start tutorial', 'New mission']) {
+      await expect(button(page, name)).toBeInViewport({ ratio: 0.98 });
+    }
+    await expectNoViolations(page);
+    await button(page, 'Continue from turn 1').tap();
+    await expect(button(page, 'End turn')).toBeVisible();
+  });
+}

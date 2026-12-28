@@ -261,7 +261,7 @@ test.describe('the briefing', () => {
     expect(first).toHaveLength(4);
 
     await page.reload();
-    await press(page, button(page, 'Play without it'));
+    await press(page, button(page, 'New mission'));
     await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     expect(await board()).not.toEqual(first);
   });
@@ -861,4 +861,20 @@ test('a player who stops is shown a move, and not while reading the rules', asyn
   await expect(suggested).toHaveCount(1);
   await expect(page.locator('[data-nudge="1"]')).toHaveCount(1);
   await expectNoViolations(page);
+});
+
+test('a refreshed mission can be continued where it was', async ({ page }) => {
+  await begin(page);
+  await press(page, button(page, 'Use Fight'));
+  await endTurn(page, 2);
+  await press(page, button(page, 'Use Hack').first());
+  const board = page.locator('[data-board]');
+  const before = await board.textContent();
+
+  await page.reload();
+  await expectNoViolations(page);
+  await press(page, button(page, 'Continue from turn 2'));
+
+  expect(await board.textContent()).toBe(before);
+  await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'false');
 });

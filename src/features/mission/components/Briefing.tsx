@@ -11,11 +11,15 @@ import styles from './Briefing.module.css';
 
 type BriefingProps = {
   mission: MissionDef;
+  /** The turn an unfinished mission has reached, or `null` if there is none. */
+  savedTurn?: number | null;
+  onContinue?: () => void;
   onBegin: (withTutorial: boolean) => void;
 };
 
 /** The story, the goal and the ways to lose, before turn 1. */
-export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
+export function Briefing(props: BriefingProps): JSX.Element {
+  const { mission, savedTurn = null, onContinue, onBegin } = props;
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -52,9 +56,19 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
         })}
       </ul>
       <div className={styles.choices}>
+        {savedTurn !== null && (
+          <button
+            type="button"
+            className={`with-icon ${styles.primary ?? ''} ${styles.saved ?? ''}`}
+            onClick={onContinue}
+          >
+            <Icon name="play" />
+            Continue from turn {savedTurn}
+          </button>
+        )}
         <button
           type="button"
-          className={`with-icon ${styles.primary ?? ''}`}
+          className={`with-icon ${(savedTurn === null ? styles.primary : styles.secondary) ?? ''}`}
           onClick={() => {
             onBegin(true);
           }}
@@ -69,8 +83,8 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
             onBegin(false);
           }}
         >
-          <Icon name="play" />
-          Play without it
+          <Icon name={savedTurn === null ? 'play' : 'shuffle'} />
+          {savedTurn === null ? 'Play without it' : 'New mission'}
         </button>
       </div>
     </main>

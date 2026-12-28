@@ -27,6 +27,7 @@ import {
   type SessionAction,
   type SessionState,
 } from '../session/sessionReducer';
+import type { Move, Progress } from '../session/savedMission';
 import { addStars } from '../session/totalStars';
 import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
@@ -64,6 +65,10 @@ type MissionScreenProps = {
   focusOnMount?: boolean;
   /** Starts with the guided first turns. */
   tutorial?: boolean;
+  /** Takes up a mission where it was left. `initialSession` is then where its moves lead. */
+  resumed?: Progress | undefined;
+  /** Told how far the mission is at the start and after every change, or `null` once it is over. */
+  onProgress?: (progress: Progress | null) => void;
 };
 
 /** `best` is for the present mission, so that playing it again adds only what it improves on. */
@@ -112,12 +117,24 @@ function spoken({ title, why, notices }: Card): string {
   return [`${title}.`, why, ...notices.map(({ text }) => text)].join(' ');
 }
 
+/** What led here, after one more action. */
+function movesAfter(moves: readonly Move[], action: SessionAction): readonly Move[] {
+  switch (action.type) {
+    case 'undo':
+      return moves.slice(0, -1);
+    case 'restart':
+      return [];
+    default:
+      return [...moves, action];
+  }
+}
+
 function focusHeading(scenes: HTMLElement | null): void {
   scenes?.querySelector('h2')?.focus();
 }
 
 export function MissionScreen(props: MissionScreenProps): JSX.Element {
-  const { initialSession, focusOnMount = false, tutorial = false } = props;
+  const { initialSession, focusOnMount = false, tutorial = false, resumed, onProgress } = props;
   const [session, dispatch] = useReducer(
     sessionReducer,
     initialSession,
@@ -129,7 +146,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [announcement, setAnnouncement] = useState<Announcement>({ id: 0, text: '' });
   const [dismissedHints, setDismissedHints] = useState<readonly number[]>([]);
   /** The tutorial step being shown, or `null` once the player is on their own. */
-  const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
+  const [lesson, setLesson] = useState<number | null>(resumed?.lesson ?? (tutorial ? 0 : null));
+  /** Everything that led here from the start of the mission. */
+  const [moves, setMoves] = useState<readonly Move[]>(resumed?.moves ?? []);
   /** What the last move did, and how many there have been. */
   const [shown, setShown] = useState<Shown>({
     moveCount: 0,
@@ -137,7 +156,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     effects: NO_EFFECTS,
     flight: null,
   });
-  const [stars, setStars] = useState<Tally>({ best: 0, total: 0, gained: 0 });
+  const [stars, setStars] = useState<Tally>({ best: resumed?.best ?? 0, total: 0, gained: 0 });
   const { moving, toggle } = useMotion();
   const layout = useLayout();
   const compact = layout !== 'wide';
@@ -178,6 +197,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   useEffect(() => {
     if (focusOnMount && !tutorial) focusHeading(scenesRef.current);
   }, [focusOnMount, tutorial]);
+
+  useEffect(() => {
+    onProgress?.(over ? null : { mission: game.mission, moves, lesson, best: stars.best });
+  }, [onProgress, over, game.mission, moves, lesson, stars.best]);
 
   useEffect(() => {
     // Every card is read before anything is pressed, so it takes the focus and is read out.
@@ -298,6 +321,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     const next = sessionReducer(session, action).game;
     if (!over) rate(next);
     dispatch(action);
+    setMoves((before) => movesAfter(before, action));
     // A new turn opens on whoever needs help first.
     if (action.type === 'endTurn' || action.type === 'restart') setSelected(mostInDanger(next));
     // Whoever made the move stays in hand if the device is then turned.

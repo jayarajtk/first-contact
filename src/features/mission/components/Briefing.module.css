@@ -137,6 +137,11 @@
   .secondary {
     flex: 1;
     min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem;
+  }
+
+  /* On a line of its own, above the other two. */
+  .saved {
+    flex-basis: 100%;
   }
 }

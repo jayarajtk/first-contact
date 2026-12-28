@@ -122,7 +122,12 @@ search that sets the targets (`rules/solveMission.ts`).
 ## Sharing a build
 
 `pnpm build` writes a static site to `dist/`. There is no server code, account or tracking.
-The only stored data is the player's total of stars, a number kept in their own browser. Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
+The only stored data is the player's total of stars and their unfinished mission, both kept in their own
+browser. The mission is stored as its moves, which the rules make again when it is continued
+(`session/savedMission.ts`): raise `VERSION` there when a change to the rules would make old moves come
+out differently.
+
+Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
 serve it from your own computer. It must be served over HTTP from the root of its address:
 opening `dist/index.html` straight from disk does not work.
 

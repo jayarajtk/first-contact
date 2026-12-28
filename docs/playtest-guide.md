@@ -54,7 +54,8 @@ The answer to both is **Kai**. The pictures work if at least 3 of the 5 people s
    names, email addresses, ages or anything else that identifies them.
 3. Tell them: "This is an early version of a game. I am testing the game, not you. Please say
    out loud what you are thinking. I will not be able to help while you play."
-4. Refresh the page and hand over the computer. The game opens on a short briefing with two
+4. Refresh the page and hand over the computer. If it offers **Continue from turn ...**, the last
+   person left a mission unfinished: open the game in a new private window instead. The game opens on a short briefing with two
    buttons, **Start tutorial** and **Play without it**. Let them read it by themselves: do not read
    it out, add to it or choose for them. Write down which they press.
 
