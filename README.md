@@ -191,8 +191,24 @@ To publish it, or to publish a change:
 firebase deploy --only hosting
 ```
 
-Both build the game first, and stop if `.env` has no address. To go back to an earlier version, use **Rollback** in the
+Both build the game first, and stop if there is no address. To go back to an earlier version, use **Rollback** in the
 console's list of releases.
 
 The headers are in `firebase.json`, and `e2e/hosting.spec.ts` plays the game under them. `firebase init` would
-overwrite them, so do not run it here.
+overwrite them, so do not run it here, except as below.
+
+### From GitHub
+
+`.github/workflows/publish.yml` runs every check on each pull request. On each push to `main` it does the same, then
+publishes if they all pass. It needs one secret in the repository, `FIREBASE_SERVICE_ACCOUNT_PLAYFIRSTCONTACT`, which
+this command makes:
+
+```bash
+firebase init hosting:github
+```
+
+Answer no to its build script and to its automatic deployment, and delete the pull request workflow it adds: ours covers
+all three. Never put the key itself in the project.
+
+To approve each release by hand, add yourself as a required reviewer of the `production` environment, in the repository's
+settings on GitHub.
