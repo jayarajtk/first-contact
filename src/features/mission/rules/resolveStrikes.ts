@@ -18,11 +18,11 @@ export function resolveStrikes(
     const character = state.characters[id];
     return { ...character, health: character.health - taken(id) };
   };
-  const characters = { ada: hurt('ada'), ren: hurt('ren'), sol: hurt('sol'), nils: hurt('nils') };
+  const characters = { awa: hurt('awa'), kai: hurt('kai'), luz: hurt('luz'), emil: hurt('emil') };
 
   return {
     characters,
-    taken: { ada: taken('ada'), ren: taken('ren'), sol: taken('sol'), nils: taken('nils') },
+    taken: { awa: taken('awa'), kai: taken('kai'), luz: taken('luz'), emil: taken('emil') },
     captured: CHARACTER_IDS.filter((id) => characters[id].health === 0),
   };
 }

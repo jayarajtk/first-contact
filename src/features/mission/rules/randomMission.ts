@@ -50,24 +50,24 @@ function newStory(previous: MissionDef | null, random: () => number): Story {
   return {
     telling: random() < 0.5 ? 0 : 1,
     crises: {
-      ada: crisisFor('ada'),
-      ren: crisisFor('ren'),
-      sol: crisisFor('sol'),
-      nils: crisisFor('nils'),
+      awa: crisisFor('awa'),
+      kai: crisisFor('kai'),
+      luz: crisisFor('luz'),
+      emil: crisisFor('emil'),
     },
   };
 }
 
 function withStory(mission: MissionDef, { telling, crises }: Story): MissionDef {
-  const { ada, ren, sol, nils } = mission.characters;
+  const { awa, kai, luz, emil } = mission.characters;
   return {
     ...mission,
     telling,
     characters: {
-      ada: { ...ada, crisis: crises.ada },
-      ren: { ...ren, crisis: crises.ren },
-      sol: { ...sol, crisis: crises.sol },
-      nils: { ...nils, crisis: crises.nils },
+      awa: { ...awa, crisis: crises.awa },
+      kai: { ...kai, crisis: crises.kai },
+      luz: { ...luz, crisis: crises.luz },
+      emil: { ...emil, crisis: crises.emil },
     },
   };
 }
@@ -96,10 +96,10 @@ function shuffled(random: () => number): MissionDef {
     };
   };
   const characters = {
-    ada: changed('ada'),
-    ren: changed('ren'),
-    sol: changed('sol'),
-    nils: changed('nils'),
+    awa: changed('awa'),
+    kai: changed('kai'),
+    luz: changed('luz'),
+    emil: changed('emil'),
   };
   return { ...FIRST_CONTACT, characters };
 }

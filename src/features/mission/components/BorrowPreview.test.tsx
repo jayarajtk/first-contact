@@ -9,12 +9,12 @@ import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 
 const scene = (name: string) => within(screen.getByRole('region', { name }));
-const ren = () => scene('Ren, Osaka');
-const sol = () => scene('Sol, Lima');
-const nils = () => scene('Nils, Oslo');
+const kai = () => scene('Kai, Taipei');
+const luz = () => scene('Luz, Bogotá');
+const emil = () => scene('Emil, Bern');
 const button = (name: string) => screen.getByRole('button', { name });
-const borrowHack = () => sol().getByRole('button', { name: 'Borrow Hack from Nils' });
-const preview = () => screen.queryByRole('dialog', { name: 'Sol borrows Hack from Nils' });
+const borrowHack = () => luz().getByRole('button', { name: 'Borrow Hack from Emil' });
+const preview = () => screen.queryByRole('dialog', { name: 'Luz borrows Hack from Emil' });
 const start = () => createGame(FIRST_CONTACT);
 const TRACE_WARNING = 'Trace will reach 100%. Go quiet or win before ending the turn.';
 
@@ -35,16 +35,16 @@ describe('BorrowPreview contents', () => {
 
     const panel = preview();
     expect(panel).toHaveTextContent('Trace 0% to 15%');
-    expect(panel).toHaveTextContent('Nils will be exposed');
-    expect(panel).toHaveTextContent('If you then end the turn: Ren takes 1 damage.');
+    expect(panel).toHaveTextContent('Emil will be exposed');
+    expect(panel).toHaveTextContent('If you then end the turn: Kai takes 1 damage.');
     expect(panel).not.toHaveTextContent('hunter');
     expect(screen.getByText('Trace 0%')).toBeVisible();
     expect(screen.getByText('Focus 3 of 3')).toBeVisible();
-    expect(nils().queryByText('Exposed')).not.toBeInTheDocument();
+    expect(emil().queryByText('Exposed')).not.toBeInTheDocument();
   });
 
   it('says when nobody would be hurt', async () => {
-    await open(withCharacter(start(), 'ren', { covered: true }));
+    await open(withCharacter(start(), 'kai', { covered: true }));
 
     expect(preview()).toHaveTextContent('If you then end the turn: nobody is hurt.');
   });
@@ -53,42 +53,42 @@ describe('BorrowPreview contents', () => {
     await open({ ...start(), turn: 4 });
 
     expect(preview()).toHaveTextContent(
-      'If you then end the turn: Ada takes 1 damage and Nils takes 2 damage.',
+      'If you then end the turn: Awa takes 1 damage and Emil takes 2 damage.',
     );
   });
 
   it('warns that the hunter will go to the lender’s city', async () => {
     await open({ ...start(), trace: 45 });
 
-    expect(preview()).toHaveTextContent('The hunter will go to Oslo.');
-    expect(preview()).toHaveTextContent('Nils takes 2 damage');
+    expect(preview()).toHaveTextContent('The hunter will go to Bern.');
+    expect(preview()).toHaveTextContent('Emil takes 2 damage');
   });
 
   it('says the hunter stays when already in the lender’s city', async () => {
-    await open({ ...start(), trace: 60, hunterCity: 'nils' });
+    await open({ ...start(), trace: 60, hunterCity: 'emil' });
 
-    expect(preview()).toHaveTextContent('The hunter will stay in Oslo.');
+    expect(preview()).toHaveTextContent('The hunter will stay in Bern.');
   });
 
   it.each([2, 1])(
     'says when ending the turn would capture a lender on %i health',
     async (health) => {
-      let game = withCharacter(start(), 'sol', { stepsCleared: 2 });
-      game = withCharacter(game, 'ren', { health });
+      let game = withCharacter(start(), 'luz', { stepsCleared: 2 });
+      game = withCharacter(game, 'kai', { health });
       const user = setup(game);
 
-      await user.click(sol().getByRole('button', { name: 'Borrow Fight from Ren' }));
+      await user.click(luz().getByRole('button', { name: 'Borrow Fight from Kai' }));
 
       expect(screen.getByRole('dialog')).toHaveTextContent(
-        `If you then end the turn: Ren takes ${String(health)} damage and is captured.`,
+        `If you then end the turn: Kai takes ${String(health)} damage and is captured.`,
       );
     },
   );
 
   it('says when the hunter would leave', async () => {
-    await open({ ...start(), trace: 20, hunterCity: 'ada' });
+    await open({ ...start(), trace: 20, hunterCity: 'awa' });
 
-    expect(preview()).toHaveTextContent('The hunter will leave Lagos.');
+    expect(preview()).toHaveTextContent('The hunter will leave Dakar.');
   });
 
   it('warns that the trace will reach the limit instead of forecasting damage', async () => {
@@ -110,14 +110,14 @@ describe('BorrowPreview contents', () => {
 
   it('says a winning borrow gets everyone out, with no warnings', async () => {
     let game: GameState = { ...start(), trace: 90 };
-    game = withCharacter(game, 'ada', { stepsCleared: 3 });
-    game = withCharacter(game, 'ren', { stepsCleared: 4 });
-    game = withCharacter(game, 'nils', { stepsCleared: 4 });
-    game = withCharacter(game, 'sol', { stepsCleared: 2 });
+    game = withCharacter(game, 'awa', { stepsCleared: 3 });
+    game = withCharacter(game, 'kai', { stepsCleared: 4 });
+    game = withCharacter(game, 'emil', { stepsCleared: 4 });
+    game = withCharacter(game, 'luz', { stepsCleared: 2 });
     const user = setup(game);
-    await user.click(sol().getByRole('button', { name: 'Borrow Fight from Ren' }));
+    await user.click(luz().getByRole('button', { name: 'Borrow Fight from Kai' }));
 
-    const panel = screen.getByRole('dialog', { name: 'Sol borrows Fight from Ren' });
+    const panel = screen.getByRole('dialog', { name: 'Luz borrows Fight from Kai' });
     expect(panel).toHaveTextContent('This gets everyone out.');
     expect(panel).not.toHaveTextContent(/Trace|hunter|damage|exposed/);
   });
@@ -125,7 +125,7 @@ describe('BorrowPreview contents', () => {
   it('describes the dialog with the consequences', async () => {
     await open();
 
-    expect(preview()).toHaveAccessibleDescription(/Trace 0% to 15%.*Ren takes 1 damage/);
+    expect(preview()).toHaveAccessibleDescription(/Trace 0% to 15%.*Kai takes 1 damage/);
   });
 });
 
@@ -156,8 +156,8 @@ describe('BorrowPreview controls', () => {
 
     expect(preview()).not.toBeInTheDocument();
     expect(screen.getByText('Trace 15%')).toBeVisible();
-    expect(nils().getByText('Exposed')).toBeVisible();
-    expect(sol().getByRole('heading', { name: 'Sol, Lima' })).toHaveFocus();
+    expect(emil().getByText('Exposed')).toBeVisible();
+    expect(luz().getByRole('heading', { name: 'Luz, Bogotá' })).toHaveFocus();
   });
 
   it.each([
@@ -184,7 +184,7 @@ describe('BorrowPreview controls', () => {
   });
 
   it.each<[string, (user: UserEvent) => Promise<void>]>([
-    ['another action', (user) => user.click(ren().getByRole('button', { name: 'Use Fight' }))],
+    ['another action', (user) => user.click(kai().getByRole('button', { name: 'Use Fight' }))],
     ['asking to end the turn', (user) => user.click(button('End turn'))],
   ])('closes on %s', async (_, act) => {
     const user = await open();
@@ -196,13 +196,13 @@ describe('BorrowPreview controls', () => {
 
   it('closes on undo and on end of turn', async () => {
     const user = setup();
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
     await user.click(borrowHack());
 
     await user.click(button('Undo'));
     expect(preview()).not.toBeInTheDocument();
 
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
     await user.click(borrowHack());
     await user.click(button('End turn'));
     expect(screen.getByText('Turn 2')).toBeVisible();
@@ -216,17 +216,17 @@ describe('BorrowPreview controls', () => {
     await user.click(borrowHack());
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
-    await user.click(scene('Ada, Lagos').getByRole('button', { name: 'Borrow Fight from Ren' }));
-    expect(screen.getByRole('dialog', { name: 'Ada borrows Fight from Ren' })).toHaveFocus();
+    await user.click(scene('Awa, Dakar').getByRole('button', { name: 'Borrow Fight from Kai' }));
+    expect(screen.getByRole('dialog', { name: 'Awa borrows Fight from Kai' })).toHaveFocus();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 
   it('never opens from an unavailable Borrow button', async () => {
-    const user = setup(withCharacter(start(), 'nils', { activity: 'acted' }));
+    const user = setup(withCharacter(start(), 'emil', { activity: 'acted' }));
 
     await user.click(borrowHack());
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(borrowHack()).toHaveAccessibleDescription('Nils has already acted this turn.');
+    expect(borrowHack()).toHaveAccessibleDescription('Emil has already acted this turn.');
   });
 });

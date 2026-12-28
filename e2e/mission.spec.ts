@@ -86,7 +86,7 @@ async function press(page: Page, target: Locator): Promise<void> {
 async function begin(page: Page): Promise<void> {
   await press(page, button(page, 'Start tutorial'));
   await press(page, button(page, 'Skip tutorial'));
-  await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
 }
 
 /** Two scenes can offer the same borrow, so it is asked for by scene. */
@@ -111,26 +111,26 @@ async function playWorkedExample(page: Page, lastTurn = 6): Promise<void> {
   const turns = [
     async () => {
       await press(page, button(page, 'Use Fight'));
-      await borrow(page, 'Sol, Lima', 'Borrow Hack from Nils');
-      await cover('Ren, Osaka');
+      await borrow(page, 'Luz, Bogotá', 'Borrow Hack from Emil');
+      await cover('Kai, Taipei');
     },
     async () => {
-      await borrow(page, 'Ada, Lagos', 'Borrow Fight from Ren');
-      await press(page, button(scene(page, 'Sol, Lima'), 'Use Slip'));
-      await press(page, button(scene(page, 'Nils, Oslo'), 'Use Hack'));
+      await borrow(page, 'Awa, Dakar', 'Borrow Fight from Kai');
+      await press(page, button(scene(page, 'Luz, Bogotá'), 'Use Slip'));
+      await press(page, button(scene(page, 'Emil, Bern'), 'Use Hack'));
     },
     async () => {
       await press(page, button(page, 'Use Treat'));
-      await borrow(page, 'Ren, Osaka', 'Borrow Slip from Sol');
-      await cover('Sol, Lima');
+      await borrow(page, 'Kai, Taipei', 'Borrow Slip from Luz');
+      await cover('Luz, Bogotá');
     },
     async () => {
       await press(page, button(page, 'Sync'));
     },
     async () => {
       await press(page, button(page, 'Use Fight'));
-      await borrow(page, 'Nils, Oslo', 'Borrow Treat from Ada');
-      await cover('Ada, Lagos');
+      await borrow(page, 'Emil, Bern', 'Borrow Treat from Awa');
+      await cover('Awa, Dakar');
     },
     async () => {
       await press(page, button(page, 'Use Hack'));
@@ -186,14 +186,14 @@ test.describe('keyboard only', () => {
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
 
     await press(page, button(page, 'New mission'));
-    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     await expect(page.getByText(/^Turn 1 · target [678]$/)).toBeVisible();
   });
 
   test('loses by ending five turns without acting', async ({ page }) => {
     await loseByWaiting(page);
 
-    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Kai was captured' })).toBeFocused();
   });
 });
 
@@ -256,13 +256,13 @@ test.describe('the briefing', () => {
   }) => {
     const board = () => page.locator('section ol').allInnerTexts();
     await press(page, button(page, 'Play without it'));
-    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     const first = await board();
     expect(first).toHaveLength(4);
 
     await page.reload();
     await press(page, button(page, 'Play without it'));
-    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     expect(await board()).not.toEqual(first);
   });
 
@@ -272,7 +272,7 @@ test.describe('the briefing', () => {
 
     await press(page, button(page, 'Try again'));
 
-    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     await expect(button(page, 'Start tutorial')).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Tutorial' })).toHaveCount(0);
   });
@@ -287,10 +287,10 @@ test.describe('the tutorial', () => {
   test('hands over a mission that can be won, by keyboard only', async ({ page }) => {
     await followAll(page, (target) => press(page, target));
 
-    await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Awa, Dakar' })).toBeFocused();
     await expect(page.getByText('Turn 6', { exact: true })).toBeVisible();
-    await borrow(page, 'Nils, Oslo', 'Borrow Treat from Ada');
-    await press(page, button(scene(page, 'Ada, Lagos'), 'Take cover'));
+    await borrow(page, 'Emil, Bern', 'Borrow Treat from Awa');
+    await press(page, button(scene(page, 'Awa, Dakar'), 'Take cover'));
     await endTurn(page, 7);
     await press(page, button(page, 'Use Hack'));
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
@@ -302,7 +302,7 @@ test.describe('the tutorial', () => {
     await expectNoViolations(page);
     await press(page, button(page, 'Use Fight'));
     await press(page, button(page, 'Next'));
-    await press(page, button(page, 'Borrow Hack from Nils'));
+    await press(page, button(page, 'Borrow Hack from Emil'));
     await expect(page.getByRole('dialog')).toBeFocused();
     await expectNoViolations(page);
   });
@@ -330,7 +330,7 @@ test.describe('the tutorial', () => {
   }
 
   test('keeps the button in view when the window changes size', async ({ page }) => {
-    for (const name of ['Next', 'Use Fight', 'Next', 'Borrow Hack from Nils', 'Confirm', 'Next']) {
+    for (const name of ['Next', 'Use Fight', 'Next', 'Borrow Hack from Emil', 'Confirm', 'Next']) {
       await press(page, button(page, name));
     }
     await press(page, page.locator('[data-guide="target"] button'));
@@ -414,14 +414,14 @@ test.describe('How to play', () => {
 
 test('the first turn asks for at most 90 words of reading', async ({ page }) => {
   await begin(page);
-  // Keyboard focus starts on Ada, which opens the caption. Only what always shows counts here.
-  const caption = scene(page, 'Ada, Lagos').getByText('Trapped in a clinic by armed men');
+  // Keyboard focus starts on Awa, which opens the caption. Only what always shows counts here.
+  const caption = scene(page, 'Awa, Dakar').getByText('Trapped in a clinic by armed men');
   await expect(caption).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
 
   const words = await page.evaluate(() => {
     const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    // Joined per element, as React writes "Ada, Lagos" in three pieces.
+    // Joined per element, as React writes "Awa, Dakar" in three pieces.
     const perElement = new Map<Element, string>();
     while (texts.nextNode()) {
       const { parentElement: element, textContent } = texts.currentNode;
@@ -433,7 +433,7 @@ test('the first turn asks for at most 90 words of reading', async ({ page }) => 
   });
 
   // The control: the words that are meant to be there were counted.
-  expect(words).toEqual(expect.arrayContaining(['Turn', 'Lagos', 'Fight', 'Cover', 'damage.']));
+  expect(words).toEqual(expect.arrayContaining(['Turn', 'Dakar', 'Fight', 'Cover', 'damage.']));
   expect(words.length, words.join(' ')).toBeLessThanOrEqual(90);
   test.info().annotations.push({ type: 'words', description: String(words.length) });
 });
@@ -446,8 +446,8 @@ test.describe('accessibility', () => {
   });
 
   test('an open borrow preview, over a drawn link, has no violations', async ({ page }) => {
-    await borrow(page, 'Sol, Lima', 'Borrow Hack from Nils');
-    await press(page, button(page, 'Borrow Fight from Ren'));
+    await borrow(page, 'Luz, Bogotá', 'Borrow Hack from Emil');
+    await press(page, button(page, 'Borrow Fight from Kai'));
     await expect(page.getByRole('dialog')).toBeFocused();
 
     await expectNoViolations(page);
@@ -457,7 +457,7 @@ test.describe('accessibility', () => {
     await press(page, button(page, 'Use Fight'));
     await endTurn(page, 2);
     const guidance = page.getByRole('group', { name: 'Guidance' });
-    await expect(guidance.getByText('Turn 2. Ren took 1 damage.')).toBeVisible();
+    await expect(guidance.getByText('Turn 2. Kai took 1 damage.')).toBeVisible();
     await expect(guidance.getByText(/^Lenders take double damage/)).toBeVisible();
 
     await expectNoViolations(page);
@@ -465,7 +465,7 @@ test.describe('accessibility', () => {
 
   test('a warning that ending the turn loses has no violations', async ({ page }) => {
     await waitThroughTurns(page, 4);
-    await expect(page.getByText(/Ren takes 1 damage and is captured\. That loses/)).toBeVisible();
+    await expect(page.getByText(/Kai takes 1 damage and is captured\. That loses/)).toBeVisible();
 
     await expectNoViolations(page);
   });
@@ -478,27 +478,27 @@ test.describe('accessibility', () => {
   });
 
   test('a lender about to be struck has no violations', async ({ page }) => {
-    await borrow(page, 'Ada, Lagos', 'Borrow Fight from Ren');
-    await expect(scene(page, 'Ren, Osaka').getByText('x2', { exact: true })).toBeVisible();
+    await borrow(page, 'Awa, Dakar', 'Borrow Fight from Kai');
+    await expect(scene(page, 'Kai, Taipei').getByText('x2', { exact: true })).toBeVisible();
 
     await expectNoViolations(page);
   });
 
   test('an open label has no violations', async ({ page }) => {
-    const ada = scene(page, 'Ada, Lagos');
-    await tabTo(page, button(ada, 'Take cover'));
-    await expect(ada.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
+    const awa = scene(page, 'Awa, Dakar');
+    await tabTo(page, button(awa, 'Take cover'));
+    await expect(awa.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
 
     await expectNoViolations(page);
   });
 
   test('someone clear but hunted has no violations', async ({ page }) => {
     await playWorkedExample(page, 4);
-    const sol = scene(page, 'Sol, Lima');
-    await expect(sol.getByText('Now', { exact: true })).toBeVisible();
-    await expect(sol.locator('[data-drawing="hunter"]')).toBeInViewport({ ratio: 0.9 });
+    const luz = scene(page, 'Luz, Bogotá');
+    await expect(luz.getByText('Now', { exact: true })).toBeVisible();
+    await expect(luz.locator('[data-drawing="hunter"]')).toBeInViewport({ ratio: 0.9 });
     // The red frame is drawn over the scene, so it is only there in the computed style.
-    const frame = await sol.evaluate((card) => getComputedStyle(card, '::after').borderTopWidth);
+    const frame = await luz.evaluate((card) => getComputedStyle(card, '::after').borderTopWidth);
     expect(frame).toBe('5px');
 
     await expectNoViolations(page);
@@ -514,7 +514,7 @@ test.describe('accessibility', () => {
 
   test('the losing summary has no violations', async ({ page }) => {
     await loseByWaiting(page);
-    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kai was captured' })).toBeVisible();
 
     await expectNoViolations(page);
   });
@@ -619,7 +619,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     // Pictures are hidden from assistive technology, so they have no role to query.
     const beam = page.locator('main line[data-skill="hack"]');
 
-    await press(page, button(page, 'Borrow Hack from Nils'));
+    await press(page, button(page, 'Borrow Hack from Emil'));
     await expect(beam).toHaveAttribute('data-preview', 'true');
     await press(page, button(page.getByRole('dialog'), 'Confirm'));
     await expect(beam).toHaveAttribute('data-preview', 'false');
@@ -628,7 +628,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     await press(page, button(page, 'Use Fight'));
     await endTurn(page, 2);
-    const hit = scene(page, 'Ren, Osaka').getByText('-1', { exact: true });
+    const hit = scene(page, 'Kai, Taipei').getByText('-1', { exact: true });
     await expect(hit).toBeVisible();
     await animationsFinished(page);
     await expect(hit).toBeVisible();
@@ -659,7 +659,7 @@ test('the Motion switch stops everything, and results still show', async ({ page
   await press(page, button(page, 'Use Fight'));
   await endTurn(page, 2);
   expect(await running()).toBe(0);
-  await expect(scene(page, 'Ren, Osaka').getByText('-1', { exact: true })).toBeVisible();
+  await expect(scene(page, 'Kai, Taipei').getByText('-1', { exact: true })).toBeVisible();
 
   // Back on, the scenes move again but the last strike is not played twice.
   await press(page, page.getByRole('switch', { name: 'Motion' }));
@@ -731,9 +731,9 @@ test.describe('at 200% zoom', () => {
     await begin(page);
     await expectNothingCutOff(page);
 
-    const ada = scene(page, 'Ada, Lagos');
-    await tabTo(page, button(ada, 'Take cover'));
-    await expect(ada.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
+    const awa = scene(page, 'Awa, Dakar');
+    await tabTo(page, button(awa, 'Take cover'));
+    await expect(awa.getByText('No damage this turn')).toBeInViewport({ ratio: 1 });
     await expectNothingCutOff(page);
 
     await press(page, button(page, 'End turn'));
@@ -741,7 +741,7 @@ test.describe('at 200% zoom', () => {
     await expectNothingCutOff(page);
     await press(page, button(page, 'Keep playing'));
 
-    await press(page, button(page, 'Borrow Hack from Nils'));
+    await press(page, button(page, 'Borrow Hack from Emil'));
     await expect(page.getByRole('dialog')).toBeFocused();
     await expectNothingCutOff(page);
     await press(page, button(page.getByRole('dialog'), 'Cancel'));
@@ -754,14 +754,14 @@ test.describe('at 200% zoom', () => {
   test('nothing is cut off on a loss', async ({ page }) => {
     await begin(page);
     await loseByWaiting(page);
-    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kai was captured' })).toBeVisible();
     await expectNothingCutOff(page);
   });
 
   test('the scenes stack in one column', async ({ page }) => {
     await begin(page);
     const boxes = [];
-    for (const name of ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo']) {
+    for (const name of ['Awa, Dakar', 'Kai, Taipei', 'Luz, Bogotá', 'Emil, Bern']) {
       const box = await scene(page, name).boundingBox();
       if (box === null) throw new Error(`${name} is not on screen.`);
       boxes.push(box);

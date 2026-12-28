@@ -9,10 +9,10 @@ import { createSession, type SessionState } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 
 const scene = (name: string) => within(screen.getByRole('region', { name }));
-const ada = () => scene('Ada, Lagos');
-const ren = () => scene('Ren, Osaka');
-const sol = () => scene('Sol, Lima');
-const nils = () => scene('Nils, Oslo');
+const awa = () => scene('Awa, Dakar');
+const kai = () => scene('Kai, Taipei');
+const luz = () => scene('Luz, Bogotá');
+const emil = () => scene('Emil, Bern');
 const button = (name: string) => screen.getByRole('button', { name });
 
 function setup(game?: GameState): UserEvent {
@@ -45,7 +45,7 @@ describe('MissionScreen at the start', () => {
     expect(screen.getByText('Trace 0%')).toBeVisible();
     expect(screen.getByText('Sync: no one is linked yet')).toBeVisible();
     expect(screen.getAllByRole('region')).toHaveLength(4);
-    for (const get of [ada, ren, sol, nils]) {
+    for (const get of [awa, kai, luz, emil]) {
       expect(get().getByText('Health 3 of 3')).toBeVisible();
       expect(get().getByRole('button', { name: 'Take cover' })).toBeVisible();
     }
@@ -54,14 +54,14 @@ describe('MissionScreen at the start', () => {
   it('shows each crisis, skill, step and strike timing', () => {
     setup();
 
-    expect(ren().getByText('Ambushed after a match')).toBeVisible();
-    expect(ren().getByText('Skill: Fight')).toBeVisible();
-    expect(ren().getByText('Now: Fight')).toBeVisible();
-    expect(ren().getByText('Next: Slip, Treat, Fight')).toBeVisible();
-    expect(ren().getByText('Strike this turn')).toBeVisible();
-    expect(ada().getByText('Strike in 1 turn')).toBeVisible();
-    expect(sol().getByText('Strike in 2 turns')).toBeVisible();
-    expect(nils().getByText('Strike in 3 turns')).toBeVisible();
+    expect(kai().getByText('Ambushed after a match')).toBeVisible();
+    expect(kai().getByText('Skill: Fight')).toBeVisible();
+    expect(kai().getByText('Now: Fight')).toBeVisible();
+    expect(kai().getByText('Next: Slip, Treat, Fight')).toBeVisible();
+    expect(kai().getByText('Strike this turn')).toBeVisible();
+    expect(awa().getByText('Strike in 1 turn')).toBeVisible();
+    expect(luz().getByText('Strike in 2 turns')).toBeVisible();
+    expect(emil().getByText('Strike in 3 turns')).toBeVisible();
   });
 
   it('explains every unavailable action below the scenes', () => {
@@ -87,7 +87,7 @@ describe('MissionScreen focus on mount', () => {
   it('focuses the first scene when asked', () => {
     render(<MissionScreen focusOnMount />);
 
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
   });
 });
 
@@ -95,59 +95,59 @@ describe('MissionScreen actions', () => {
   it('spends Focus on an own skill and restores it on undo', async () => {
     const user = setup();
 
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
 
     await user.click(button('Undo'));
     expect(screen.getByText('Focus 3 of 3')).toBeVisible();
-    expect(ren().getByText('Now: Fight')).toBeVisible();
+    expect(kai().getByText('Now: Fight')).toBeVisible();
   });
 
   it('offers own skill or borrowing according to the current step', async () => {
     const user = setup();
-    expect(ada().queryByRole('button', { name: /^Use/ })).not.toBeInTheDocument();
+    expect(awa().queryByRole('button', { name: /^Use/ })).not.toBeInTheDocument();
 
-    await borrow(user, ada().getByRole('button', { name: 'Borrow Fight from Ren' }));
+    await borrow(user, awa().getByRole('button', { name: 'Borrow Fight from Kai' }));
 
     expectUnavailable(
-      ada().getByRole('button', { name: 'Use Treat' }),
-      'Ada has already acted this turn.',
+      awa().getByRole('button', { name: 'Use Treat' }),
+      'Awa has already acted this turn.',
     );
-    expect(ada().queryByRole('button', { name: /^Borrow/ })).not.toBeInTheDocument();
+    expect(awa().queryByRole('button', { name: /^Borrow/ })).not.toBeInTheDocument();
   });
 
   it('marks a lender as exposed and never dispatches an unavailable action', async () => {
     const user = setup();
 
-    await borrow(user, sol().getByRole('button', { name: 'Borrow Hack from Nils' }));
+    await borrow(user, luz().getByRole('button', { name: 'Borrow Hack from Emil' }));
 
-    expect(nils().getByText('Exposed')).toBeVisible();
+    expect(emil().getByText('Exposed')).toBeVisible();
     expect(screen.getByText('Trace 15%')).toBeVisible();
-    const useHack = nils().getByRole('button', { name: 'Use Hack' });
+    const useHack = emil().getByRole('button', { name: 'Use Hack' });
     await user.click(useHack);
-    expectUnavailable(useHack, 'Nils has already lent this turn.');
-    expect(nils().getByText('Nils has already lent this turn.')).toBeVisible();
+    expectUnavailable(useHack, 'Emil has already lent this turn.');
+    expect(emil().getByText('Emil has already lent this turn.')).toBeVisible();
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
 
     await user.click(button('Undo'));
-    expect(nils().queryByText('Exposed')).not.toBeInTheDocument();
+    expect(emil().queryByText('Exposed')).not.toBeInTheDocument();
   });
 
   it('keeps focus on a button that becomes unavailable', async () => {
     const user = setup();
-    const cover = ren().getByRole('button', { name: 'Take cover' });
+    const cover = kai().getByRole('button', { name: 'Take cover' });
 
     await user.click(cover);
 
-    expect(ren().getByText('In cover')).toBeVisible();
-    expectUnavailable(cover, 'No damage this turn Ren is already in cover.');
+    expect(kai().getByText('In cover')).toBeVisible();
+    expectUnavailable(cover, 'No damage this turn Kai is already in cover.');
     expect(cover).toHaveFocus();
   });
 
   it.each([
-    ['Ren, Osaka', 'Use Fight', '{Enter}'],
+    ['Kai, Taipei', 'Use Fight', '{Enter}'],
     // Borrowing is confirmed in the preview, whose first stop is Confirm.
-    ['Ada, Lagos', 'Borrow Fight from Ren', '{Enter}{Tab}{Enter}'],
+    ['Awa, Dakar', 'Borrow Fight from Kai', '{Enter}{Tab}{Enter}'],
   ])('moves focus to the %s heading when %s is removed', async (name, action, keys) => {
     const user = setup();
 
@@ -160,13 +160,13 @@ describe('MissionScreen actions', () => {
 
 describe('MissionScreen borrow after borrow', () => {
   it('moves focus to the heading when one Borrow button replaces another', async () => {
-    const user = setup(withCharacter(createGame(FIRST_CONTACT), 'ren', { stepsCleared: 1 }));
+    const user = setup(withCharacter(createGame(FIRST_CONTACT), 'kai', { stepsCleared: 1 }));
 
-    ren().getByRole('button', { name: 'Borrow Slip from Sol' }).focus();
+    kai().getByRole('button', { name: 'Borrow Slip from Luz' }).focus();
     await user.keyboard('{Enter}{Tab}{Enter}');
 
-    expect(ren().getByRole('button', { name: 'Borrow Treat from Ada' })).toBeInTheDocument();
-    expect(ren().getByRole('heading', { name: 'Ren, Osaka' })).toHaveFocus();
+    expect(kai().getByRole('button', { name: 'Borrow Treat from Awa' })).toBeInTheDocument();
+    expect(kai().getByRole('heading', { name: 'Kai, Taipei' })).toHaveFocus();
   });
 });
 
@@ -212,7 +212,7 @@ describe('MissionScreen end turn', () => {
     await user.click(button('End turn anyway'));
 
     expect(screen.getByText('Turn 2')).toBeVisible();
-    expect(ren().getByText('Health 2 of 3')).toBeVisible();
+    expect(kai().getByText('Health 2 of 3')).toBeVisible();
     expect(confirmation()).not.toBeInTheDocument();
     expect(button('End turn')).toHaveFocus();
   });
@@ -229,7 +229,7 @@ describe('MissionScreen end turn', () => {
 
   it('advances only one turn on a double click', async () => {
     const user = setup();
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
 
     await user.dblClick(button('End turn'));
 
@@ -240,7 +240,7 @@ describe('MissionScreen end turn', () => {
     const user = setup();
     await user.click(button('End turn'));
 
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
 
     expect(confirmation()).not.toBeInTheDocument();
   });
@@ -249,20 +249,20 @@ describe('MissionScreen end turn', () => {
 describe('MissionScreen sync progress', () => {
   it.each<[string, GameState['links']]>([
     ['Sync: no one is linked yet', []],
-    ['Sync: Sol and Nils linked. Ada and Ren still on their own.', [['sol', 'nils']]],
-    ['Sync: Ada and Ren linked. Sol and Nils still on their own.', [['ada', 'ren']]],
+    ['Sync: Luz and Emil linked. Awa and Kai still on their own.', [['luz', 'emil']]],
+    ['Sync: Awa and Kai linked. Luz and Emil still on their own.', [['awa', 'kai']]],
     [
-      'Sync: Sol and Nils not yet linked to Ada and Ren',
+      'Sync: Luz and Emil not yet linked to Awa and Kai',
       [
-        ['ada', 'ren'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['luz', 'emil'],
       ],
     ],
     [
-      'Sync: Nils not yet linked to Ada, Ren, and Sol',
+      'Sync: Emil not yet linked to Awa, Kai, and Luz',
       [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
       ],
     ],
   ])('says "%s"', (line, links) => {
@@ -275,9 +275,9 @@ describe('MissionScreen sync progress', () => {
     const user = setup({
       ...createGame(FIRST_CONTACT),
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     });
     expect(screen.getByText('Sync: ready')).toBeVisible();
@@ -296,9 +296,9 @@ describe('MissionScreen sync progress', () => {
       ...createGame({ ...FIRST_CONTACT, syncFocus }),
       focus: syncFocus - 1,
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     });
 
@@ -315,15 +315,15 @@ describe('MissionScreen action effects', () => {
       ...createGame(FIRST_CONTACT),
       trace: 30,
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     });
 
-    const cover = ren().getByRole('button', { name: 'Take cover' });
+    const cover = kai().getByRole('button', { name: 'Take cover' });
     expect(cover).toHaveAccessibleDescription('No damage this turn');
-    expect(ren().getByText('No damage this turn')).toBeVisible();
+    expect(kai().getByText('No damage this turn')).toBeVisible();
     expect(button('Go quiet')).toHaveAccessibleDescription('Trace -15%');
     expect(screen.getByText('Trace -15%')).toBeVisible();
     expect(button('Sync')).toHaveAccessibleDescription('Everyone advances, no damage, trace +30%');
@@ -342,79 +342,79 @@ describe('MissionScreen action effects', () => {
 
 describe('MissionScreen strikes', () => {
   const start = createGame(FIRST_CONTACT);
-  const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'ada', hunterCity: 'ada' };
+  const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'awa', hunterCity: 'awa' };
 
   it('says a clear character is still about to be struck by the hunter', () => {
-    setup(withCharacter(hunted, 'ada', { stepsCleared: 3 }));
+    setup(withCharacter(hunted, 'awa', { stepsCleared: 3 }));
 
-    expect(ada().getByText('Crisis over')).toBeVisible();
-    expect(ada().getByText('Hunter strike')).toBeVisible();
+    expect(awa().getByText('Crisis over')).toBeVisible();
+    expect(awa().getByText('Hunter strike')).toBeVisible();
   });
 
   it('shows the strike where the hunter is going, not where it is', () => {
-    setup({ ...hunted, mostRecentLender: 'nils' });
+    setup({ ...hunted, mostRecentLender: 'emil' });
 
-    expect(nils().getByText('Hunter strike')).toBeVisible();
-    expect(ada().queryByText(/Hunter/)).not.toBeInTheDocument();
+    expect(emil().getByText('Hunter strike')).toBeVisible();
+    expect(awa().queryByText(/Hunter/)).not.toBeInTheDocument();
   });
 
   it('shows no hunter strike once the hunter is about to leave', async () => {
     const user = setup(hunted);
-    expect(ada().getByText('Hunter strike')).toBeVisible();
+    expect(awa().getByText('Hunter strike')).toBeVisible();
 
     await user.click(button('Go quiet'));
 
-    expect(ada().queryByText(/Hunter/)).not.toBeInTheDocument();
+    expect(awa().queryByText(/Hunter/)).not.toBeInTheDocument();
   });
 
   it('shows strikes that cover blocks, in place of the warnings', async () => {
     const user = setup({ ...hunted, turn: 2 });
-    expect(ada().getByText('Strike this turn')).toBeVisible();
+    expect(awa().getByText('Strike this turn')).toBeVisible();
 
-    await user.click(ada().getByRole('button', { name: 'Take cover' }));
+    await user.click(awa().getByRole('button', { name: 'Take cover' }));
 
-    expect(ada().getByText('Strike blocked')).toBeVisible();
-    expect(ada().getByText('Hunter blocked')).toBeVisible();
-    expect(ada().getByText('In cover')).toBeVisible();
-    expect(ada().queryByText('Strike this turn')).not.toBeInTheDocument();
-    expect(ada().queryByText('Hunter strike')).not.toBeInTheDocument();
+    expect(awa().getByText('Strike blocked')).toBeVisible();
+    expect(awa().getByText('Hunter blocked')).toBeVisible();
+    expect(awa().getByText('In cover')).toBeVisible();
+    expect(awa().queryByText('Strike this turn')).not.toBeInTheDocument();
+    expect(awa().queryByText('Hunter strike')).not.toBeInTheDocument();
   });
 
   it('shows a strike that Sync blocks', async () => {
     const user = setup({
       ...start,
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     });
 
     await user.click(button('Sync'));
 
-    expect(ren().getByText('Strike blocked')).toBeVisible();
-    expect(sol().getByText('Strike in 2 turns')).toBeVisible();
+    expect(kai().getByText('Strike blocked')).toBeVisible();
+    expect(luz().getByText('Strike in 2 turns')).toBeVisible();
   });
 
   it('shows cover in place of exposure, which it cancels', async () => {
-    const user = setup(withCharacter(start, 'nils', { activity: 'lent' }));
-    expect(nils().getByText('Exposed')).toBeVisible();
+    const user = setup(withCharacter(start, 'emil', { activity: 'lent' }));
+    expect(emil().getByText('Exposed')).toBeVisible();
 
-    await user.click(nils().getByRole('button', { name: 'Take cover' }));
+    await user.click(emil().getByRole('button', { name: 'Take cover' }));
 
-    expect(nils().getByText('In cover')).toBeVisible();
-    expect(nils().queryByText('Exposed')).not.toBeInTheDocument();
+    expect(emil().getByText('In cover')).toBeVisible();
+    expect(emil().queryByText('Exposed')).not.toBeInTheDocument();
   });
 });
 
 describe('MissionScreen clear characters and endings', () => {
   it('gives a clear character no skill buttons and no strikes', () => {
-    setup(withCharacter(createGame(FIRST_CONTACT), 'ada', { stepsCleared: 3 }));
+    setup(withCharacter(createGame(FIRST_CONTACT), 'awa', { stepsCleared: 3 }));
 
-    expect(ada().getByText('Clear')).toBeVisible();
-    expect(ada().getByText('Crisis over')).toBeVisible();
-    expect(ada().queryByText(/strike/i)).not.toBeInTheDocument();
-    expect(ada().getAllByRole('button')).toHaveLength(1);
+    expect(awa().getByText('Clear')).toBeVisible();
+    expect(awa().getByText('Crisis over')).toBeVisible();
+    expect(awa().queryByText(/strike/i)).not.toBeInTheDocument();
+    expect(awa().getAllByRole('button')).toHaveLength(1);
   });
 
   it('replaces the board and actions with the summary, keeping the header', () => {
@@ -425,7 +425,7 @@ describe('MissionScreen clear characters and endings', () => {
     expect(screen.getByText('Trace 105%')).toBeVisible();
     expect(screen.queryByText(/^Focus/)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Sync:/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Ren, Osaka' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Kai, Taipei' })).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Guidance' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'How to play',
@@ -437,7 +437,7 @@ describe('MissionScreen clear characters and endings', () => {
 describe('MissionScreen worked example', () => {
   it('can be won in six turns', async () => {
     const user = setup();
-    const act = async (get: typeof ada, name: string) => {
+    const act = async (get: typeof awa, name: string) => {
       const control = get().getByRole('button', { name });
       if (name.startsWith('Borrow')) await borrow(user, control);
       else await user.click(control);
@@ -448,34 +448,34 @@ describe('MissionScreen worked example', () => {
       expect(screen.getByText(`Turn ${String(nextTurn)}`)).toBeVisible();
     };
 
-    await act(ren, 'Use Fight');
-    await act(sol, 'Borrow Hack from Nils');
-    await act(ren, 'Take cover');
+    await act(kai, 'Use Fight');
+    await act(luz, 'Borrow Hack from Emil');
+    await act(kai, 'Take cover');
     await endTurn(15, 2);
 
-    await act(ada, 'Borrow Fight from Ren');
-    await act(sol, 'Use Slip');
-    await act(nils, 'Use Hack');
+    await act(awa, 'Borrow Fight from Kai');
+    await act(luz, 'Use Slip');
+    await act(emil, 'Use Hack');
     await endTurn(30, 3);
-    expect(ada().getByText('Health 2 of 3')).toBeVisible();
+    expect(awa().getByText('Health 2 of 3')).toBeVisible();
 
-    await act(ada, 'Use Treat');
-    await act(ren, 'Borrow Slip from Sol');
-    await act(sol, 'Take cover');
+    await act(awa, 'Use Treat');
+    await act(kai, 'Borrow Slip from Luz');
+    await act(luz, 'Take cover');
     await endTurn(45, 4);
-    expect(ren().getByText('Health 2 of 3')).toBeVisible();
+    expect(kai().getByText('Health 2 of 3')).toBeVisible();
 
     await user.click(button('Sync'));
     await endTurn(75, 5);
-    expect(sol().getByText('Hunter strike')).toBeVisible();
+    expect(luz().getByText('Hunter strike')).toBeVisible();
 
-    await act(ren, 'Use Fight');
-    await act(nils, 'Borrow Treat from Ada');
-    await act(ada, 'Take cover');
+    await act(kai, 'Use Fight');
+    await act(emil, 'Borrow Treat from Awa');
+    await act(awa, 'Take cover');
     await endTurn(90, 6);
-    expect(ada().getByText('Hunter strike')).toBeVisible();
+    expect(awa().getByText('Hunter strike')).toBeVisible();
 
-    await act(nils, 'Use Hack');
+    await act(emil, 'Use Hack');
     expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
     expect(screen.getByText('Turns taken: 6')).toBeVisible();
   });

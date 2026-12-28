@@ -7,9 +7,9 @@ import { play, withCharacter } from './testHelpers';
 import type { GameState, Link, MissionDef } from './types';
 
 const CHAIN: readonly Link[] = [
-  ['ada', 'ren'],
-  ['ren', 'sol'],
-  ['sol', 'nils'],
+  ['awa', 'kai'],
+  ['kai', 'luz'],
+  ['luz', 'emil'],
 ];
 
 function linkedGame(mission: MissionDef = FIRST_CONTACT): GameState {
@@ -17,8 +17,8 @@ function linkedGame(mission: MissionDef = FIRST_CONTACT): GameState {
 }
 
 function stepsCleared(state: GameState): number[] {
-  const { ada, ren, sol, nils } = state.characters;
-  return [ada, ren, sol, nils].map((character) => character.stepsCleared);
+  const { awa, kai, luz, emil } = state.characters;
+  return [awa, kai, luz, emil].map((character) => character.stepsCleared);
 }
 
 function sync(state: GameState): GameState {
@@ -27,19 +27,19 @@ function sync(state: GameState): GameState {
 
 describe('sync', () => {
   it('clears one step each, spends 3 Focus, adds 30 trace and sets both Sync flags', () => {
-    let start: GameState = { ...linkedGame(), trace: 15, mostRecentLender: 'ren' };
-    start = withCharacter(start, 'ada', { activity: 'acted' });
-    start = withCharacter(start, 'ren', { activity: 'lent' });
+    let start: GameState = { ...linkedGame(), trace: 15, mostRecentLender: 'kai' };
+    start = withCharacter(start, 'awa', { activity: 'acted' });
+    start = withCharacter(start, 'kai', { activity: 'lent' });
     const g = sync(start);
     expect(stepsCleared(g)).toEqual([1, 1, 1, 1]);
     expect(g.focus).toBe(0);
     expect(g.trace).toBe(45);
     expect(g.syncUsed).toBe(true);
     expect(g.syncedThisTurn).toBe(true);
-    expect(g.mostRecentLender).toBe('ren');
-    expect(g.characters.ada.activity).toBe('acted');
-    expect(g.characters.ren.activity).toBe('lent');
-    expect(g.characters.sol.activity).toBe('idle');
+    expect(g.mostRecentLender).toBe('kai');
+    expect(g.characters.awa.activity).toBe('acted');
+    expect(g.characters.kai.activity).toBe('lent');
+    expect(g.characters.luz.activity).toBe('idle');
     expect(g.outcome).toEqual({ status: 'playing' });
   });
 
@@ -54,32 +54,32 @@ describe('sync', () => {
   });
 
   it('leaves clear characters as they are', () => {
-    const g = sync(withCharacter(linkedGame(), 'ada', { stepsCleared: 3 }));
+    const g = sync(withCharacter(linkedGame(), 'awa', { stepsCleared: 3 }));
     expect(stepsCleared(g)).toEqual([3, 1, 1, 1]);
   });
 
   it('stops all damage that turn, local and hunter', () => {
-    const start: GameState = { ...linkedGame(), trace: 60, mostRecentLender: 'ren' };
-    const g = endTurn(sync(withCharacter(start, 'ren', { activity: 'lent' })));
-    expect(g.hunterCity).toBe('ren');
-    expect(g.characters.ren.health).toBe(3);
+    const start: GameState = { ...linkedGame(), trace: 60, mostRecentLender: 'kai' };
+    const g = endTurn(sync(withCharacter(start, 'kai', { activity: 'lent' })));
+    expect(g.hunterCity).toBe('kai');
+    expect(g.characters.kai.health).toBe(3);
     expect(g.turn).toBe(2);
   });
 
   it('can win the mission', () => {
-    let start = withCharacter(linkedGame(), 'ada', { stepsCleared: 3 });
-    start = withCharacter(start, 'ren', { stepsCleared: 3 });
-    start = withCharacter(start, 'sol', { stepsCleared: 2 });
-    start = withCharacter(start, 'nils', { stepsCleared: 3 });
+    let start = withCharacter(linkedGame(), 'awa', { stepsCleared: 3 });
+    start = withCharacter(start, 'kai', { stepsCleared: 3 });
+    start = withCharacter(start, 'luz', { stepsCleared: 2 });
+    start = withCharacter(start, 'emil', { stepsCleared: 3 });
     expect(sync(start).outcome).toEqual({ status: 'won' });
   });
 
   it.each([70, 75])('wins from trace %i, though that takes it to the limit or past it', (trace) => {
     let start: GameState = { ...linkedGame(), trace };
-    start = withCharacter(start, 'ada', { stepsCleared: 2 });
-    start = withCharacter(start, 'ren', { stepsCleared: 3 });
-    start = withCharacter(start, 'sol', { stepsCleared: 2 });
-    start = withCharacter(start, 'nils', { stepsCleared: 3 });
+    start = withCharacter(start, 'awa', { stepsCleared: 2 });
+    start = withCharacter(start, 'kai', { stepsCleared: 3 });
+    start = withCharacter(start, 'luz', { stepsCleared: 2 });
+    start = withCharacter(start, 'emil', { stepsCleared: 3 });
 
     const g = sync(start);
 
@@ -118,9 +118,9 @@ describe('blocked sync', () => {
 
   it('is not satisfied by three links that leave someone out', () => {
     const triangle: readonly Link[] = [
-      ['ada', 'ren'],
-      ['ada', 'sol'],
-      ['ren', 'sol'],
+      ['awa', 'kai'],
+      ['awa', 'luz'],
+      ['kai', 'luz'],
     ];
     expectBlocked({ ...linkedGame(), links: triangle }, 'Link all four characters first.');
   });

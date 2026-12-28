@@ -6,7 +6,7 @@ import { FIRST_CONTACT } from '../rules/firstContact';
 import { Mission } from './Mission';
 
 const begin = () => screen.getByRole('button', { name: 'Play without it' });
-const firstScene = () => screen.queryByRole('heading', { name: 'Ada, Lagos' });
+const firstScene = () => screen.queryByRole('heading', { name: 'Awa, Dakar' });
 
 describe('the opening briefing', () => {
   it('comes before the board, with focus on its heading', () => {
@@ -35,10 +35,10 @@ describe('the opening briefing', () => {
     render(<Mission />);
 
     expect(screen.getAllByRole('listitem').map((each) => each.textContent)).toEqual([
-      'Ada, Lagos Treat',
-      'Ren, Osaka Fight',
-      'Sol, Lima Slip',
-      'Nils, Oslo Hack',
+      'Awa, Dakar Treat',
+      'Kai, Taipei Fight',
+      'Luz, Bogotá Slip',
+      'Emil, Bern Hack',
     ]);
   });
 
@@ -62,7 +62,7 @@ describe('the opening briefing', () => {
     // Skipping the tutorial leaves its fixed mission on the board.
     await user.click(screen.getByRole('button', { name: 'Start tutorial' }));
     await user.click(screen.getByRole('button', { name: 'Skip tutorial' }));
-    // Ren is struck on turns 1, 3 and 5, so five idle turns end the mission.
+    // Kai is struck on turns 1, 3 and 5, so five idle turns end the mission.
     for (let turn = 1; turn <= 5; turn += 1) {
       await user.click(screen.getByRole('button', { name: 'End turn' }));
       await user.click(screen.getByRole('button', { name: 'End turn anyway' }));

@@ -44,14 +44,14 @@ const at = (start: string): GameState => {
 describe('the tutorial moves', () => {
   it('leave a mission on turn 6 that can be won on turn 7', () => {
     expect(after.turn).toBe(6);
-    expect(forecast(after).damage).toEqual({ ada: 0, ren: 0, sol: 0, nils: 0 });
+    expect(forecast(after).damage).toEqual({ awa: 0, kai: 0, luz: 0, emil: 0 });
     const left = { ...createSession(FIRST_CONTACT), game: after };
     const borrow = {
       type: 'play',
-      action: { type: 'borrow', actor: 'nils', lender: 'ada' },
+      action: { type: 'borrow', actor: 'emil', lender: 'awa' },
     } as const;
-    const cover = { type: 'play', action: { type: 'cover', target: 'ada' } } as const;
-    const use = { type: 'play', action: { type: 'use', actor: 'nils' } } as const;
+    const cover = { type: 'play', action: { type: 'cover', target: 'awa' } } as const;
+    const use = { type: 'play', action: { type: 'use', actor: 'emil' } } as const;
     const endTurn = { type: 'endTurn' } as const;
 
     const won = [borrow, cover, endTurn, use].reduce(sessionReducer, left).game;
@@ -118,22 +118,22 @@ describe('what the tutorial says about the game', () => {
     });
 
   it('is true of who is in danger', () => {
-    expect(due(at('You have 1 Focus left'))).toEqual(['ren']);
+    expect(due(at('You have 1 Focus left'))).toEqual(['kai']);
     expect(due(at('Your Focus is spent'))).toEqual([]);
-    expect(due(at('A new turn'))).toEqual(['ada']);
-    expect(due(at('Two people in danger'))).toEqual(['ren', 'sol']);
-    expect(forecast(at('Cover stops doubled')).damage).toEqual({ ada: 0, ren: 1, sol: 2, nils: 0 });
-    expect(due(at('Four symbols for one move'))).toEqual(['ada', 'nils']);
+    expect(due(at('A new turn'))).toEqual(['awa']);
+    expect(due(at('Two people in danger'))).toEqual(['kai', 'luz']);
+    expect(forecast(at('Cover stops doubled')).damage).toEqual({ awa: 0, kai: 1, luz: 2, emil: 0 });
+    expect(due(at('Four symbols for one move'))).toEqual(['awa', 'emil']);
     expect(due(at('Everyone moved at once'))).toEqual([]);
-    expect(due(at('Not enough yet'))).toEqual(['ren', 'sol']);
-    expect(due(at('The hunter lost you'))).toEqual(['ren']);
-    expect(due(at('Ren is out'))).toEqual([]);
+    expect(due(at('Not enough yet'))).toEqual(['kai', 'luz']);
+    expect(due(at('The hunter lost you'))).toEqual(['kai']);
+    expect(due(at('Kai is out'))).toEqual([]);
   });
 
   it('is true of the hunter', () => {
     expect(at('A new turn').hunterCity).toBeNull();
-    expect(at('The hunter has found Sol').hunterCity).toBe('sol');
-    expect(forecast(at('Not enough yet')).hunterCity).toBe('sol');
+    expect(at('The hunter has found Luz').hunterCity).toBe('luz');
+    expect(forecast(at('Not enough yet')).hunterCity).toBe('luz');
     expect(forecast(at('The hunter lost you')).hunterCity).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe('what the tutorial says about the game', () => {
     expect(at('You cleared three symbols').focus).toBe(0);
     expect(at('Sync needs').focus).toBe(0);
     expect(at('Sync used all').focus).toBe(0);
-    expect(at('Ren is out').focus).toBe(0);
+    expect(at('Kai is out').focus).toBe(0);
   });
 });
 

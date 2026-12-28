@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ActionButton } from './ActionButton';
 
-const FULL = 'Borrow Fight from Ren';
-const REASON = 'Ren has already lent this turn.';
+const FULL = 'Borrow Fight from Kai';
+const REASON = 'Kai has already lent this turn.';
 
 function setup(reason: string | null = null) {
   const onActivate = vi.fn();

@@ -64,7 +64,7 @@ export const BADGES = {
 /** How a mission ended for one person, on their picture. */
 export const FATES = { safe: 'Safe', captured: 'Captured', found: 'Found' };
 
-export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
+export const SYNC_LINE = 'Awa, Kai, Luz, and Emil breathe in at once, and eight hands move as one.';
 
 /** The consequences listed in a borrow preview. */
 export const PREVIEW = {
@@ -333,12 +333,12 @@ function captureEnding(game: GameState, captured: readonly CharacterId[]): Endin
   };
 }
 
-/** One "Ada and Ren"-style line for each linked pair. */
+/** One "Awa and Kai"-style line for each linked pair. */
 export function linkPairs({ links, mission }: GameState): string[] {
   return links.map((pair) => list(pair.map((id) => mission.characters[id].name)));
 }
 
-/** Joins "Ren takes 1 damage"-style clauses for everyone who is hurt, or `null` if nobody is. */
+/** Joins "Kai takes 1 damage"-style clauses for everyone who is hurt, or `null` if nobody is. */
 export function damageClauses(
   state: GameState,
   damage: Record<CharacterId, number>,
@@ -362,10 +362,10 @@ export function describeTurn(before: GameState, after: GameState): string {
   const damage = damageClauses(
     after,
     {
-      ada: lostHealth('ada'),
-      ren: lostHealth('ren'),
-      sol: lostHealth('sol'),
-      nils: lostHealth('nils'),
+      awa: lostHealth('awa'),
+      kai: lostHealth('kai'),
+      luz: lostHealth('luz'),
+      emil: lostHealth('emil'),
     },
     'took',
   );

@@ -7,11 +7,11 @@ import { play } from './testHelpers';
 import { CHARACTER_IDS, type GameState, type MissionDef } from './types';
 
 function summary(state: GameState) {
-  const { ada, ren, sol, nils } = state.characters;
+  const { awa, kai, luz, emil } = state.characters;
   return {
     turn: state.turn,
     trace: state.trace,
-    health: [ada.health, ren.health, sol.health, nils.health],
+    health: [awa.health, kai.health, luz.health, emil.health],
     hunter: state.hunterCity,
     outcome: state.outcome.status,
   };
@@ -26,9 +26,9 @@ describe('the worked example', () => {
     };
 
     playTurn(
-      { type: 'use', actor: 'ren' },
-      { type: 'borrow', actor: 'sol', lender: 'nils' },
-      { type: 'cover', target: 'ren' },
+      { type: 'use', actor: 'kai' },
+      { type: 'borrow', actor: 'luz', lender: 'emil' },
+      { type: 'cover', target: 'kai' },
     );
     expect(summary(g)).toEqual({
       turn: 2,
@@ -39,9 +39,9 @@ describe('the worked example', () => {
     });
 
     playTurn(
-      { type: 'borrow', actor: 'ada', lender: 'ren' },
-      { type: 'use', actor: 'sol' },
-      { type: 'use', actor: 'nils' },
+      { type: 'borrow', actor: 'awa', lender: 'kai' },
+      { type: 'use', actor: 'luz' },
+      { type: 'use', actor: 'emil' },
     );
     expect(summary(g)).toEqual({
       turn: 3,
@@ -52,9 +52,9 @@ describe('the worked example', () => {
     });
 
     playTurn(
-      { type: 'use', actor: 'ada' },
-      { type: 'borrow', actor: 'ren', lender: 'sol' },
-      { type: 'cover', target: 'sol' },
+      { type: 'use', actor: 'awa' },
+      { type: 'borrow', actor: 'kai', lender: 'luz' },
+      { type: 'cover', target: 'luz' },
     );
     expect(summary(g)).toEqual({
       turn: 4,
@@ -69,30 +69,30 @@ describe('the worked example', () => {
       turn: 5,
       trace: 75,
       health: [2, 2, 3, 3],
-      hunter: 'sol',
+      hunter: 'luz',
       outcome: 'playing',
     });
 
     playTurn(
-      { type: 'use', actor: 'ren' },
-      { type: 'borrow', actor: 'nils', lender: 'ada' },
-      { type: 'cover', target: 'ada' },
+      { type: 'use', actor: 'kai' },
+      { type: 'borrow', actor: 'emil', lender: 'awa' },
+      { type: 'cover', target: 'awa' },
     );
     expect(summary(g)).toEqual({
       turn: 6,
       trace: 90,
       health: [2, 2, 3, 3],
-      hunter: 'ada',
+      hunter: 'awa',
       outcome: 'playing',
     });
 
     // The last move wins at once, so turn 6 never ends.
-    g = play(g, { type: 'use', actor: 'nils' });
+    g = play(g, { type: 'use', actor: 'emil' });
     expect(summary(g)).toEqual({
       turn: 6,
       trace: 90,
       health: [2, 2, 3, 3],
-      hunter: 'ada',
+      hunter: 'awa',
       outcome: 'won',
     });
   });
@@ -154,7 +154,7 @@ describe('without borrowing', () => {
   it('cannot be won', () => {
     const states = reachableStates(FIRST_CONTACT, Object.values(WITHOUT_BORROWING).flat());
 
-    // Ren and Nils can each clear their first step alone, so the search did play the game.
+    // Kai and Emil can each clear their first step alone, so the search did play the game.
     const most = states.reduce((max, state) => Math.max(max, totalStepsCleared(state)), 0);
     expect(most).toBe(2);
     expect(states.filter((state) => state.outcome.status === 'won')).toEqual([]);

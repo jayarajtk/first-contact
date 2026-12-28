@@ -60,13 +60,13 @@ describe('currentStep', () => {
   });
 
   it('moves on as steps are cleared', () => {
-    const g = withStepsCleared(createGame(FIRST_CONTACT), 'ren', 2);
-    expect(currentStep(g, 'ren')).toBe('treat');
+    const g = withStepsCleared(createGame(FIRST_CONTACT), 'kai', 2);
+    expect(currentStep(g, 'kai')).toBe('treat');
   });
 
   it('is null when every step is cleared', () => {
-    const g = withStepsCleared(createGame(FIRST_CONTACT), 'ada', 3);
-    expect(currentStep(g, 'ada')).toBeNull();
+    const g = withStepsCleared(createGame(FIRST_CONTACT), 'awa', 3);
+    expect(currentStep(g, 'awa')).toBeNull();
   });
 });
 
@@ -79,10 +79,10 @@ describe('FIRST_CONTACT', () => {
   });
 
   it.each([
-    ['ada', [2, 4, 6, 8, 10, 12]],
-    ['ren', [1, 3, 5, 7, 9, 11]],
-    ['sol', [3, 6, 9, 12]],
-    ['nils', [4, 8, 12]],
+    ['awa', [2, 4, 6, 8, 10, 12]],
+    ['kai', [1, 3, 5, 7, 9, 11]],
+    ['luz', [3, 6, 9, 12]],
+    ['emil', [4, 8, 12]],
   ] as const)('strikes %s on the turns in the spec', (id, expected) => {
     const { strikeEvery, strikeOffset } = FIRST_CONTACT.characters[id];
     const turns = Array.from({ length: 12 }, (_, i) => i + 1);

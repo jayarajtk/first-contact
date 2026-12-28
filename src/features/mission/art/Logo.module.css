@@ -1,0 +1,34 @@
+/* As tall as the words beside it. */
+.logo {
+  display: block;
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  forced-color-adjust: none;
+}
+
+.treat {
+  fill: var(--skill-treat);
+}
+
+.fight {
+  fill: var(--skill-fight);
+}
+
+.slip {
+  fill: var(--skill-slip);
+}
+
+.hack {
+  fill: var(--skill-hack);
+}
+
+/* The side away from the light. */
+.shade {
+  fill: var(--ink);
+  opacity: 0.25;
+}
+
+.light {
+  fill: #ffffff;
+}

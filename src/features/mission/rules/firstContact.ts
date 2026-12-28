@@ -6,36 +6,36 @@ export const FIRST_CONTACT: MissionDef = {
   target: null,
   telling: 0,
   characters: {
-    ada: {
-      name: 'Ada',
-      city: 'Lagos',
+    awa: {
+      name: 'Awa',
+      city: 'Dakar',
       skill: 'treat',
       crisis: 'clinic',
       steps: ['fight', 'treat', 'hack'],
       strikeEvery: 2,
       strikeOffset: 0,
     },
-    ren: {
-      name: 'Ren',
-      city: 'Osaka',
+    kai: {
+      name: 'Kai',
+      city: 'Taipei',
       skill: 'fight',
       crisis: 'match',
       steps: ['fight', 'slip', 'treat', 'fight'],
       strikeEvery: 2,
       strikeOffset: 1,
     },
-    sol: {
-      name: 'Sol',
-      city: 'Lima',
+    luz: {
+      name: 'Luz',
+      city: 'Bogotá',
       skill: 'slip',
       crisis: 'vault',
       steps: ['hack', 'slip', 'fight'],
       strikeEvery: 3,
       strikeOffset: 0,
     },
-    nils: {
-      name: 'Nils',
-      city: 'Oslo',
+    emil: {
+      name: 'Emil',
+      city: 'Bern',
       skill: 'hack',
       crisis: 'building',
       steps: ['hack', 'slip', 'treat', 'hack'],

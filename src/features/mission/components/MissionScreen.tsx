@@ -1,6 +1,7 @@
 import { useEffect, useId, useReducer, useRef, useState, type JSX } from 'react';
 import { flushSync } from 'react-dom';
 import { Icon } from '../art/Icon';
+import { Logo } from '../art/Logo';
 import { Person } from '../art/Person';
 import {
   describeForecast,
@@ -309,7 +310,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     >
       <header className={styles.header}>
         <div className={styles.titles}>
-          <h1 className={styles.title}>{game.mission.title}</h1>
+          <h1 className={styles.title}>
+            <Logo />
+            <span className={styles.name}>{game.mission.title}</span>
+          </h1>
           {/* Escape should close only the help, so no preview or question stays open under it. */}
           <div
             className={styles.controls}
@@ -394,7 +398,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             <LinkLines
               game={game}
               beam={preview?.beam ?? shown.effects.beam}
-              syncing={shown.effects.moves.ada === 'sync'}
+              syncing={shown.effects.moves.awa === 'sync'}
             />
           </div>
           <p

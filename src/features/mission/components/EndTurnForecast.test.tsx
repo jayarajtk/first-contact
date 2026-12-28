@@ -28,42 +28,42 @@ function expectForecast(text: string): void {
 describe('the forecast beside End turn', () => {
   it('says who would be hurt, and changes with every move', async () => {
     const user = setup();
-    expectForecast('If you end the turn now: Ren takes 1 damage.');
+    expectForecast('If you end the turn now: Kai takes 1 damage.');
 
-    await user.click(scene('Ren, Osaka').getByRole('button', { name: 'Take cover' }));
+    await user.click(scene('Kai, Taipei').getByRole('button', { name: 'Take cover' }));
     expectForecast('If you end the turn now: nobody is hurt.');
 
     await user.click(button('Undo'));
-    expectForecast('If you end the turn now: Ren takes 1 damage.');
+    expectForecast('If you end the turn now: Kai takes 1 damage.');
   });
 
   it('stays after a borrow is confirmed', async () => {
     const user = setup({ ...start, trace: 45 });
 
-    await user.click(scene('Sol, Lima').getByRole('button', { name: 'Borrow Hack from Nils' }));
+    await user.click(scene('Luz, Bogotá').getByRole('button', { name: 'Borrow Hack from Emil' }));
     await user.click(button('Confirm'));
 
     expectForecast(
-      'If you end the turn now: Ren takes 1 damage and Nils takes 2 damage. ' +
-        'The hunter will go to Oslo.',
+      'If you end the turn now: Kai takes 1 damage and Emil takes 2 damage. ' +
+        'The hunter will go to Bern.',
     );
   });
 
   it.each<[string, Partial<GameState>]>([
-    ['The hunter will stay in Lagos.', { trace: 60, mostRecentLender: 'ada' }],
-    ['The hunter will go to Lima.', { trace: 60, mostRecentLender: 'sol' }],
-    ['The hunter will leave Lagos.', { trace: 45, mostRecentLender: 'ada' }],
+    ['The hunter will stay in Dakar.', { trace: 60, mostRecentLender: 'awa' }],
+    ['The hunter will go to Bogotá.', { trace: 60, mostRecentLender: 'luz' }],
+    ['The hunter will leave Dakar.', { trace: 45, mostRecentLender: 'awa' }],
   ])('says "%s"', (sentence, changes) => {
-    setup({ ...start, hunterCity: 'ada', ...changes });
+    setup({ ...start, hunterCity: 'awa', ...changes });
 
     expect(button('End turn')).toHaveAccessibleDescription(new RegExp(sentence));
   });
 
   it('says who would be captured, and that it loses the mission', () => {
-    setup(withCharacter(start, 'ren', { health: 1 }));
+    setup(withCharacter(start, 'kai', { health: 1 }));
 
     expectForecast(
-      'If you end the turn now: Ren takes 1 damage and is captured. That loses the mission.',
+      'If you end the turn now: Kai takes 1 damage and is captured. That loses the mission.',
     );
   });
 
@@ -72,9 +72,9 @@ describe('the forecast beside End turn', () => {
       ...start,
       trace: 75,
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     };
     const warning =
@@ -86,7 +86,7 @@ describe('the forecast beside End turn', () => {
     expectForecast(warning);
     // The warning gives the trace, so the Sync result leaves it out.
     expect(screen.getByRole('status').textContent).toBe(
-      `${SYNC_LINE} Ada, Ren, Sol, and Nils advanced. ${warning}`,
+      `${SYNC_LINE} Awa, Kai, Luz, and Emil advanced. ${warning}`,
     );
 
     await user.click(button('End turn'));

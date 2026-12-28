@@ -56,8 +56,8 @@ describe('story sentences', () => {
   });
 
   it.each([0, 1] as const)('does not repeat one when a skill is borrowed twice', (telling) => {
-    const mission = missionWith('ada', { steps: ['fight', 'hack', 'fight'] }, telling);
-    expect(borrowLine(mission, 'ada', 0)).not.toBe(borrowLine(mission, 'ada', 2));
+    const mission = missionWith('awa', { steps: ['fight', 'hack', 'fight'] }, telling);
+    expect(borrowLine(mission, 'awa', 0)).not.toBe(borrowLine(mission, 'awa', 2));
   });
 
   it('names all four in one short sentence for Sync', () => {
@@ -67,9 +67,9 @@ describe('story sentences', () => {
     }
   });
 
-  it('uses the given line for Ada borrowing Fight', () => {
-    expect(borrowLine(FIRST_CONTACT, 'ada', 0)).toBe(
-      "Ada's hands close into fists she never learned to make.",
+  it('uses the given line for Awa borrowing Fight', () => {
+    expect(borrowLine(FIRST_CONTACT, 'awa', 0)).toBe(
+      "Awa's hands close into fists she never learned to make.",
     );
   });
 
@@ -82,7 +82,7 @@ describe('story sentences', () => {
   });
 
   it('has none for a skill the character already has', () => {
-    expect(() => borrowLine(FIRST_CONTACT, 'ada', 1)).toThrow('No story sentence');
+    expect(() => borrowLine(FIRST_CONTACT, 'awa', 1)).toThrow('No story sentence');
   });
 });
 
@@ -93,29 +93,29 @@ describe('retell', () => {
 
   it('tells up to three moments in order', () => {
     expect(told()).toEqual([]);
-    expect(told(borrowed('sol', 0), borrowed('ada', 0))).toEqual([line('sol', 0), line('ada', 0)]);
+    expect(told(borrowed('luz', 0), borrowed('awa', 0))).toEqual([line('luz', 0), line('awa', 0)]);
   });
 
   it('takes the first, one between and the last of many', () => {
     const many = [
-      borrowed('sol', 0),
-      borrowed('ada', 0),
-      borrowed('ren', 1),
-      borrowed('nils', 1),
-      borrowed('sol', 2),
+      borrowed('luz', 0),
+      borrowed('awa', 0),
+      borrowed('kai', 1),
+      borrowed('emil', 1),
+      borrowed('luz', 2),
     ];
-    expect(told(...many)).toEqual([line('sol', 0), line('ren', 1), line('sol', 2)]);
+    expect(told(...many)).toEqual([line('luz', 0), line('kai', 1), line('luz', 2)]);
   });
 
   it('never leaves Sync out', () => {
     const sync: Moment = { type: 'sync' };
-    const others = [borrowed('ada', 0), borrowed('ren', 1), borrowed('nils', 1)];
-    expect(told(borrowed('sol', 0), sync, ...others)).toEqual([
-      line('sol', 0),
+    const others = [borrowed('awa', 0), borrowed('kai', 1), borrowed('emil', 1)];
+    expect(told(borrowed('luz', 0), sync, ...others)).toEqual([
+      line('luz', 0),
       SYNC_LINE,
-      line('nils', 1),
+      line('emil', 1),
     ]);
-    expect(told(borrowed('sol', 0), ...others, sync)).toContain(SYNC_LINE);
+    expect(told(borrowed('luz', 0), ...others, sync)).toContain(SYNC_LINE);
   });
 });
 
@@ -128,17 +128,17 @@ describe('describeTurn', () => {
   });
 
   it('names one or several hurt characters', () => {
-    const ren = withCharacter(next, 'ren', { health: 2 });
-    expect(describeTurn(before, ren)).toBe('Turn 2. Ren took 1 damage.');
-    expect(describeTurn(before, withCharacter(ren, 'nils', { health: 1 }))).toBe(
-      'Turn 2. Ren took 1 damage and Nils took 2 damage.',
+    const kai = withCharacter(next, 'kai', { health: 2 });
+    expect(describeTurn(before, kai)).toBe('Turn 2. Kai took 1 damage.');
+    expect(describeTurn(before, withCharacter(kai, 'emil', { health: 1 }))).toBe(
+      'Turn 2. Kai took 1 damage and Emil took 2 damage.',
     );
   });
 
   it.each<[GameState['hunterCity'], GameState['hunterCity'], string]>([
-    [null, 'sol', 'The hunter is in Lima.'],
-    ['sol', 'ada', 'The hunter moved from Lima to Lagos.'],
-    ['sol', null, 'The hunter left Lima.'],
+    [null, 'luz', 'The hunter is in Bogotá.'],
+    ['luz', 'awa', 'The hunter moved from Bogotá to Dakar.'],
+    ['luz', null, 'The hunter left Bogotá.'],
   ])('reports the hunter going from %s to %s', (from, to, sentence) => {
     expect(describeTurn({ ...before, hunterCity: from }, { ...next, hunterCity: to })).toBe(
       `Turn 2. Nobody was hurt. ${sentence}`,
@@ -146,7 +146,7 @@ describe('describeTurn', () => {
   });
 
   it('does not repeat a hunter that stayed', () => {
-    const hunted: GameState = { ...before, hunterCity: 'sol' };
+    const hunted: GameState = { ...before, hunterCity: 'luz' };
     expect(describeTurn(hunted, { ...hunted, turn: 2 })).toBe('Turn 2. Nobody was hurt.');
   });
 });

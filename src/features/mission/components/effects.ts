@@ -88,7 +88,7 @@ function moveEffects(before: GameState, action: PlayerAction): Partial<Effects> 
       };
     }
     case 'sync':
-      return { moves: { ada: 'sync', ren: 'sync', sol: 'sync', nils: 'sync' } };
+      return { moves: { awa: 'sync', kai: 'sync', luz: 'sync', emil: 'sync' } };
     case 'quiet':
       return { quiet: true };
     case 'cover':

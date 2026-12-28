@@ -41,10 +41,10 @@ do not use them again for a full session if you can avoid it.
 1. Press **Start tutorial** and then **Skip tutorial** yourself. That always gives the same turn 1,
    which **Play without it** does not. Do not touch anything else.
 2. Show the screen for ten seconds, then cover it.
-3. Ask: "Who is in danger right now?" and then "Who can help Ada?"
+3. Ask: "Who is in danger right now?" and then "Who can help Awa?"
 4. Write down the answers. Do not say whether they are right.
 
-The answer to both is **Ren**. The pictures work if at least 3 of the 5 people say so both times.
+The answer to both is **Kai**. The pictures work if at least 3 of the 5 people say so both times.
 
 ## Running a session (about 30 minutes)
 

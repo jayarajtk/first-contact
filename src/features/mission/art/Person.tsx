@@ -28,7 +28,7 @@ const ARMS_DOWN = (
 );
 
 const LOOKS: Record<CharacterId, Look> = {
-  ada: {
+  awa: {
     skin: '#8a5a3c',
     trousers: '#e9f6ff',
     head: (
@@ -48,7 +48,7 @@ const LOOKS: Record<CharacterId, Look> = {
       </>
     ),
   },
-  ren: {
+  kai: {
     skin: '#f0c39a',
     trousers: '#2a2f45',
     head: (
@@ -71,7 +71,7 @@ const LOOKS: Record<CharacterId, Look> = {
     ),
     extra: <path d="M20 74h24v5H20z" fill="#ffffff" />,
   },
-  sol: {
+  luz: {
     skin: '#c98c62',
     trousers: '#3a3048',
     head: (
@@ -92,7 +92,7 @@ const LOOKS: Record<CharacterId, Look> = {
       </>
     ),
   },
-  nils: {
+  emil: {
     skin: '#f1c9a5',
     trousers: '#3b4a63',
     head: (

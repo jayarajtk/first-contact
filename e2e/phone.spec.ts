@@ -11,7 +11,7 @@ const SIZES = [
   // A phone on its side with the browser's own bars showing.
   { width: 667, height: 331 },
 ];
-const NAMES = ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo'];
+const NAMES = ['Awa, Dakar', 'Kai, Taipei', 'Luz, Bogotá', 'Emil, Bern'];
 
 test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true });
 
@@ -100,37 +100,37 @@ for (const viewport of SIZES) {
       };
 
       await button(page, 'Use Fight').tap();
-      await borrow(page, 'Sol', 'Borrow Hack from Nils');
+      await borrow(page, 'Luz', 'Borrow Hack from Emil');
       await steady();
-      await show(page, 'Ren');
+      await show(page, 'Kai');
       await button(page, 'Take cover').tap();
       await button(page, 'End turn').tap();
       await expectAllInReach(page);
       await steady();
-      await borrow(page, 'Ada', 'Borrow Fight from Ren');
-      await show(page, 'Sol');
+      await borrow(page, 'Awa', 'Borrow Fight from Kai');
+      await show(page, 'Luz');
       await button(page, 'Use Slip').tap();
-      await show(page, 'Nils');
+      await show(page, 'Emil');
       await button(page, 'Use Hack').tap();
       await button(page, 'End turn').tap();
-      await show(page, 'Ada');
+      await show(page, 'Awa');
       await button(page, 'Use Treat').tap();
-      await borrow(page, 'Ren', 'Borrow Slip from Sol');
-      await show(page, 'Sol');
+      await borrow(page, 'Kai', 'Borrow Slip from Luz');
+      await show(page, 'Luz');
       await button(page, 'Take cover').tap();
       await button(page, 'End turn').tap();
       await steady();
       await button(page, 'Sync').tap();
       await button(page, 'End turn').tap();
       await steady();
-      await show(page, 'Ren');
+      await show(page, 'Kai');
       await button(page, 'Use Fight').tap();
-      await borrow(page, 'Nils', 'Borrow Treat from Ada');
-      await show(page, 'Ada');
+      await borrow(page, 'Emil', 'Borrow Treat from Awa');
+      await show(page, 'Awa');
       await button(page, 'Take cover').tap();
       await steady();
       await button(page, 'End turn').tap();
-      await show(page, 'Nils');
+      await show(page, 'Emil');
       await button(page, 'Use Hack').tap();
       await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
       await expect(button(page, 'New mission')).toBeInViewport({ ratio: 0.98 });
@@ -144,8 +144,8 @@ for (const viewport of SIZES) {
         await button(page, 'End turn').tap();
         await button(page, 'End turn anyway').tap();
       }
-      await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
-      await expect(page.locator('[data-fate="captured"]')).toContainText('Ren, Osaka');
+      await expect(page.getByRole('heading', { name: 'Kai was captured' })).toBeVisible();
+      await expect(page.locator('[data-fate="captured"]')).toContainText('Kai, Taipei');
       for (const name of ['Try again', 'New mission']) {
         await expect(button(page, name)).toBeInViewport({ ratio: 0.98 });
       }
@@ -160,8 +160,8 @@ for (const viewport of SIZES) {
       page,
     }) => {
       await begin(page);
-      await show(page, 'Sol');
-      await button(page, 'Borrow Hack from Nils').tap();
+      await show(page, 'Luz');
+      await button(page, 'Borrow Hack from Emil').tap();
 
       const panel = await boxOf(page.getByRole('dialog'));
       for (const name of NAMES) {
@@ -173,13 +173,13 @@ for (const viewport of SIZES) {
       const line = await boxOf(page.locator('main svg line[data-preview="true"]'));
       const person = (name: string) =>
         boxOf(page.getByRole('region', { name }).locator('svg[data-crop="body"]'));
-      const [sol, nils] = [await person('Sol, Lima'), await person('Nils, Oslo')];
+      const [luz, emil] = [await person('Luz, Bogotá'), await person('Emil, Bern')];
       // Half of the line's thickness shows past each end.
       const middles = [line.x + 5, line.x + line.width - 5];
-      expect(Math.abs((middles[0] ?? 0) - (sol.x + sol.width / 2))).toBeLessThan(2);
-      expect(Math.abs((middles[1] ?? 0) - (nils.x + nils.width / 2))).toBeLessThan(2);
-      expect(line.y).toBeGreaterThan(sol.y);
-      expect(line.y).toBeLessThan(sol.y + sol.height);
+      expect(Math.abs((middles[0] ?? 0) - (luz.x + luz.width / 2))).toBeLessThan(2);
+      expect(Math.abs((middles[1] ?? 0) - (emil.x + emil.width / 2))).toBeLessThan(2);
+      expect(line.y).toBeGreaterThan(luz.y);
+      expect(line.y).toBeLessThan(luz.y + luz.height);
       await expectNoViolations(page);
     });
 
@@ -216,8 +216,8 @@ for (const viewport of SIZES) {
 
     test('a second tap on Confirm never presses what was under it', async ({ page }) => {
       await begin(page);
-      await show(page, 'Sol');
-      await button(page, 'Borrow Hack from Nils').tap();
+      await show(page, 'Luz');
+      await button(page, 'Borrow Hack from Emil').tap();
       const confirm = await boxOf(button(page, 'Confirm'));
       const [x, y] = [confirm.x + confirm.width / 2, confirm.y + confirm.height / 2];
 
@@ -240,7 +240,7 @@ for (const viewport of SIZES) {
           each.after(copy);
           copy.append(
             each.dataset.loses === 'true'
-              ? ' Ren takes 1 damage and is captured, and Sol takes 1 damage and is captured. The hunter will go to Lima.'
+              ? ' Kai takes 1 damage and is captured, and Luz takes 1 damage and is captured. The hunter will go to Bogotá.'
               : '',
           );
           const over = copy.scrollHeight - copy.clientHeight;
@@ -296,7 +296,7 @@ for (const viewport of SIZES) {
       await button(page, 'Skip tutorial').tap();
       await button(page, 'Take cover').tap();
       await button(page, 'Take cover').tap({ force: true });
-      await expectReadable('Ren is already in cover.');
+      await expectReadable('Kai is already in cover.');
     });
 
     test('names, hearts, skills and badges stay clear of each other', async ({ page }) => {
@@ -326,7 +326,7 @@ for (const viewport of SIZES) {
       await expect(tip).toBeInViewport({ ratio: 1 });
       await expectNoViolations(page);
       // A touch has no way to point away, so a tap anywhere else puts the reason away.
-      await show(page, 'Ada');
+      await show(page, 'Awa');
       await expect(tip).toHaveCount(0);
     });
   });
@@ -366,26 +366,26 @@ test.describe('on a tablet that is turned', () => {
 
   test('a borrow keeps its borrower, and Cancel gives the focus back', async ({ page }) => {
     await begin(page);
-    await button(page, 'Borrow Hack from Nils').tap();
+    await button(page, 'Borrow Hack from Emil').tap();
     await page.setViewportSize(upright);
 
-    await expect(button(page, "Show Sol's moves")).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, "Show Luz's moves")).toHaveAttribute('aria-pressed', 'true');
     await button(page, 'Cancel').tap();
-    await expect(button(page, 'Borrow Hack from Nils')).toBeFocused();
+    await expect(button(page, 'Borrow Hack from Emil')).toBeFocused();
   });
 
   test('the keyboard focus shows on the selected scene', async ({ page }) => {
     await page.setViewportSize(upright);
     await begin(page);
-    const ren = button(page, "Show Ren's moves");
-    const outline = () => ren.evaluate((each) => getComputedStyle(each).outlineColor);
+    const kai = button(page, "Show Kai's moves");
+    const outline = () => kai.evaluate((each) => getComputedStyle(each).outlineColor);
     const before = await outline();
     for (let presses = 0; presses < 20; presses += 1) {
-      if (await ren.evaluate((each) => each === document.activeElement)) break;
+      if (await kai.evaluate((each) => each === document.activeElement)) break;
       await page.keyboard.press('Tab');
     }
 
-    await expect(ren).toBeFocused();
+    await expect(kai).toBeFocused();
     expect(await outline()).not.toBe(before);
   });
 });

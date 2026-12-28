@@ -3,27 +3,27 @@ import { linkGroups } from './links';
 
 describe('linkGroups', () => {
   it('puts every character alone when there are no links', () => {
-    expect(linkGroups([])).toEqual([['ada'], ['ren'], ['sol'], ['nils']]);
+    expect(linkGroups([])).toEqual([['awa'], ['kai'], ['luz'], ['emil']]);
   });
 
   it('keeps two separate pairs apart', () => {
     expect(
       linkGroups([
-        ['sol', 'nils'],
-        ['ada', 'ren'],
+        ['luz', 'emil'],
+        ['awa', 'kai'],
       ]),
     ).toEqual([
-      ['ada', 'ren'],
-      ['sol', 'nils'],
+      ['awa', 'kai'],
+      ['luz', 'emil'],
     ]);
   });
 
   it('joins characters linked through someone else', () => {
     expect(
       linkGroups([
-        ['ren', 'sol'],
-        ['ada', 'sol'],
+        ['kai', 'luz'],
+        ['awa', 'luz'],
       ]),
-    ).toEqual([['ada', 'ren', 'sol'], ['nils']]);
+    ).toEqual([['awa', 'kai', 'luz'], ['emil']]);
   });
 });

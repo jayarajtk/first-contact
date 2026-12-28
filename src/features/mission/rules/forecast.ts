@@ -21,10 +21,10 @@ export function forecast(state: GameState): Forecast {
     traceLoss,
     hunterCity,
     damage: {
-      ada: damageTo('ada'),
-      ren: damageTo('ren'),
-      sol: damageTo('sol'),
-      nils: damageTo('nils'),
+      awa: damageTo('awa'),
+      kai: damageTo('kai'),
+      luz: damageTo('luz'),
+      emil: damageTo('emil'),
     },
   };
 }

@@ -72,17 +72,17 @@ describe('the tutorial', () => {
 
     expect(pressed.filter((name) => name !== 'Next')).toEqual([
       'Use Fight',
-      'Borrow Hack from Nils',
+      'Borrow Hack from Emil',
       'Confirm',
       'Take cover',
       'End turn',
-      'Borrow Fight from Ren',
+      'Borrow Fight from Kai',
       'Confirm',
       'Use Slip',
       'Use Hack',
       'End turn',
       'Use Treat',
-      'Borrow Slip from Sol',
+      'Borrow Slip from Luz',
       'Confirm',
       'Take cover',
       'End turn',
@@ -98,8 +98,8 @@ describe('the tutorial', () => {
     await press('Finish tutorial');
 
     expect(screen.queryByRole('group', { name: 'Tutorial' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
-    expect(button('Borrow Treat from Ada')).toHaveAttribute('aria-disabled', 'false');
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
+    expect(button('Borrow Treat from Awa')).toHaveAttribute('aria-disabled', 'false');
     expect(button('Go quiet')).toHaveAttribute('aria-disabled', 'false');
   });
 
@@ -120,7 +120,7 @@ describe('the tutorial', () => {
     await press('Next');
     await press('Use Fight');
 
-    expect(screen.getByRole('status')).toHaveTextContent('Ren used Fight. Next is Slip.');
+    expect(screen.getByRole('status')).toHaveTextContent('Kai used Fight. Next is Slip.');
     expect(coach()).toHaveFocus();
     expect(coach()).toHaveAccessibleDescription(/^One symbol cleared\./);
   });
@@ -130,26 +130,26 @@ describe('the tutorial', () => {
     await press('Use Fight');
     await press('Next');
     const asked = coach().textContent;
-    await press('Borrow Hack from Nils');
+    await press('Borrow Hack from Emil');
     expect(coach()).toHaveTextContent('Press Confirm');
     expect(screen.getByRole('status')).toHaveTextContent('Trace goes up by 15%.');
 
     await press('Cancel');
 
     expect(coach().textContent).toBe(asked);
-    expect(openButtons()).toEqual(['Borrow Hack from Nils']);
+    expect(openButtons()).toEqual(['Borrow Hack from Emil']);
   });
 
   it('closes an open borrow preview when it is skipped', async () => {
     await press('Next');
     await press('Use Fight');
     await press('Next');
-    await press('Borrow Hack from Nils');
+    await press('Borrow Hack from Emil');
 
     await press('Skip tutorial');
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
   });
 
   it('can be skipped at any point, keeping the game as it is', async () => {
@@ -161,11 +161,11 @@ describe('the tutorial', () => {
     expect(screen.queryByRole('group', { name: 'Tutorial' })).not.toBeInTheDocument();
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
     expect(button('Undo')).toHaveAttribute('aria-disabled', 'false');
-    expect(scene('Ren, Osaka').getByRole('button', { name: 'Take cover' })).toHaveAttribute(
+    expect(scene('Kai, Taipei').getByRole('button', { name: 'Take cover' })).toHaveAttribute(
       'aria-disabled',
       'false',
     );
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
   });
 });
 

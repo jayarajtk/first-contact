@@ -24,10 +24,10 @@ describe('effectsOf', () => {
   it('shows who a turn hurt, and how much', () => {
     expect(effects(start, { type: 'endTurn' })).toEqual({
       ...NOTHING,
-      scenes: { ren: { type: 'hit', damage: 1, by: ['crisis'] } },
+      scenes: { kai: { type: 'hit', damage: 1, by: ['crisis'] } },
     });
-    const lent = withCharacter(start, 'ren', { activity: 'lent' });
-    expect(effects(lent, { type: 'endTurn' }).scenes.ren).toEqual({
+    const lent = withCharacter(start, 'kai', { activity: 'lent' });
+    expect(effects(lent, { type: 'endTurn' }).scenes.kai).toEqual({
       type: 'hit',
       damage: 2,
       by: ['crisis'],
@@ -35,65 +35,65 @@ describe('effectsOf', () => {
   });
 
   it('shows a strike that cover stopped, and no cover that stopped nothing', () => {
-    const covered = withCharacter(withCharacter(start, 'ren', { covered: true }), 'ada', {
+    const covered = withCharacter(withCharacter(start, 'kai', { covered: true }), 'awa', {
       covered: true,
     });
     expect(effects(covered, { type: 'endTurn' }).scenes).toEqual({
-      ren: { type: 'blocked', by: ['crisis'] },
+      kai: { type: 'blocked', by: ['crisis'] },
     });
   });
 
   it('says when the hunter struck as well', () => {
-    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'ren' };
-    expect(effects(hunted, { type: 'endTurn' }).scenes.ren).toMatchObject({
+    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'kai' };
+    expect(effects(hunted, { type: 'endTurn' }).scenes.kai).toMatchObject({
       damage: 2,
       by: ['crisis', 'hunter'],
     });
   });
 
   it('shows a beam from the lender and a cleared step for the borrower', () => {
-    expect(played(start, { type: 'borrow', actor: 'ada', lender: 'ren' })).toMatchObject({
-      scenes: { ada: { type: 'cleared' } },
-      beam: { from: 'ren', to: 'ada', skill: 'fight' },
+    expect(played(start, { type: 'borrow', actor: 'awa', lender: 'kai' })).toMatchObject({
+      scenes: { awa: { type: 'cleared' } },
+      beam: { from: 'kai', to: 'awa', skill: 'fight' },
     });
   });
 
   it('shows everyone who a Sync moved on', () => {
     const linked: GameState = {
-      ...withCharacter(start, 'nils', { stepsCleared: FIRST_CONTACT.characters.nils.steps.length }),
+      ...withCharacter(start, 'emil', { stepsCleared: FIRST_CONTACT.characters.emil.steps.length }),
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     };
-    expect(Object.keys(played(linked, { type: 'sync' }).scenes)).toEqual(['ada', 'ren', 'sol']);
+    expect(Object.keys(played(linked, { type: 'sync' }).scenes)).toEqual(['awa', 'kai', 'luz']);
   });
 
   it('shows nothing for an undo, a restart or a move that touches nobody', () => {
     expect(effects(start, { type: 'undo' })).toEqual(NOTHING);
     expect(effects(start, { type: 'restart', mission: FIRST_CONTACT })).toEqual(NOTHING);
-    expect(played(start, { type: 'cover', target: 'ren' })).toEqual({
+    expect(played(start, { type: 'cover', target: 'kai' })).toEqual({
       ...NOTHING,
-      shieldOn: 'ren',
+      shieldOn: 'kai',
     });
   });
 });
 
 describe('what arrives', () => {
   const traced: GameState = { ...start, trace: 45 };
-  const borrow: PlayerAction = { type: 'borrow', actor: 'ada', lender: 'ren' };
+  const borrow: PlayerAction = { type: 'borrow', actor: 'awa', lender: 'kai' };
 
   it('brings the hunter in once, and not again on undo', () => {
-    expect(played(traced, borrow).hunterTo).toBe('ren');
-    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'ren' };
-    expect(played(hunted, { type: 'use', actor: 'ren' }).hunterTo).toBeNull();
+    expect(played(traced, borrow).hunterTo).toBe('kai');
+    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'kai' };
+    expect(played(hunted, { type: 'use', actor: 'kai' }).hunterTo).toBeNull();
     const undone = effectsOf(start, { type: 'undo' }, hunted);
     expect(undone).toEqual(NOTHING);
   });
 
   it('raises a shield for whoever has just taken cover', () => {
-    expect(played(start, { type: 'cover', target: 'ren' }).shieldOn).toBe('ren');
+    expect(played(start, { type: 'cover', target: 'kai' }).shieldOn).toBe('kai');
   });
 });
 
@@ -102,9 +102,9 @@ describe('settled', () => {
     const struck = effects(start, { type: 'endTurn' });
     expect(settled(struck)).toEqual({
       ...NOTHING,
-      scenes: { ren: { type: 'hit', damage: 1, by: [], settled: true } },
+      scenes: { kai: { type: 'hit', damage: 1, by: [], settled: true } },
     });
-    const borrowed = played(start, { type: 'borrow', actor: 'ada', lender: 'ren' });
+    const borrowed = played(start, { type: 'borrow', actor: 'awa', lender: 'kai' });
     expect(settled(borrowed)).toEqual(NOTHING);
   });
 });
@@ -113,13 +113,13 @@ describe('who moves', () => {
   const moves = (before: GameState, action: PlayerAction) => played(before, action).moves;
 
   it('has one person use their own skill', () => {
-    expect(moves(start, { type: 'use', actor: 'ren' })).toEqual({ ren: 'fight' });
+    expect(moves(start, { type: 'use', actor: 'kai' })).toEqual({ kai: 'fight' });
   });
 
   it('has the lender and the borrower make the same move together', () => {
-    expect(moves(start, { type: 'borrow', actor: 'ada', lender: 'ren' })).toEqual({
-      ada: 'fight',
-      ren: 'fight',
+    expect(moves(start, { type: 'borrow', actor: 'awa', lender: 'kai' })).toEqual({
+      awa: 'fight',
+      kai: 'fight',
     });
   });
 
@@ -127,18 +127,18 @@ describe('who moves', () => {
     const linked: GameState = {
       ...start,
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     };
     expect(moves(linked, { type: 'sync' })).toEqual({
-      ada: 'sync',
-      ren: 'sync',
-      sol: 'sync',
-      nils: 'sync',
+      awa: 'sync',
+      kai: 'sync',
+      luz: 'sync',
+      emil: 'sync',
     });
-    expect(moves(start, { type: 'cover', target: 'ren' })).toEqual({});
+    expect(moves(start, { type: 'cover', target: 'kai' })).toEqual({});
   });
 
   it('marks going quiet, which nobody in particular does', () => {

@@ -71,7 +71,7 @@ const press = (name: string, scene = 'main') =>
 const drawn = (selector: string) => document.querySelector(selector);
 
 it('blinks the eye on going quiet, and not on undo', async () => {
-  const game = { ...createGame(FIRST_CONTACT), trace: 60, mostRecentLender: 'ren' as const };
+  const game = { ...createGame(FIRST_CONTACT), trace: 60, mostRecentLender: 'kai' as const };
   render(<MissionScreen initialSession={{ game, undoStack: [] }} />);
 
   await press('Go quiet');
@@ -79,7 +79,7 @@ it('blinks the eye on going quiet, and not on undo', async () => {
 
   await press('Undo');
   expect(drawn('[data-blink="true"]')).toBeNull();
-  // The hunter is back in Osaka, where they already were.
+  // The hunter is back in Taipei, where they already were.
   expect(drawn('[data-drawing="hunter"]')).not.toBeNull();
   expect(drawn('[data-arriving="true"]')).toBeNull();
 });

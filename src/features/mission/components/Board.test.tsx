@@ -18,8 +18,8 @@ beforeEach(() => {
 
 describe('the warnings on the board', () => {
   it('frames only the scene that is about to be struck', () => {
-    expect(scene('Ren, Osaka')).toHaveAttribute('data-imminent', 'true');
-    for (const name of ['Ada, Lagos', 'Sol, Lima', 'Nils, Oslo']) {
+    expect(scene('Kai, Taipei')).toHaveAttribute('data-imminent', 'true');
+    for (const name of ['Awa, Dakar', 'Luz, Bogotá', 'Emil, Bern']) {
       expect(scene(name)).toHaveAttribute('data-imminent', 'false');
     }
   });
@@ -31,17 +31,17 @@ describe('the warnings on the board', () => {
     };
     expect(faces()).toEqual(['fight']);
 
-    await user.click(button('Take cover', scene('Ren, Osaka')));
+    await user.click(button('Take cover', scene('Kai, Taipei')));
 
     expect(faces()).toEqual([]);
-    expect(scene('Ren, Osaka')).toHaveAttribute('data-imminent', 'false');
+    expect(scene('Kai, Taipei')).toHaveAttribute('data-imminent', 'false');
   });
 });
 
 describe('Escape with a label and a preview open', () => {
   it('closes the label first, then the preview', async () => {
-    await user.click(button('Borrow Fight from Ren'));
-    await user.hover(button('Take cover', scene('Sol, Lima')));
+    await user.click(button('Borrow Fight from Kai'));
+    await user.hover(button('Take cover', scene('Luz, Bogotá')));
 
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('Escape with a label and a preview open', () => {
   });
 
   it('closes the preview at once when nothing else is showing', async () => {
-    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Borrow Fight from Kai'));
     await user.hover(button('Cancel'));
 
     await user.keyboard('{Escape}');
@@ -61,7 +61,7 @@ describe('Escape with a label and a preview open', () => {
 
   it('closes the label before the question about ending the turn', async () => {
     await user.click(button('End turn'));
-    await user.hover(button('Take cover', scene('Sol, Lima')));
+    await user.hover(button('Take cover', scene('Luz, Bogotá')));
 
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -73,11 +73,11 @@ describe('Escape with a label and a preview open', () => {
 
 describe('cancelling a preview', () => {
   it('does not fire the last beam again', async () => {
-    await user.click(button('Borrow Hack from Nils'));
+    await user.click(button('Borrow Hack from Emil'));
     await user.click(button('Confirm'));
     expect(drawn('line[data-preview="false"]')).toBe(1);
 
-    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Borrow Fight from Kai'));
     await user.click(button('Cancel'));
 
     expect(drawn('line[data-preview]')).toBe(0);
@@ -88,7 +88,7 @@ describe('cancelling a preview', () => {
     await user.click(button('End turn'));
     expect(drawn('[data-effect="hit"]')).toBe(1);
 
-    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Borrow Fight from Kai'));
     await user.click(button('Cancel'));
 
     expect(drawn('[data-effect]')).toBe(0);

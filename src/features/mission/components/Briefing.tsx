@@ -1,5 +1,6 @@
 import { useEffect, useRef, type JSX } from 'react';
 import { Backdrop } from '../art/Backdrop';
+import { Logo } from '../art/Logo';
 import { Person } from '../art/Person';
 import { SkillSymbol } from '../art/SkillSymbol';
 import { briefing } from '../content/copy';
@@ -23,6 +24,7 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
   return (
     <main className={styles.briefing}>
       <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
+        <Logo />
         {mission.title}
       </h1>
       {briefing(mission).map((paragraph) => (

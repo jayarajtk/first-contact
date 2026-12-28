@@ -12,16 +12,16 @@ import {
   type SessionState,
 } from './sessionReducer';
 
-const adaBorrowsFromRen: SessionAction = {
+const awaBorrowsFromKai: SessionAction = {
   type: 'play',
-  action: { type: 'borrow', actor: 'ada', lender: 'ren' },
+  action: { type: 'borrow', actor: 'awa', lender: 'kai' },
 };
-const solBorrowsFromNils: SessionAction = {
+const luzBorrowsFromEmil: SessionAction = {
   type: 'play',
-  action: { type: 'borrow', actor: 'sol', lender: 'nils' },
+  action: { type: 'borrow', actor: 'luz', lender: 'emil' },
 };
-const renUsesFight: SessionAction = { type: 'play', action: { type: 'use', actor: 'ren' } };
-const coverRen: SessionAction = { type: 'play', action: { type: 'cover', target: 'ren' } };
+const kaiUsesFight: SessionAction = { type: 'play', action: { type: 'use', actor: 'kai' } };
+const coverKai: SessionAction = { type: 'play', action: { type: 'cover', target: 'kai' } };
 const goQuiet: SessionAction = { type: 'play', action: { type: 'quiet' } };
 const endTurn: SessionAction = { type: 'endTurn' };
 const undo: SessionAction = { type: 'undo' };
@@ -30,13 +30,13 @@ function run(state: SessionState, ...actions: SessionAction[]): SessionState {
   return actions.reduce(sessionReducer, state);
 }
 
-/** A session in which Ren using Fight clears the last step of the mission. */
+/** A session in which Kai using Fight clears the last step of the mission. */
 function oneStepFromWinning(): SessionState {
   const game = CHARACTER_IDS.reduce<GameState>((current, id) => {
     const { length } = FIRST_CONTACT.characters[id].steps;
-    return withCharacter(current, id, { stepsCleared: id === 'ren' ? length - 1 : length });
+    return withCharacter(current, id, { stepsCleared: id === 'kai' ? length - 1 : length });
   }, createGame(FIRST_CONTACT));
-  // Ren's last step is Fight, which is Ren's own skill.
+  // Kai's last step is Fight, which is Kai's own skill.
   return { ...createSession(FIRST_CONTACT), game };
 }
 
@@ -53,22 +53,22 @@ describe('play', () => {
   it('applies the move and remembers the game before it', () => {
     const start = createSession(FIRST_CONTACT);
 
-    const state = run(start, adaBorrowsFromRen);
+    const state = run(start, awaBorrowsFromKai);
 
-    expect(state.game.links).toEqual([['ada', 'ren']]);
+    expect(state.game.links).toEqual([['awa', 'kai']]);
     expect(state.undoStack).toEqual([start.game]);
   });
 
   it('changes nothing when a move is blocked', () => {
-    const before = run(createSession(FIRST_CONTACT), renUsesFight);
+    const before = run(createSession(FIRST_CONTACT), kaiUsesFight);
 
-    expect(run(before, renUsesFight)).toBe(before);
+    expect(run(before, kaiUsesFight)).toBe(before);
   });
 
   it('empties the undo stack on the winning move', () => {
-    const covered = run(oneStepFromWinning(), coverRen);
+    const covered = run(oneStepFromWinning(), coverKai);
 
-    const state = run(covered, renUsesFight);
+    const state = run(covered, kaiUsesFight);
 
     expect(covered.undoStack).toHaveLength(1);
     expect(state.game.outcome).toEqual({ status: 'won' });
@@ -76,7 +76,7 @@ describe('play', () => {
   });
 
   it('changes nothing after the mission ends', () => {
-    const won = run(oneStepFromWinning(), renUsesFight);
+    const won = run(oneStepFromWinning(), kaiUsesFight);
 
     expect(run(won, goQuiet)).toBe(won);
   });
@@ -84,14 +84,14 @@ describe('play', () => {
 
 describe('endTurn', () => {
   it('starts the next turn and empties the undo stack', () => {
-    const state = run(createSession(FIRST_CONTACT), renUsesFight, endTurn);
+    const state = run(createSession(FIRST_CONTACT), kaiUsesFight, endTurn);
 
     expect(state.game.turn).toBe(2);
     expect(state.undoStack).toEqual([]);
   });
 
   it('changes nothing once the mission is over', () => {
-    const won = run(oneStepFromWinning(), renUsesFight, goQuiet);
+    const won = run(oneStepFromWinning(), kaiUsesFight, goQuiet);
 
     expect(run(won, endTurn)).toBe(won);
   });
@@ -100,7 +100,7 @@ describe('endTurn', () => {
 describe('undo', () => {
   it('restores the starting game after two moves, including links and trace', () => {
     const start = createSession(FIRST_CONTACT);
-    const moved = run(start, adaBorrowsFromRen, solBorrowsFromNils);
+    const moved = run(start, awaBorrowsFromKai, luzBorrowsFromEmil);
 
     const state = run(moved, undo, undo);
 
@@ -111,9 +111,9 @@ describe('undo', () => {
   });
 
   it('takes back only the most recent move', () => {
-    const afterOne = run(createSession(FIRST_CONTACT), adaBorrowsFromRen);
+    const afterOne = run(createSession(FIRST_CONTACT), awaBorrowsFromKai);
 
-    const state = run(afterOne, solBorrowsFromNils, undo);
+    const state = run(afterOne, luzBorrowsFromEmil, undo);
 
     expect(state.game).toBe(afterOne.game);
     expect(state.undoStack).toEqual(afterOne.undoStack);
@@ -126,15 +126,15 @@ describe('undo', () => {
   });
 
   it('cannot reach back past the end of a turn', () => {
-    const state = run(createSession(FIRST_CONTACT), renUsesFight, endTurn);
+    const state = run(createSession(FIRST_CONTACT), kaiUsesFight, endTurn);
 
     expect(run(state, undo)).toBe(state);
   });
 
   it('cannot take back the winning move or any move before it', () => {
-    const covered = run(oneStepFromWinning(), coverRen);
+    const covered = run(oneStepFromWinning(), coverKai);
 
-    const won = run(covered, renUsesFight);
+    const won = run(covered, kaiUsesFight);
 
     expect(covered.undoStack).toHaveLength(1);
     expect(won.game.outcome).toEqual({ status: 'won' });
@@ -144,7 +144,7 @@ describe('undo', () => {
 
 describe('restart', () => {
   it('returns a new session for the same mission', () => {
-    const played = run(createSession(FIRST_CONTACT), adaBorrowsFromRen, endTurn, goQuiet, goQuiet);
+    const played = run(createSession(FIRST_CONTACT), awaBorrowsFromKai, endTurn, goQuiet, goQuiet);
 
     const state = run(played, { type: 'restart', mission: played.game.mission });
 
@@ -154,7 +154,7 @@ describe('restart', () => {
 
   it('can start another mission instead', () => {
     const other = { ...FIRST_CONTACT, title: 'Another' };
-    const played = run(createSession(FIRST_CONTACT), adaBorrowsFromRen);
+    const played = run(createSession(FIRST_CONTACT), awaBorrowsFromKai);
 
     expect(run(played, { type: 'restart', mission: other })).toEqual(createSession(other));
   });

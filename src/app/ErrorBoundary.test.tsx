@@ -71,6 +71,6 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(screen.getByText('Focus 3 of 3')).toBeVisible();
     expect(screen.queryByText('Something broke')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
   });
 });

@@ -6,10 +6,10 @@ import styles from './LinkLines.module.css';
 
 /** The corners of the SVG, which the stylesheet lays exactly over the four scenes' nodes. */
 const NODES: Record<CharacterId, { x: string; y: string }> = {
-  ada: { x: '0%', y: '0%' },
-  ren: { x: '100%', y: '0%' },
-  sol: { x: '0%', y: '100%' },
-  nils: { x: '100%', y: '100%' },
+  awa: { x: '0%', y: '0%' },
+  kai: { x: '100%', y: '0%' },
+  luz: { x: '0%', y: '100%' },
+  emil: { x: '100%', y: '100%' },
 };
 
 type LinkLinesProps = {

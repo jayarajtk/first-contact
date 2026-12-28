@@ -19,7 +19,7 @@ const SNOW = [
 ].join('');
 
 const PLACES: Record<CrisisId, JSX.Element> = {
-  // A clinic in Lagos, in the afternoon.
+  // A clinic in Dakar, in the afternoon.
   clinic: (
     <>
       <path d="M0 0h480v180H0z" fill="#e3ad72" />
@@ -34,7 +34,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       <path d="M294 64h50v18h-50zM294 86h50v16h-50z" fill="#e9cda2" />
     </>
   ),
-  // A back street in Osaka, at night.
+  // A back street in Taipei, at night.
   match: (
     <>
       <path d="M0 0h480v180H0z" fill="#33265a" />
@@ -50,7 +50,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       <path d="M240 74h70v6h-70z" fill="#ff7ab8" />
     </>
   ),
-  // A vault in Lima.
+  // A vault in Bogotá.
   vault: (
     <>
       <path d="M0 0h480v180H0z" fill="#48635c" />
@@ -68,7 +68,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       <path d="M0 0l60 24v122L0 180zM480 0l-60 24v122l60 34z" fill="#3a524c" />
     </>
   ),
-  // A tower block in Oslo, in snow.
+  // A tower block in Bern, in snow.
   building: (
     <>
       <path d="M0 0h480v180H0z" fill="#8cc8ee" />
@@ -127,7 +127,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       <path d="M111 58h7v5h-7zM124 58h7v5h-7zM111 68h7v5h-7zM124 68h7v5h-7z" fill="#d6e4e4" />
     </>
   ),
-  // Rooftops in Osaka, at dusk.
+  // Rooftops in Taipei, at dusk.
   rooftops: (
     <>
       <path d="M0 0h480v180H0z" fill="#5b4a8c" />
@@ -166,7 +166,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       <path d="M0 0h480v18q-40 16-80 2t-80 6-80-4-80 8-80-6-80 2z" fill="#1d1718" opacity="0.7" />
     </>
   ),
-  // A flooded tunnel under Lima.
+  // A flooded tunnel under Bogotá.
   tunnel: (
     <>
       <path d="M0 0h480v180H0z" fill="#3b4a52" />
@@ -227,7 +227,7 @@ const PLACES: Record<CrisisId, JSX.Element> = {
       />
     </>
   ),
-  // A server room in Oslo.
+  // A server room in Bern.
   serverRoom: (
     <>
       <path d="M0 0h480v180H0z" fill="#16323f" />

@@ -1,10 +1,12 @@
 import { render } from '@testing-library/react';
 import type { JSX } from 'react';
 import { describe, expect, test } from 'vitest';
+import favicon from '../../../../public/favicon.svg?raw';
 import { CRISES_OF } from '../rules/crises';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CrisisId } from '../rules/types';
 import { Backdrop } from './Backdrop';
+import { Logo } from './Logo';
 import { Person } from './Person';
 import { Hunter, Threat } from './Threat';
 
@@ -91,4 +93,12 @@ describe('red, which only ever means danger', () => {
       expect(redsIn(drawing(<Backdrop crisis={crisis} />).innerHTML), crisis).toEqual([]);
     }
   });
+});
+
+test('the tab icon has the same shapes as the logo', () => {
+  const paths = [...drawing(<Logo />).querySelectorAll('path')].map((path) =>
+    path.getAttribute('d'),
+  );
+  expect(paths).toHaveLength(6);
+  for (const path of paths) expect(favicon).toContain(`d="${String(path)}"`);
 });

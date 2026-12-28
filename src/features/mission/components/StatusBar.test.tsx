@@ -44,8 +44,8 @@ it('marks where a previewed borrow would take the trace, without claiming it', (
 it('joins the faces of people who are linked', () => {
   expect(look(start).groups).toEqual([1, 1, 1, 1]);
   const links: GameState['links'] = [
-    ['ada', 'ren'],
-    ['ren', 'sol'],
+    ['awa', 'kai'],
+    ['kai', 'luz'],
   ];
   expect(look({ ...start, links }).groups).toEqual([3, 1]);
 });

@@ -11,7 +11,7 @@ import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 import { MissionSummary } from './MissionSummary';
 
-const SOL_FIGHT = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
+const LUZ_FIGHT = "Kai's knuckles ache in Taipei as Luz's fist dents the vault door.";
 const start = createGame(FIRST_CONTACT);
 const button = (name: string) => screen.getByRole('button', { name });
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name });
@@ -20,14 +20,14 @@ function show(game: GameState): void {
   render(<MissionSummary game={game} onStart={vi.fn()} />);
 }
 
-/** The last move of a mission: Sol borrows Fight from Ren. */
+/** The last move of a mission: Luz borrows Fight from Kai. */
 function won(changes: Partial<GameState> = {}): GameState {
   let game: GameState = { ...start, turn: 6, ...changes };
-  game = withCharacter(game, 'ada', { stepsCleared: 3, health: 2 });
-  game = withCharacter(game, 'ren', { stepsCleared: 4 });
-  game = withCharacter(game, 'sol', { stepsCleared: 2 });
-  game = withCharacter(game, 'nils', { stepsCleared: 4 });
-  return play(game, { type: 'borrow', actor: 'sol', lender: 'ren' });
+  game = withCharacter(game, 'awa', { stepsCleared: 3, health: 2 });
+  game = withCharacter(game, 'kai', { stepsCleared: 4 });
+  game = withCharacter(game, 'luz', { stepsCleared: 2 });
+  game = withCharacter(game, 'emil', { stepsCleared: 4 });
+  return play(game, { type: 'borrow', actor: 'luz', lender: 'kai' });
 }
 
 describe('MissionSummary after a win', () => {
@@ -37,8 +37,8 @@ describe('MissionSummary after a win', () => {
     expect(heading('Everyone got out')).toHaveFocus();
     expect(screen.getByText('Turns taken: 6')).toBeVisible();
     const links = within(screen.getByRole('list', { name: 'Links made' }));
-    expect(links.getByRole('listitem')).toHaveTextContent('Ren and Sol');
-    expect(screen.getByText('Health left: Ada 2, Ren 3, Sol 3, Nils 3')).toBeVisible();
+    expect(links.getByRole('listitem')).toHaveTextContent('Kai and Luz');
+    expect(screen.getByText('Health left: Awa 2, Kai 3, Luz 3, Emil 3')).toBeVisible();
     expect(screen.queryByText(/Next time/)).not.toBeInTheDocument();
     expect(screen.queryByText(/already out/)).not.toBeInTheDocument();
   });
@@ -46,7 +46,7 @@ describe('MissionSummary after a win', () => {
   it('shows the four characters by name and city', () => {
     show(won());
 
-    for (const who of ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo']) {
+    for (const who of ['Awa, Dakar', 'Kai, Taipei', 'Luz, Bogotá', 'Emil, Bern']) {
       expect(screen.getByText(who)).toBeVisible();
     }
   });
@@ -61,7 +61,7 @@ describe('MissionSummary after a win', () => {
     show(won());
 
     const told = within(screen.getByRole('region', { name: 'How they did it' }));
-    expect(told.getByText(SOL_FIGHT)).toBeVisible();
+    expect(told.getByText(LUZ_FIGHT)).toBeVisible();
   });
 });
 
@@ -81,9 +81,9 @@ describe('MissionSummary pictures', () => {
   it('shows everyone safe after a win, with no dangers and the links between them', () => {
     show(won());
 
-    expect(look('ada')).toEqual({
+    expect(look('awa')).toEqual({
       fate: 'safe',
-      says: 'Ada, LagosSafe',
+      says: 'Awa, DakarSafe',
       danger: false,
       hunter: false,
     });
@@ -92,17 +92,17 @@ describe('MissionSummary pictures', () => {
   });
 
   it('shows what caught someone, and the others without a word', () => {
-    show(endTurn(withCharacter(start, 'ren', { health: 1 })));
+    show(endTurn(withCharacter(start, 'kai', { health: 1 })));
 
-    expect(look('ren')).toEqual({
+    expect(look('kai')).toEqual({
       fate: 'captured',
-      says: 'Ren, OsakaCaptured',
+      says: 'Kai, TaipeiCaptured',
       danger: true,
       hunter: false,
     });
-    expect(look('ada')).toEqual({
+    expect(look('awa')).toEqual({
       fate: 'left',
-      says: 'Ada, Lagos',
+      says: 'Awa, Dakar',
       danger: false,
       hunter: false,
     });
@@ -110,13 +110,13 @@ describe('MissionSummary pictures', () => {
   });
 
   it('shows the hunter when that is who struck, with a crisis or alone', () => {
-    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'nils' };
-    show(endTurn(withCharacter(hunted, 'nils', { health: 1 })));
-    expect(look('nils')).toMatchObject({ danger: false, hunter: true });
+    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'emil' };
+    show(endTurn(withCharacter(hunted, 'emil', { health: 1 })));
+    expect(look('emil')).toMatchObject({ danger: false, hunter: true });
     cleanup();
 
-    show(endTurn(withCharacter({ ...hunted, turn: 4 }, 'nils', { health: 1 })));
-    expect(look('nils')).toMatchObject({ danger: true, hunter: true });
+    show(endTurn(withCharacter({ ...hunted, turn: 4 }, 'emil', { health: 1 })));
+    expect(look('emil')).toMatchObject({ danger: true, hunter: true });
   });
 
   it('shows the hunter everywhere when the trace runs out', () => {
@@ -125,7 +125,7 @@ describe('MissionSummary pictures', () => {
     for (const id of CHARACTER_IDS) {
       expect(look(id)).toMatchObject({ fate: 'found', danger: false, hunter: true });
     }
-    expect(look('sol').says).toBe('Sol, LimaFound');
+    expect(look('luz').says).toBe('Luz, BogotáFound');
   });
 });
 
@@ -160,8 +160,8 @@ describe('MissionSummary advice numbers', () => {
     ).toBeVisible();
     cleanup();
 
-    const hunted: GameState = { ...start, mission, trace: 60, mostRecentLender: 'nils' };
-    show(endTurn(withCharacter(hunted, 'nils', { health: 1 })));
+    const hunted: GameState = { ...start, mission, trace: 60, mostRecentLender: 'emil' };
+    show(endTurn(withCharacter(hunted, 'emil', { health: 1 })));
 
     expect(
       screen.getByText('Next time, go quiet: below 60% trace the hunter leaves.'),
@@ -186,10 +186,10 @@ describe('MissionSummary after a capture', () => {
     withCharacter(game, id, { health: 1 });
 
   it.each<[CharacterId, number, string]>([
-    ['ada', 2, 'The armed men in the clinic reached Ada.'],
-    ['ren', 1, 'The ambush after the match caught Ren.'],
-    ['sol', 3, 'Sol ran out of air in the vault.'],
-    ['nils', 4, 'The locked-down building closed in on Nils.'],
+    ['awa', 2, 'The armed men in the clinic reached Awa.'],
+    ['kai', 1, 'The ambush after the match caught Kai.'],
+    ['luz', 3, 'Luz ran out of air in the vault.'],
+    ['emil', 4, 'The locked-down building closed in on Emil.'],
   ])('tells what happened to %s, and advises cover', (id, turn, sentence) => {
     show(endTurn(weak({ ...start, turn }, id)));
 
@@ -201,61 +201,61 @@ describe('MissionSummary after a capture', () => {
   });
 
   it('advises going quiet when the hunter alone struck', () => {
-    show(endTurn(weak(hunting('nils'), 'nils')));
+    show(endTurn(weak(hunting('emil'), 'emil')));
 
-    expect(heading('Nils was captured')).toBeVisible();
+    expect(heading('Emil was captured')).toBeVisible();
     expect(
       screen.getByText(
-        "The hunter struck Nils. That did 1 damage and took the last of Nils's health.",
+        "The hunter struck Emil. That did 1 damage and took the last of Emil's health.",
       ),
     ).toBeVisible();
     expect(advice()).toBe(quietAdvice);
   });
 
   it('advises covering the lender when the captured one was exposed', () => {
-    show(endTurn(withCharacter(hunting('sol', 3), 'sol', { activity: 'lent' })));
+    show(endTurn(withCharacter(hunting('luz', 3), 'luz', { activity: 'lent' })));
 
     expect(
       screen.getByText(
-        'Sol ran out of air in the vault. The hunter struck at the same moment. ' +
-          'Lending had left Sol exposed, which doubled the damage. ' +
-          "That did 4 damage and took the last of Sol's health.",
+        'Luz ran out of air in the vault. The hunter struck at the same moment. ' +
+          'Lending had left Luz exposed, which doubled the damage. ' +
+          "That did 4 damage and took the last of Luz's health.",
       ),
     ).toBeVisible();
     expect(advice()).toBe(lenderAdvice);
   });
 
   it('advises cover, not quiet, when both strikes hit someone who was not exposed', () => {
-    show(endTurn(weak(hunting('sol', 3), 'sol')));
+    show(endTurn(weak(hunting('luz', 3), 'luz')));
 
     expect(
       screen.getByText(
-        'Sol ran out of air in the vault. The hunter struck at the same moment. ' +
-          "That did 2 damage and took the last of Sol's health.",
+        'Luz ran out of air in the vault. The hunter struck at the same moment. ' +
+          "That did 2 damage and took the last of Luz's health.",
       ),
     ).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
 
   it('advises cover when the hunter took one and a crisis took another', () => {
-    show(endTurn(weak(weak(hunting('nils'), 'nils'), 'ren')));
+    show(endTurn(weak(weak(hunting('emil'), 'emil'), 'kai')));
 
-    expect(heading('Ren and Nils were captured')).toBeVisible();
+    expect(heading('Kai and Emil were captured')).toBeVisible();
     expect(
-      screen.getByText(/^The ambush after the match caught Ren\. .*Ren's health/),
+      screen.getByText(/^The ambush after the match caught Kai\. .*Kai's health/),
     ).toBeVisible();
-    expect(screen.getByText(/^The hunter struck Nils\. .*Nils's health/)).toBeVisible();
+    expect(screen.getByText(/^The hunter struck Emil\. .*Emil's health/)).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
 
   it('advises cover when only one of the captured was exposed', () => {
-    const game = withCharacter(weak(hunting('nils'), 'ren'), 'nils', {
+    const game = withCharacter(weak(hunting('emil'), 'kai'), 'emil', {
       health: 1,
       activity: 'lent',
     });
     show(endTurn(game));
 
-    expect(heading('Ren and Nils were captured')).toBeVisible();
+    expect(heading('Kai and Emil were captured')).toBeVisible();
     expect(advice()).toBe(coverAdvice);
   });
 });
@@ -265,49 +265,49 @@ describe('MissionSummary in the mission', () => {
 
   it('announces a loss by focus alone', async () => {
     const user = userEvent.setup();
-    const game = withCharacter(start, 'ren', { health: 1 });
+    const game = withCharacter(start, 'kai', { health: 1 });
     render(<MissionScreen initialSession={{ ...createSession(FIRST_CONTACT), game }} />);
 
     await user.click(button('End turn'));
     await user.click(button('End turn anyway'));
 
-    expect(heading('Ren was captured')).toHaveFocus();
+    expect(heading('Kai was captured')).toHaveFocus();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('starts over on Try again, with the hints back and nothing left behind', async () => {
     const user = userEvent.setup();
     render(<MissionScreen />);
-    const ren = () => within(screen.getByRole('region', { name: 'Ren, Osaka' }));
+    const kai = () => within(screen.getByRole('region', { name: 'Kai, Taipei' }));
 
     await user.click(dismissHint());
     await user.click(
-      within(screen.getByRole('region', { name: 'Sol, Lima' })).getByRole('button', {
-        name: 'Borrow Hack from Nils',
+      within(screen.getByRole('region', { name: 'Luz, Bogotá' })).getByRole('button', {
+        name: 'Borrow Hack from Emil',
       }),
     );
     await user.click(button('Confirm'));
-    // Ren is struck on turns 1, 3 and 5, so five quiet turns end the mission.
+    // Kai is struck on turns 1, 3 and 5, so five quiet turns end the mission.
     await user.click(button('End turn'));
     await user.click(dismissHint());
     for (let turn = 2; turn <= 5; turn += 1) {
       await user.click(button('End turn'));
       await user.click(button('End turn anyway'));
     }
-    expect(heading('Ren was captured')).toHaveFocus();
+    expect(heading('Kai was captured')).toHaveFocus();
 
     await user.click(button('Try again'));
 
     expect(screen.getByText('Turn 1')).toBeVisible();
     expect(screen.getByText('Trace 0%')).toBeVisible();
-    expect(ren().getByText('Health 3 of 3')).toBeVisible();
+    expect(kai().getByText('Health 3 of 3')).toBeVisible();
     expect(screen.getByText(HINTS[1])).toBeVisible();
-    expect(screen.queryByText(/Nils murmurs/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Emil murmurs/)).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
     await user.click(button('End turn'));
     expect(screen.getByText(HINTS[2])).toBeVisible();
   });
@@ -341,7 +341,7 @@ describe('what to play next', () => {
     render(<MissionScreen initialSession={{ game: lost, undoStack: [] }} />);
     await user.click(button('New mission'));
     expect(steps()).not.toEqual(first);
-    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Awa, Dakar' })).toHaveFocus();
   });
 
   it('offers only a new mission after a win', () => {
@@ -357,12 +357,12 @@ describe('what to play next', () => {
 
 describe('MissionSummary story', () => {
   const summary = () => within(screen.getByRole('region', { name: 'Everyone got out' }));
-  const nearlyOut = (sol: number, links: GameState['links'] = []): GameState => {
+  const nearlyOut = (luz: number, links: GameState['links'] = []): GameState => {
     let game: GameState = { ...start, links };
-    game = withCharacter(game, 'ada', { stepsCleared: 3 });
-    game = withCharacter(game, 'ren', { stepsCleared: 4 });
-    game = withCharacter(game, 'sol', { stepsCleared: sol });
-    return withCharacter(game, 'nils', { stepsCleared: 4 });
+    game = withCharacter(game, 'awa', { stepsCleared: 3 });
+    game = withCharacter(game, 'kai', { stepsCleared: 4 });
+    game = withCharacter(game, 'luz', { stepsCleared: luz });
+    return withCharacter(game, 'emil', { stepsCleared: 4 });
   };
   function setup(game: GameState) {
     render(<MissionScreen initialSession={{ ...createSession(FIRST_CONTACT), game }} />);
@@ -372,20 +372,20 @@ describe('MissionSummary story', () => {
   it('shows the winning borrow, and announces it once', async () => {
     const user = setup(nearlyOut(2));
 
-    await user.click(button('Borrow Fight from Ren'));
+    await user.click(button('Borrow Fight from Kai'));
     await user.click(button('Confirm'));
 
-    expect(summary().getByText(SOL_FIGHT)).toBeVisible();
-    expect(screen.getByRole('status').textContent).toBe(SOL_FIGHT);
-    expect(heading('Everyone got out')).not.toHaveAccessibleDescription(new RegExp(SOL_FIGHT));
+    expect(summary().getByText(LUZ_FIGHT)).toBeVisible();
+    expect(screen.getByRole('status').textContent).toBe(LUZ_FIGHT);
+    expect(heading('Everyone got out')).not.toHaveAccessibleDescription(new RegExp(LUZ_FIGHT));
   });
 
   it('shows the winning Sync', async () => {
     const user = setup(
       nearlyOut(2, [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ]),
     );
 
@@ -395,14 +395,14 @@ describe('MissionSummary story', () => {
   });
 
   it('retells an earlier borrow after winning with an own skill, without announcing it', async () => {
-    const user = setup(withCharacter(nearlyOut(2), 'nils', { stepsCleared: 3 }));
-    await user.click(button('Borrow Fight from Ren'));
+    const user = setup(withCharacter(nearlyOut(2), 'emil', { stepsCleared: 3 }));
+    await user.click(button('Borrow Fight from Kai'));
     await user.click(button('Confirm'));
 
     await user.click(button('Use Hack'));
 
     expect(heading('Everyone got out')).toHaveFocus();
-    expect(summary().getByText(SOL_FIGHT)).toBeVisible();
+    expect(summary().getByText(LUZ_FIGHT)).toBeVisible();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

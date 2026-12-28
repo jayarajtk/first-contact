@@ -1,4 +1,4 @@
-export const CHARACTER_IDS = ['ada', 'ren', 'sol', 'nils'] as const;
+export const CHARACTER_IDS = ['awa', 'kai', 'luz', 'emil'] as const;
 
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 

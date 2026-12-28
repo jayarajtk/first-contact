@@ -10,12 +10,12 @@ import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 
 const scene = (name: string) => within(screen.getByRole('region', { name }));
-const ren = () => scene('Ren, Osaka');
+const kai = () => scene('Kai, Taipei');
 const button = (name: string) => screen.getByRole('button', { name });
 const guide = () => within(screen.getByRole('group', { name: 'Guidance' }));
 const announced = () => screen.getByRole('status');
-const SOL_FIGHT = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
-const SOL_HACK = "Nils murmurs numbers in Oslo, and Sol's fingers punch them into the vault panel.";
+const LUZ_FIGHT = "Kai's knuckles ache in Taipei as Luz's fist dents the vault door.";
+const LUZ_HACK = "Emil murmurs numbers in Bern, and Luz's fingers punch them into the vault panel.";
 
 function setup(game: GameState = createGame(FIRST_CONTACT)): UserEvent {
   render(<MissionScreen initialSession={{ ...createSession(FIRST_CONTACT), game }} />);
@@ -23,7 +23,7 @@ function setup(game: GameState = createGame(FIRST_CONTACT)): UserEvent {
 }
 
 async function borrowHack(user: UserEvent): Promise<void> {
-  await user.click(scene('Sol, Lima').getByRole('button', { name: 'Borrow Hack from Nils' }));
+  await user.click(scene('Luz, Bogotá').getByRole('button', { name: 'Borrow Hack from Emil' }));
   await user.click(button('Confirm'));
 }
 
@@ -34,20 +34,20 @@ describe('borrowing feedback', () => {
 
     await borrowHack(user);
 
-    expect(guide().getByText(SOL_HACK)).toBeVisible();
-    expect(announced()).toHaveTextContent(SOL_HACK);
+    expect(guide().getByText(LUZ_HACK)).toBeVisible();
+    expect(announced()).toHaveTextContent(LUZ_HACK);
     const links = within(screen.getByRole('list', { name: 'Links' }));
-    expect(links.getByRole('listitem')).toHaveTextContent('Sol and Nils are linked');
+    expect(links.getByRole('listitem')).toHaveTextContent('Luz and Emil are linked');
   });
 
   it('keeps the story through other moves', async () => {
     const user = setup();
     await borrowHack(user);
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
 
-    expect(guide().getByText(SOL_HACK)).toBeVisible();
-    expect(announced()).not.toHaveTextContent(SOL_HACK);
+    expect(guide().getByText(LUZ_HACK)).toBeVisible();
+    expect(announced()).not.toHaveTextContent(LUZ_HACK);
   });
 
   it.each(['Undo', 'End turn'])('clears the story on %s', async (name) => {
@@ -56,21 +56,21 @@ describe('borrowing feedback', () => {
 
     await user.click(button(name));
 
-    expect(screen.queryByText(SOL_HACK)).not.toBeInTheDocument();
+    expect(screen.queryByText(LUZ_HACK)).not.toBeInTheDocument();
   });
 
   it('announces only the story of a winning borrow, leaving the result to the summary', async () => {
     let game = createGame(FIRST_CONTACT);
-    game = withCharacter(game, 'ada', { stepsCleared: 3 });
-    game = withCharacter(game, 'ren', { stepsCleared: 4 });
-    game = withCharacter(game, 'nils', { stepsCleared: 4 });
-    game = withCharacter(game, 'sol', { stepsCleared: 2 });
+    game = withCharacter(game, 'awa', { stepsCleared: 3 });
+    game = withCharacter(game, 'kai', { stepsCleared: 4 });
+    game = withCharacter(game, 'emil', { stepsCleared: 4 });
+    game = withCharacter(game, 'luz', { stepsCleared: 2 });
     const user = setup(game);
 
-    await user.click(scene('Sol, Lima').getByRole('button', { name: 'Borrow Fight from Ren' }));
+    await user.click(scene('Luz, Bogotá').getByRole('button', { name: 'Borrow Fight from Kai' }));
     await user.click(button('Confirm'));
 
-    expect(announced().textContent).toBe(SOL_FIGHT);
+    expect(announced().textContent).toBe(LUZ_FIGHT);
     expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
     expect(screen.getAllByRole('status')).toHaveLength(1);
   });
@@ -82,9 +82,9 @@ describe('borrowing feedback', () => {
     await user.click(button('Go quiet'));
     expect(announced()).toHaveTextContent('There is no trace to reduce.');
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
-    expect(announced()).toHaveTextContent('Ren is already in cover.');
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
+    expect(announced()).toHaveTextContent('Kai is already in cover.');
   });
 });
 
@@ -95,7 +95,7 @@ describe('end of turn announcement', () => {
 
     await user.click(button('End turn'));
 
-    expect(announced()).toHaveTextContent('Turn 2. Ren took 1 damage.');
+    expect(announced()).toHaveTextContent('Turn 2. Kai took 1 damage.');
   });
 });
 
@@ -105,11 +105,11 @@ describe('move announcements', () => {
   it('says the result of Use, Take cover, Go quiet and Undo', async () => {
     const user = setup({ ...createGame(FIRST_CONTACT), trace: 30, focus: 4 });
 
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
-    expect(heard()).toBe('Ren used Fight. Next is Slip.');
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
+    expect(heard()).toBe('Kai used Fight. Next is Slip.');
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
-    expect(heard()).toBe('Ren is in cover.');
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
+    expect(heard()).toBe('Kai is in cover.');
 
     await user.click(button('Go quiet'));
     expect(heard()).toBe('Trace is now 15%.');
@@ -119,18 +119,18 @@ describe('move announcements', () => {
   });
 
   it('says when a character is clear', async () => {
-    const user = setup(withCharacter(createGame(FIRST_CONTACT), 'ren', { stepsCleared: 3 }));
+    const user = setup(withCharacter(createGame(FIRST_CONTACT), 'kai', { stepsCleared: 3 }));
 
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
 
-    expect(heard()).toBe('Ren used Fight and is clear.');
+    expect(heard()).toBe('Kai used Fight and is clear.');
   });
 
   it('leaves a winning Use to the summary', async () => {
-    let game = withCharacter(createGame(FIRST_CONTACT), 'ada', { stepsCleared: 3 });
-    game = withCharacter(game, 'ren', { stepsCleared: 3 });
-    game = withCharacter(game, 'sol', { stepsCleared: 3 });
-    const user = setup(withCharacter(game, 'nils', { stepsCleared: 4 }));
+    let game = withCharacter(createGame(FIRST_CONTACT), 'awa', { stepsCleared: 3 });
+    game = withCharacter(game, 'kai', { stepsCleared: 3 });
+    game = withCharacter(game, 'luz', { stepsCleared: 3 });
+    const user = setup(withCharacter(game, 'emil', { stepsCleared: 4 }));
 
     await user.click(button('Use Fight'));
 
@@ -139,7 +139,7 @@ describe('move announcements', () => {
 });
 
 describe('the end of turn result on screen', () => {
-  const RESULT = 'Turn 2. Ren took 1 damage.';
+  const RESULT = 'Turn 2. Kai took 1 damage.';
 
   it('is shown beside the second hint, and announced once', async () => {
     const user = setup();
@@ -155,28 +155,28 @@ describe('the end of turn result on screen', () => {
 
   it('stays through other moves until the next borrow', async () => {
     const user = setup();
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
     await user.click(button('End turn'));
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
     await user.click(button('Undo'));
     expect(guide().getByText(RESULT)).toBeVisible();
 
     await borrowHack(user);
     expect(guide().queryByText(RESULT)).not.toBeInTheDocument();
-    expect(guide().getByText(SOL_HACK)).toBeVisible();
+    expect(guide().getByText(LUZ_HACK)).toBeVisible();
   });
 
   it('gives way to the Sync story', async () => {
     const user = setup({
       ...createGame(FIRST_CONTACT),
       links: [
-        ['ada', 'ren'],
-        ['ren', 'sol'],
-        ['sol', 'nils'],
+        ['awa', 'kai'],
+        ['kai', 'luz'],
+        ['luz', 'emil'],
       ],
     });
-    await user.click(ren().getByRole('button', { name: 'Use Fight' }));
+    await user.click(kai().getByRole('button', { name: 'Use Fight' }));
     await user.click(button('End turn'));
 
     await user.click(button('Sync'));
@@ -189,7 +189,7 @@ describe('the end of turn result on screen', () => {
 describe('first-turn hints', () => {
   const dismiss = () => screen.getByRole('button', { name: 'Dismiss hint' });
   async function endTurn(user: UserEvent): Promise<void> {
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
     await user.click(button('End turn'));
   }
 
@@ -208,7 +208,7 @@ describe('first-turn hints', () => {
 
   it('stays dismissed, keeping focus', async () => {
     const user = setup();
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
 
     await user.click(dismiss());
     expect(screen.queryByText(HINTS[1])).not.toBeInTheDocument();
@@ -227,7 +227,7 @@ describe('first-turn hints', () => {
 
     await borrowHack(user);
 
-    expect(guide().getByText(SOL_HACK)).toBeVisible();
+    expect(guide().getByText(LUZ_HACK)).toBeVisible();
     expect(guide().getByText(HINTS[1])).toBeVisible();
   });
 });
@@ -236,35 +236,35 @@ describe('sync feedback', () => {
   const linked = (): GameState => ({
     ...createGame(FIRST_CONTACT),
     links: [
-      ['ada', 'ren'],
-      ['ren', 'sol'],
-      ['sol', 'nils'],
+      ['awa', 'kai'],
+      ['kai', 'luz'],
+      ['luz', 'emil'],
     ],
   });
 
   it('shows the story and announces who advanced and the new trace', async () => {
-    const user = setup(withCharacter(linked(), 'ada', { stepsCleared: 3 }));
+    const user = setup(withCharacter(linked(), 'awa', { stepsCleared: 3 }));
 
     await user.click(button('Sync'));
 
     expect(guide().getByText(SYNC_LINE)).toBeVisible();
     expect(announced()).toHaveTextContent(
-      `${SYNC_LINE} Ren, Sol, and Nils advanced. Trace is now 30%.`,
+      `${SYNC_LINE} Kai, Luz, and Emil advanced. Trace is now 30%.`,
     );
   });
 
   it('announces a winning sync in one message', async () => {
     let game = linked();
-    game = withCharacter(game, 'ada', { stepsCleared: 2 });
-    game = withCharacter(game, 'ren', { stepsCleared: 3 });
-    game = withCharacter(game, 'sol', { stepsCleared: 2 });
-    game = withCharacter(game, 'nils', { stepsCleared: 3 });
+    game = withCharacter(game, 'awa', { stepsCleared: 2 });
+    game = withCharacter(game, 'kai', { stepsCleared: 3 });
+    game = withCharacter(game, 'luz', { stepsCleared: 2 });
+    game = withCharacter(game, 'emil', { stepsCleared: 3 });
     const user = setup(game);
 
     await user.click(button('Sync'));
 
     expect(announced().textContent).toBe(
-      `${SYNC_LINE} Ada, Ren, Sol, and Nils advanced. Trace is now 30%.`,
+      `${SYNC_LINE} Awa, Kai, Luz, and Emil advanced. Trace is now 30%.`,
     );
     expect(screen.getByRole('heading', { name: 'Everyone got out' })).toHaveFocus();
     expect(screen.getAllByRole('status')).toHaveLength(1);
@@ -286,9 +286,9 @@ describe('the exposure hint', () => {
     await borrowHack(user);
 
     await user.click(button('End turn'));
-    expect(announced()).toHaveTextContent(`Turn 2. Ren took 1 damage. ${HINTS[2]}`);
+    expect(announced()).toHaveTextContent(`Turn 2. Kai took 1 damage. ${HINTS[2]}`);
 
-    await user.click(ren().getByRole('button', { name: 'Take cover' }));
+    await user.click(kai().getByRole('button', { name: 'Take cover' }));
     expect(announced()).not.toHaveTextContent(HINTS[2]);
     await user.click(button('End turn'));
     expect(announced()).toHaveTextContent('Turn 3.');

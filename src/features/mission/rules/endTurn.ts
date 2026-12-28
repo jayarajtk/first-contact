@@ -31,10 +31,10 @@ function startNextTurn(state: GameState): GameState {
     turn: state.turn + 1,
     focus: state.mission.focusPerTurn,
     characters: {
-      ada: rested('ada'),
-      ren: rested('ren'),
-      sol: rested('sol'),
-      nils: rested('nils'),
+      awa: rested('awa'),
+      kai: rested('kai'),
+      luz: rested('luz'),
+      emil: rested('emil'),
     },
     syncedThisTurn: false,
   };

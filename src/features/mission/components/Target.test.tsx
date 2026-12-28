@@ -14,13 +14,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** One move from a win: Sol, who needs Slip, on the given turn. */
+/** One move from a win: Luz, who needs Slip, on the given turn. */
 function show(turn: number, mission: MissionDef = rated) {
   let game = { ...createGame(mission), turn };
-  game = withCharacter(game, 'ada', { stepsCleared: 3 });
-  game = withCharacter(game, 'ren', { stepsCleared: 4 });
-  game = withCharacter(game, 'nils', { stepsCleared: 3 });
-  game = withCharacter(game, 'sol', { stepsCleared: 3 });
+  game = withCharacter(game, 'awa', { stepsCleared: 3 });
+  game = withCharacter(game, 'kai', { stepsCleared: 4 });
+  game = withCharacter(game, 'emil', { stepsCleared: 3 });
+  game = withCharacter(game, 'luz', { stepsCleared: 3 });
   render(<MissionScreen initialSession={{ game, undoStack: [] }} />);
   return userEvent.setup();
 }
@@ -76,11 +76,11 @@ describe('the stars for a win', () => {
 
   it('are not given for a loss, which may be tried again', async () => {
     let game = { ...createGame(rated), focus: 2 };
-    game = withCharacter(game, 'ren', { health: 1 });
+    game = withCharacter(game, 'kai', { health: 1 });
     render(<MissionScreen initialSession={{ game, undoStack: [] }} />);
     await userEvent.click(button('End turn'));
 
-    expect(screen.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Kai was captured' })).toBeVisible();
     expect(screen.queryByText(/stars/i)).not.toBeInTheDocument();
     expect(localStorage.getItem('first-contact.stars')).toBeNull();
   });
@@ -93,10 +93,10 @@ describe('playing it again', () => {
     target: 1,
     focusPerTurn: 4,
     characters: {
-      ada: { ...rated.characters.ada, steps: ['treat'], strikeEvery: 9, strikeOffset: 0 },
-      ren: { ...rated.characters.ren, steps: ['fight'], strikeEvery: 9, strikeOffset: 0 },
-      sol: { ...rated.characters.sol, steps: ['slip'], strikeEvery: 9, strikeOffset: 0 },
-      nils: { ...rated.characters.nils, steps: ['hack'], strikeEvery: 9, strikeOffset: 0 },
+      awa: { ...rated.characters.awa, steps: ['treat'], strikeEvery: 9, strikeOffset: 0 },
+      kai: { ...rated.characters.kai, steps: ['fight'], strikeEvery: 9, strikeOffset: 0 },
+      luz: { ...rated.characters.luz, steps: ['slip'], strikeEvery: 9, strikeOffset: 0 },
+      emil: { ...rated.characters.emil, steps: ['hack'], strikeEvery: 9, strikeOffset: 0 },
     },
   };
 

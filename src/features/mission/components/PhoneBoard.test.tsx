@@ -22,37 +22,37 @@ afterEach(() => {
 it('starts on whoever is in the most danger, with only their moves', () => {
   render(<MissionScreen />);
 
-  expect(show('Ren')).toHaveAttribute('aria-pressed', 'true');
-  expect(show('Ada')).toHaveAttribute('aria-pressed', 'false');
+  expect(show('Kai')).toHaveAttribute('aria-pressed', 'true');
+  expect(show('Awa')).toHaveAttribute('aria-pressed', 'false');
   expect(covers()).toHaveLength(1);
-  expect(within(scene('Ren, Osaka')).getByRole('button', { name: 'Use Fight' })).toBeVisible();
+  expect(within(scene('Kai, Taipei')).getByRole('button', { name: 'Use Fight' })).toBeVisible();
 });
 
 it('shows the moves of the scene that is tapped', async () => {
   render(<MissionScreen />);
 
-  await userEvent.click(show('Sol'));
+  await userEvent.click(show('Luz'));
 
-  const sol = within(scene('Sol, Lima'));
-  expect(sol.getByRole('button', { name: 'Borrow Hack from Nils' })).toHaveTextContent(
+  const luz = within(scene('Luz, Bogotá'));
+  expect(luz.getByRole('button', { name: 'Borrow Hack from Emil' })).toHaveTextContent(
     'Borrow Hack',
   );
   expect(covers()).toHaveLength(1);
-  expect(show('Sol')).toHaveFocus();
+  expect(show('Luz')).toHaveFocus();
 });
 
 it('outlines both people in a borrow, and closes the question on tapping another scene', async () => {
   render(<MissionScreen />);
-  await userEvent.click(show('Sol'));
-  await userEvent.click(screen.getByRole('button', { name: 'Borrow Hack from Nils' }));
+  await userEvent.click(show('Luz'));
+  await userEvent.click(screen.getByRole('button', { name: 'Borrow Hack from Emil' }));
 
   const outlined = [...document.querySelectorAll('section[data-in-borrow="true"]')];
-  expect(outlined).toEqual([scene('Sol, Lima'), scene('Nils, Oslo')]);
+  expect(outlined).toEqual([scene('Luz, Bogotá'), scene('Emil, Bern')]);
 
-  await userEvent.click(show('Ada'));
+  await userEvent.click(show('Awa'));
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(show('Ada')).toHaveAttribute('aria-pressed', 'true');
+  expect(show('Awa')).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('moves on to whoever is in danger when the turn ends', async () => {
@@ -60,33 +60,33 @@ it('moves on to whoever is in danger when the turn ends', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Use Fight' }));
   await userEvent.click(screen.getByRole('button', { name: 'End turn' }));
 
-  expect(show('Ada')).toHaveAttribute('aria-pressed', 'true');
+  expect(show('Awa')).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('grows only the scene that was struck hardest, and not again after a move or an undo', async () => {
   const start = createGame(FIRST_CONTACT);
-  // Ren is due a strike, and the hunter is about to join in on Sol, who lent and so is hurt more.
+  // Kai is due a strike, and the hunter is about to join in on Luz, who lent and so is hurt more.
   const game = {
     ...start,
     trace: 60,
-    mostRecentLender: 'sol' as const,
+    mostRecentLender: 'luz' as const,
     characters: {
       ...start.characters,
-      sol: { ...start.characters.sol, activity: 'lent' as const },
+      luz: { ...start.characters.luz, activity: 'lent' as const },
     },
   };
   render(<MissionScreen initialSession={{ game, undoStack: [] }} />);
   const grown = () => [...document.querySelectorAll('[data-spotlight="true"]')];
   expect(grown()).toHaveLength(0);
 
-  await userEvent.click(show('Nils'));
+  await userEvent.click(show('Emil'));
   await userEvent.click(screen.getByRole('button', { name: 'Take cover' }));
   await userEvent.click(screen.getByRole('button', { name: 'End turn' }));
 
   expect(grown()).toHaveLength(1);
-  expect(scene('Sol, Lima')).toContainElement(grown()[0] as HTMLElement);
+  expect(scene('Luz, Bogotá')).toContainElement(grown()[0] as HTMLElement);
 
-  await userEvent.click(show('Ren'));
+  await userEvent.click(show('Kai'));
   await userEvent.click(screen.getByRole('button', { name: 'Use Fight' }));
   expect(grown()).toHaveLength(0);
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -113,21 +113,21 @@ it('tells the tutorial player to tap a scene, and points at it', async () => {
   };
   const next = () => press(screen.getByRole('button', { name: 'Next' }));
   await next();
-  // Ren is in the most danger, so Ren's moves are already there.
-  expect(card).toHaveTextContent('Press Use Fight for Ren.');
+  // Kai is in the most danger, so Kai's moves are already there.
+  expect(card).toHaveTextContent('Press Use Fight for Kai.');
   await press(screen.getByRole('button', { name: 'Use Fight' }));
   await next();
 
-  expect(card).toHaveTextContent("Tap Sol's scene.");
-  expect(scene('Sol, Lima')).toHaveAttribute('data-pointed', 'true');
-  await press(show('Ada'));
-  expect(show('Ada')).toHaveAttribute('aria-pressed', 'false');
+  expect(card).toHaveTextContent("Tap Luz's scene.");
+  expect(scene('Luz, Bogotá')).toHaveAttribute('data-pointed', 'true');
+  await press(show('Awa'));
+  expect(show('Awa')).toHaveAttribute('aria-pressed', 'false');
 
-  await press(show('Sol'));
+  await press(show('Luz'));
 
-  expect(card).toHaveTextContent('Press Borrow Hack for Sol.');
-  expect(screen.getByRole('status')).toHaveTextContent('Press Borrow Hack for Sol.');
-  expect(scene('Sol, Lima')).toHaveAttribute('data-pointed', 'false');
+  expect(card).toHaveTextContent('Press Borrow Hack for Luz.');
+  expect(screen.getByRole('status')).toHaveTextContent('Press Borrow Hack for Luz.');
+  expect(scene('Luz, Bogotá')).toHaveAttribute('data-pointed', 'false');
 });
 
 it('shows the second hint on turn 2, and the news once that is dismissed', async () => {
@@ -139,5 +139,5 @@ it('shows the second hint on turn 2, and the news once that is dismissed', async
 
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss hint' }));
 
-  expect(strip).toHaveTextContent('Turn 2. Ren took 1 damage.');
+  expect(strip).toHaveTextContent('Turn 2. Kai took 1 damage.');
 });
