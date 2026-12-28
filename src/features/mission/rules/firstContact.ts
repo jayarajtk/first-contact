@@ -2,6 +2,8 @@ import type { MissionDef } from './types';
 
 export const FIRST_CONTACT: MissionDef = {
   title: 'First Contact',
+  // Its first turns are the tutorial's, so its length says little about the player.
+  target: null,
   characters: {
     ada: {
       name: 'Ada',

@@ -35,9 +35,9 @@ describe('randomMission', () => {
     randomMission(FIRST_CONTACT, seeded(seed + 1)),
   );
 
-  it('changes the steps and strikes, and nothing else', () => {
+  it('changes the steps, strikes and target, and nothing else', () => {
     for (const mission of missions) {
-      const same = { ...mission, characters: { ...mission.characters } };
+      const same = { ...mission, target: null, characters: { ...mission.characters } };
       for (const id of CHARACTER_IDS) {
         const { steps, strikeEvery, strikeOffset } = FIRST_CONTACT.characters[id];
         same.characters[id] = { ...same.characters[id], steps, strikeEvery, strikeOffset };
@@ -57,6 +57,7 @@ describe('randomMission', () => {
   it('can always be won, in about the same time', () => {
     for (const mission of missions) {
       const turns = turnsToWin(mission);
+      expect(mission.target).toBe(turns);
       expect(turns).toBeGreaterThanOrEqual(6);
       expect(turns).toBeLessThanOrEqual(8);
     }
@@ -89,6 +90,9 @@ describe('randomMission', () => {
   it('falls back to First Contact when no try is good enough', () => {
     // The same numbers on every try, so every try is the mission just played.
     const stuck = randomMission(null, () => 0);
-    expect(randomMission(stuck, () => 0)).toBe(FIRST_CONTACT);
+    const fallback = randomMission(stuck, () => 0);
+    expect(orders(fallback)).toBe(orders(FIRST_CONTACT));
+    // Still a mission to be rated, unlike the tutorial's.
+    expect(fallback.target).toBe(turnsToWin(FIRST_CONTACT));
   });
 });

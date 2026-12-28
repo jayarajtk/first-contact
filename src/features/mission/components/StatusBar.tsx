@@ -17,12 +17,20 @@ type StatusBarProps = {
 export function StatusBar(props: StatusBarProps): JSX.Element {
   const { game, previewTrace = null, quietMove = null } = props;
   const { turn, focus, trace, links, mission } = game;
+  const { target } = mission;
   const playing = game.outcome.status === 'playing';
   const along = (value: number) => `${String(Math.min(100, (value / mission.lossAt) * 100))}%`;
 
   return (
     <div className={styles.bar}>
-      <p className={styles.turn}>Turn {turn}</p>
+      <p className={styles.turn}>
+        Turn {turn}
+        {playing && target !== null && (
+          <span className={styles.target}>
+            <span aria-hidden="true"> · </span>target {target}
+          </span>
+        )}
+      </p>
       {playing && (
         <div className={styles.part} data-light="focus">
           <p className="visually-hidden">

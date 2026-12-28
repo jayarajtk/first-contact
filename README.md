@@ -63,6 +63,10 @@ shuffles who needs which skills and when each person is struck, then offers only
 search follows only the most promising positions, so it is quick, and any win it finds is real.
 After changing the balance, run `pnpm test`: if fair missions become rare, those tests fail.
 
+The length of the win it finds is the mission's `target`, so it can always be met.
+[`rules/stars.ts`](src/features/mission/rules/stars.ts) rates a win against it. First Contact has no target,
+as the tutorial fixes its first turns.
+
 ## Phones
 
 [`useLayout`](src/features/mission/components/useLayout.ts) picks the layout, and `data-layout` on `main` drives
@@ -78,7 +82,7 @@ src/
   app/                     shell, error screen, global styles
   features/mission/
     rules/                 plain functions and mission data; no React
-    session/               undo, restart, history
+    session/               undo, restart, history, the total of stars
     content/               briefing, tutorial, How to play, story and result text
     art/                   the people, places, dangers and symbols, drawn in code
     components/            what the player sees
@@ -107,8 +111,8 @@ and add nothing that cannot be seen without them.
 
 ## Sharing a build
 
-`pnpm build` writes a static site to `dist/`. There is no server code, account, tracking or
-stored data. Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
+`pnpm build` writes a static site to `dist/`. There is no server code, account or tracking.
+The only stored data is the player's total of stars, a number kept in their own browser. Copy the whole folder to any static file host, or run `pnpm exec vite preview` to
 serve it from your own computer. It must be served over HTTP from the root of its address:
 opening `dist/index.html` straight from disk does not work.
 

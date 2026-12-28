@@ -99,7 +99,9 @@ async function borrow(page: Page, borrower: string, label: string): Promise<void
 
 async function endTurn(page: Page, nextTurn: number): Promise<void> {
   await press(page, button(page, 'End turn'));
-  await expect(page.getByText(`Turn ${String(nextTurn)}`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(new RegExp(`^Turn ${String(nextTurn)}( · target \\d)?$`)),
+  ).toBeVisible();
 }
 
 /** The six turns of the worked example in the design, up to and including `lastTurn`. */
@@ -184,7 +186,7 @@ test.describe('keyboard only', () => {
 
     await press(page, button(page, 'New mission'));
     await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
-    await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Turn 1 · target [678]$/)).toBeVisible();
   });
 
   test('loses by ending five turns without acting', async ({ page }) => {
@@ -192,6 +194,34 @@ test.describe('keyboard only', () => {
 
     await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeFocused();
   });
+});
+
+test('a win on target gives three stars, which a replay does not give twice', async ({ page }) => {
+  // With nothing random, the first mission is always the one the search falls back on.
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await page.goto('/');
+  await press(page, button(page, 'Play without it'));
+  await expect(page.getByText(/^Turn 1 · target \d$/)).toBeVisible();
+
+  await playWorkedExample(page);
+
+  await expect(page.getByText('6 turns, target 6')).toBeVisible();
+  await expect(page.getByText('You met the target.')).toBeVisible();
+  await expect(page.getByText('Total stars: 3 (3 new)')).toBeVisible();
+  await expectNoViolations(page);
+
+  await press(page, button(page, 'Play it again'));
+  await expect(page.getByText('Turn 1 · target 6')).toBeVisible();
+  await playWorkedExample(page);
+  await expect(page.getByText('Total stars: 3', { exact: true })).toBeVisible();
+
+  // The stars outlast the page.
+  await page.reload();
+  await press(page, button(page, 'Play without it'));
+  await playWorkedExample(page);
+  await expect(page.getByText('Total stars: 6 (3 new)')).toBeVisible();
 });
 
 test.describe('the briefing', () => {

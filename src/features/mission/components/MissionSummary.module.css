@@ -27,6 +27,29 @@
   font-size: 1.125rem;
 }
 
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.stars {
+  display: flex;
+  gap: 0.25rem;
+  color: var(--focus);
+}
+
+.stars svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.result {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
 .story {
   color: var(--muted);
   font-style: italic;

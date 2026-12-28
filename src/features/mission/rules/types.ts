@@ -17,6 +17,8 @@ export type CharacterDef = {
 
 export type MissionDef = {
   title: string;
+  /** The turns a win is rated against, or `null` for one that is not rated. */
+  target: number | null;
   characters: Record<CharacterId, CharacterDef>;
   maxHealth: number;
   /** Damage dealt by one strike, local or from the hunter. */

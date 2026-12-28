@@ -19,7 +19,7 @@ const MAX_SAME_START = 2;
 
 /**
  * First Contact with its steps and strikes shuffled: always winnable, always with a way to link
- * all four, and never the mission just played.
+ * all four, and never the mission just played. Its target is the length of a win that was found.
  */
 export function randomMission(
   previous: MissionDef | null,
@@ -27,10 +27,12 @@ export function randomMission(
 ): MissionDef {
   for (let tries = 0; tries < MAX_TRIES; tries += 1) {
     const mission = shuffled(random);
-    if (!isSame(mission, previous) && isFair(mission)) return mission;
+    if (isSame(mission, previous) || !hasFairStart(mission)) continue;
+    const target = turnsToWin(mission);
+    if (isFair(target)) return { ...mission, target };
   }
   // A known good mission is better than none.
-  return FIRST_CONTACT;
+  return { ...FIRST_CONTACT, target: turnsToWin(FIRST_CONTACT) };
 }
 
 function shuffled(random: () => number): MissionDef {
@@ -78,9 +80,11 @@ function randomSteps(length: number, skills: readonly Skill[], random: () => num
   return steps;
 }
 
-function isFair(mission: MissionDef): boolean {
-  if (!canLinkEveryone(mission) || hasCrowdedStart(mission)) return false;
-  const turns = turnsToWin(mission);
+function hasFairStart(mission: MissionDef): boolean {
+  return canLinkEveryone(mission) && !hasCrowdedStart(mission);
+}
+
+function isFair(turns: number | null): boolean {
   return turns !== null && turns >= FAIR_TURNS.min && turns <= FAIR_TURNS.max;
 }
 
@@ -103,7 +107,7 @@ function canLinkEveryone({ characters }: MissionDef): boolean {
 }
 
 function isSame(mission: MissionDef, other: MissionDef | null): boolean {
-  return JSON.stringify(mission) === JSON.stringify(other);
+  return JSON.stringify(mission.characters) === JSON.stringify(other?.characters);
 }
 
 function pick<T>(items: readonly T[], random: () => number): T | undefined {

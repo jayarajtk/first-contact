@@ -27,6 +27,7 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
       text: [
         'You play all four people. Win by clearing every step on every card.',
         `You lose if anyone reaches 0 health, or if you end a turn with trace at ${percent(mission.lossAt)} or more.`,
+        'Missions after the tutorial have a target. Winning within that many turns earns three stars, and being a little slower earns two. Any other win earns one. Going past the target never loses the mission.',
       ],
     },
     {

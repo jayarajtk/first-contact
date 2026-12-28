@@ -1,3 +1,4 @@
+import { starsFor, turnsToNextStar, type Stars } from '../rules/stars';
 import { skillName, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { canQuietBelowLimit, captureCause, forecast } from '../rules/forecast';
@@ -236,6 +237,34 @@ export type Ending = {
   advice: string | null;
   healthLeft: string | null;
 };
+
+/** How a win compares with the mission's target. */
+export type Rating = { stars: Stars; result: string; next: string };
+
+const NEXT_STARS: Record<Exclude<Stars, 3>, string> = { 1: 'two', 2: 'three' };
+
+/** The rating of a win, or `null` for a loss or a mission without a target. */
+export function describeRating({ mission: { target }, outcome, turn }: GameState): Rating | null {
+  if (outcome.status !== 'won' || target === null) return null;
+  const stars = starsFor(turn, target);
+  return {
+    stars,
+    result: `${turnCount(turn)}, target ${String(target)}`,
+    next:
+      stars === 3
+        ? `You ${turn < target ? 'beat' : 'met'} the target.`
+        : `Finish ${turnCount(turnsToNextStar(turn, target))} sooner for ${NEXT_STARS[stars]} stars.`,
+  };
+}
+
+function turnCount(turns: number): string {
+  return `${String(turns)} ${turns === 1 ? 'turn' : 'turns'}`;
+}
+
+export function describeTotal(total: number, gained: number): string {
+  const added = gained > 0 ? ` (${String(gained)} new)` : '';
+  return `Total stars: ${String(total)}${added}`;
+}
 
 /** How a finished mission ended, or `null` while it is being played. */
 export function describeEnding(game: GameState): Ending | null {

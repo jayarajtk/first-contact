@@ -21,6 +21,12 @@
   font-weight: 700;
 }
 
+.target {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .part {
   display: flex;
   align-items: center;
@@ -135,6 +141,16 @@ main:not([data-layout='wide']) .bar {
 
 main:not([data-layout='wide']) .turn {
   font-size: 0.75rem;
+}
+
+/* Under the turn, where there is no room beside it. */
+main:not([data-layout='wide']) .target {
+  display: block;
+  font-size: 0.75rem;
+}
+
+main:not([data-layout='wide']) .target > [aria-hidden] {
+  display: none;
 }
 
 main:not([data-layout='wide']) .part {

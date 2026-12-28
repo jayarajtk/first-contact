@@ -4,6 +4,7 @@ import { Icon } from '../art/Icon';
 import { Person } from '../art/Person';
 import {
   describeForecast,
+  describeRating,
   describeMove,
   describeTurn,
   describeUndo,
@@ -23,6 +24,7 @@ import {
   type SessionAction,
   type SessionState,
 } from '../session/sessionReducer';
+import { addStars } from '../session/totalStars';
 import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
@@ -50,6 +52,9 @@ type MissionScreenProps = {
   /** Starts with the guided first turns. */
   tutorial?: boolean;
 };
+
+/** `best` is for the present mission, so that playing it again adds only what it improves on. */
+type Tally = { best: number; total: number; gained: number };
 
 /** What the last move did, and which move last touched each scene. */
 type Shown = {
@@ -105,6 +110,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
   /** What the last move did, and how many there have been. */
   const [shown, setShown] = useState<Shown>({ moveCount: 0, touched: {}, effects: NO_EFFECTS });
+  const [stars, setStars] = useState<Tally>({ best: 0, total: 0, gained: 0 });
   const { moving, toggle } = useMotion();
   const layout = useLayout();
   const compact = layout !== 'wide';
@@ -200,11 +206,21 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     );
   };
 
+  const rate = (won: GameState) => {
+    const rating = describeRating(won);
+    if (rating === null) return;
+    const gained = Math.max(0, rating.stars - stars.best);
+    // What this page has counted stands in for a browser that keeps nothing.
+    const total = Math.max(addStars(gained), stars.total + gained);
+    setStars({ best: stars.best + gained, total, gained });
+  };
+
   // Any move closes an open question or preview.
   const send = (action: SessionAction) => {
     setPending(null);
     // The reducer is pure, so it can say what the move will do before React applies it.
     const next = sessionReducer(session, action).game;
+    if (!over) rate(next);
     dispatch(action);
     // A new turn opens on whoever needs help first.
     if (action.type === 'endTurn' || action.type === 'restart') setSelected(mostInDanger(next));
@@ -238,6 +254,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       case 'restart':
         setStory(null);
         setLastTurn(null);
+        if (action.mission !== game.mission) setStars((last) => ({ ...last, best: 0 }));
         announce('');
     }
   };
@@ -316,7 +333,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         />
       </header>
       {over ? (
-        <MissionSummary game={game} story={story} onStart={startOver} />
+        <MissionSummary game={game} story={story} stars={stars} onStart={startOver} />
       ) : (
         <>
           {lesson !== null && step !== undefined && card !== null && (

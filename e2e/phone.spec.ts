@@ -161,6 +161,26 @@ for (const viewport of SIZES) {
       await expectNoViolations(page);
     });
 
+    test('the target fits beside everything else in the bar', async ({ page }) => {
+      await page.goto('/');
+      await button(page, 'Play without it').tap();
+      const target = page.getByText(/^( · )?target \d$/);
+      await expect(target).toBeInViewport({ ratio: 1 });
+      await expectAllInReach(page);
+      // Nothing in the bar runs into what is next to it, or out of the bar.
+      const clash = await target.evaluate((each) => {
+        const bar = each.closest('p')?.parentElement;
+        if (!bar) return 'no bar';
+        const boxes = [...bar.children].map((part) => part.getBoundingClientRect());
+        const edge = bar.getBoundingClientRect();
+        const [own, next] = [each.getBoundingClientRect(), boxes[1]];
+        if (next && own.right > next.left) return 'over Focus';
+        if (own.bottom > edge.bottom || own.top < edge.top) return 'outside';
+        return bar.scrollWidth > bar.clientWidth ? 'too wide' : '';
+      });
+      expect(clash).toBe('');
+    });
+
     test('a second tap on End turn never ends an idle turn', async ({ page }) => {
       await begin(page);
       const { x, y, width, height } = await boxOf(button(page, 'End turn'));

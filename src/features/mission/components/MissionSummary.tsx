@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
+import { Icon } from '../art/Icon';
 import { Person } from '../art/Person';
-import { describeEnding, linkPairs } from '../content/copy';
+import { describeEnding, describeRating, describeTotal, linkPairs } from '../content/copy';
 import { randomMission } from '../rules/randomMission';
 import { CHARACTER_IDS, type GameState, type MissionDef } from '../rules/types';
 import { LinkLines } from './LinkLines';
@@ -10,15 +11,19 @@ type MissionSummaryProps = {
   game: GameState;
   /** The story sentence of the winning move, if it had one. */
   story?: string | null;
+  /** The stars won in this browser, and how many of them are new. */
+  stars?: { total: number; gained: number };
   onStart: (mission: MissionDef) => void;
 };
 
 export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
-  const { game, story = null, onStart } = props;
+  const { game, story = null, stars = { total: 0, gained: 0 }, onStart } = props;
   const headingId = useId();
+  const ratingId = useId();
   const verdictId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const ending = describeEnding(game);
+  const rating = describeRating(game);
 
   // The board is gone, so the result takes the focus, which also announces it.
   useEffect(() => {
@@ -34,11 +39,23 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        aria-describedby={verdictId}
+        aria-describedby={rating === null ? verdictId : `${ratingId} ${verdictId}`}
         className={styles.heading}
       >
         {ending.title}
       </h2>
+      {rating !== null && (
+        <div id={ratingId} className={styles.rating}>
+          <p className="visually-hidden">{`${String(rating.stars)} of 3 stars`}</p>
+          <span aria-hidden="true" className={styles.stars}>
+            {[1, 2, 3].map((star) => (
+              <Icon key={star} name={star <= rating.stars ? 'star' : 'starEmpty'} />
+            ))}
+          </span>
+          <p className={styles.result}>{rating.result}</p>
+          <p>{rating.next}</p>
+        </div>
+      )}
       {story !== null && <p className={styles.story}>{story}</p>}
       <div id={verdictId} className={styles.verdict}>
         {ending.verdict.map((sentence) => (
@@ -61,7 +78,7 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         })}
         <LinkLines game={game} listed={false} />
       </div>
-      <p>{`Turns taken: ${String(game.turn)}`}</p>
+      {rating === null && <p>{`Turns taken: ${String(game.turn)}`}</p>}
       <p>{`Links made: ${String(pairs.length)}`}</p>
       {pairs.length > 0 && (
         <ul aria-label="Links made" className={styles.links}>
@@ -71,9 +88,10 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         </ul>
       )}
       {ending.healthLeft !== null && <p>{ending.healthLeft}</p>}
+      {rating !== null && <p>{describeTotal(stars.total, stars.gained)}</p>}
       <div className={styles.choices}>
-        {/* A lost mission can be put right. A won one is done, so there is only the next. */}
-        {game.outcome.status === 'lost' && (
+        {/* A lost mission can be put right and a rated one done faster. Any other is finished. */}
+        {(game.outcome.status === 'lost' || rating !== null) && (
           <button
             type="button"
             className={styles.again}
@@ -81,7 +99,7 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
               onStart(game.mission);
             }}
           >
-            Try again
+            {rating === null ? 'Try again' : 'Play it again'}
           </button>
         )}
         <button
