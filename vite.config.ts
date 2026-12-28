@@ -39,7 +39,11 @@ function linkPreview(): Plugin {
     apply: 'build',
     configResolved: ({ mode, envDir, root, logger }) => {
       siteUrl = loadEnv(mode, envDir === false ? root : envDir, 'SITE_URL').SITE_URL;
-      if (!siteUrl) logger.warn('SITE_URL is not set, so shared links will have no picture.');
+      if (siteUrl) return;
+      const missing = 'SITE_URL is not set, so shared links will have no picture.';
+      // What goes online has to be complete.
+      if (mode === 'hosted') throw new Error(`${missing} Put it in .env: see .env.example.`);
+      logger.warn(missing);
     },
     transformIndexHtml: () => linkPreviewTags(siteUrl),
   };

@@ -151,6 +151,48 @@ opening `dist/index.html` straight from disk does not work.
 
 The production build carries a Content Security Policy in a `meta` tag (see `vite.config.ts`).
 A `meta` tag cannot set `frame-ancestors`, and HSTS is only ever a response header, so whoever
-hosts the game must send both as real HTTP headers.
+hosts the game must send both as real HTTP headers. `firebase.json` does so for Firebase Hosting.
 
 To watch people play, see the [playtest guide](docs/playtest-guide.md).
+
+## Publishing on Firebase Hosting
+
+Once only:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com). Its ID becomes the address,
+   `https://<project-id>.web.app`. The game needs no other Firebase product, and works on the no-cost plan.
+2. Install Firebase's command-line tool and sign in:
+
+   ```bash
+   npm install -g firebase-tools
+   ```
+
+   ```bash
+   firebase login
+   ```
+
+3. In this folder, choose the project. This writes `.firebaserc`, which holds only the project's ID:
+
+   ```bash
+   firebase use --add
+   ```
+
+4. Copy `.env.example` to `.env` and put the game's address in it.
+
+To show a version to a few people first, publish it at a temporary address. Anyone with that address can open it:
+
+```bash
+firebase hosting:channel:deploy playtest
+```
+
+To publish it, or to publish a change:
+
+```bash
+firebase deploy --only hosting
+```
+
+Both build the game first, and stop if `.env` has no address. To go back to an earlier version, use **Rollback** in the
+console's list of releases.
+
+The headers are in `firebase.json`, and `e2e/hosting.spec.ts` plays the game under them. `firebase init` would
+overwrite them, so do not run it here.

@@ -21,5 +21,9 @@ playwright/.cache/
 *.swp
 .DS_Store
 
+# Firebase's own files
+.firebase/
+*-debug.log
+
 # local agent files
 .superpowers/
