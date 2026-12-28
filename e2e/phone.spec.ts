@@ -202,6 +202,8 @@ for (const viewport of SIZES) {
     });
 
     test('every tutorial card is clear of what it explains', async ({ page }) => {
+      // The light then jumps to the places it would glide to.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
       await button(page, 'Start tutorial').tap();
 

@@ -291,6 +291,8 @@ test.describe('the tutorial', () => {
     test(`is clear of what it explains, and moves nothing, at ${String(width)} by ${String(height)}`, async ({
       page,
     }) => {
+      // The light then jumps to the places it would glide to.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize({ width, height });
       const layouts = await recordLayouts(page);
 
@@ -302,6 +304,8 @@ test.describe('the tutorial', () => {
 
   // 200% zoom, where the board is much taller than the window, so not everything can be in view.
   test('keeps the card and its button in view at 640 by 400', async ({ page }) => {
+    // The light then jumps to the places it would glide to.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 640, height: 400 });
 
     const faults = await followAll(page, (target) => target.click());
