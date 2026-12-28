@@ -79,6 +79,10 @@ the styles. Phones get all four scenes two by two, with the moves of the one tha
 To try it, narrow the browser window until it is taller than it is wide. For a phone on its side, use the browser's
 device tools, as that layout needs a touch screen.
 
+Sizes, and the size rules in the styles, are in `rem` and `em`, so they follow the player's own text size. Where
+larger text or zoom leaves no room for the phone board, the full board takes over in one column, which can grow as
+long as it needs to. `e2e/large-text.spec.ts` checks this up to 200%.
+
 ## Folder layout
 
 ```

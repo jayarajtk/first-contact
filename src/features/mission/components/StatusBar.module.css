@@ -193,8 +193,24 @@ main:not([data-layout='wide']) .group {
   padding: 0;
 }
 
-@media (max-width: 359px) {
+@media (max-width: 22.49em) {
   main:not([data-layout='wide']) .track {
     width: 2.25rem;
+  }
+
+  /* Faces overlap a little, so that all four are in sight. */
+  main:not([data-layout='wide']) .groups svg + svg,
+  main:not([data-layout='wide']) .group + .group {
+    margin-left: -0.3125rem;
+  }
+}
+
+@media (max-width: 30em) {
+  main[data-layout='wide'] .bar {
+    padding: 0.375rem 0.5rem;
+  }
+
+  main[data-layout='wide'] :is(.part, .groups) {
+    flex-wrap: wrap;
   }
 }

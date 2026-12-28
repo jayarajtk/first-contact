@@ -60,7 +60,7 @@
 
 .scenes {
   /* The height of a person's chest in their scene. */
-  --node-y: 112px;
+  --node-y: calc(11.25rem - 68px);
   /* Nothing waits unless something is played first. */
   --wait: 0ms;
 
@@ -70,7 +70,7 @@
   gap: 0.5rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   /* Beside the status bar, which is as tall as both together. */
   .titles {
     flex-basis: auto;
@@ -173,7 +173,7 @@
   min-height: 5rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   /* Directly above End turn, which it is about. */
   .forecast {
     align-self: flex-end;
@@ -234,7 +234,7 @@
   clip-path: inset(50%);
 }
 
-@media (max-width: 379px), (orientation: landscape) {
+@media (max-width: 23.74em), (orientation: landscape) {
   .screen:not([data-layout='wide']) .title {
     position: absolute;
     overflow: hidden;
@@ -256,12 +256,29 @@
   gap: var(--gap);
 }
 
+/* Words too long for it start at the top, where scrolling can reach them. */
 .screen:not([data-layout='wide']) .forecast {
+  align-items: safe center;
   justify-content: flex-start;
   height: var(--ahead);
   overflow-y: auto;
   font-size: 0.75rem;
   line-height: 1.15;
+}
+
+/* Words take more lines here. The longest forecast needs the room, and names everyone anyway. */
+@media (max-width: 22.49em) {
+  .screen[data-layout='portrait'] {
+    --tray: 6.75rem;
+  }
+
+  .screen:not([data-layout='wide']) .forecast svg {
+    display: none;
+  }
+
+  .screen:not([data-layout='wide']) .scenes {
+    grid-template-rows: repeat(2, minmax(5.875rem, 1fr)) var(--tray);
+  }
 }
 
 .screen:not([data-layout='wide']) .forecast svg {
@@ -311,7 +328,7 @@
   max-width: 48rem;
 }
 
-@media (min-height: 700px) {
+@media (min-height: 43.75em) {
   .screen[data-layout='portrait'] {
     --scale: 0.95;
   }
@@ -350,4 +367,43 @@
   order: -1;
   flex-basis: 100%;
   content: '';
+}
+
+/* The full board on a phone with large text or zoom: every row wraps, and nothing has a fixed height. */
+@media (max-width: 30em) {
+  .screen[data-layout='wide'] {
+    padding: 0.5rem;
+  }
+
+  .screen[data-layout='wide'] .title {
+    font-size: min(1.5rem, 9vw);
+    line-height: 1.2;
+  }
+
+  .screen[data-layout='wide'] .controls {
+    flex-wrap: wrap;
+  }
+
+  .screen[data-layout='wide'] .group {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .screen[data-layout='wide'] .group > * {
+    flex: 1 1 9rem;
+    width: auto;
+    min-height: 0;
+  }
+
+  /* It names everyone anyway. */
+  .screen[data-layout='wide'] .forecast svg {
+    display: none;
+  }
+
+  .screen[data-layout='wide'] .safe {
+    width: max-content;
+    max-width: 100%;
+    font-size: 1.125rem;
+    white-space: normal;
+  }
 }

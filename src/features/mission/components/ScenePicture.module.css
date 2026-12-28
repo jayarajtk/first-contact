@@ -8,7 +8,7 @@
   position: relative;
   /* Unlike hidden, this cannot be scrolled when something in the picture is brought into view. */
   overflow: clip;
-  height: 180px;
+  height: 11.25rem;
   border-radius: 4px 4px 0 0;
 }
 
@@ -608,8 +608,104 @@ main:not([data-layout='wide']) :is(.result, .double) {
   font-size: 1.125rem;
 }
 
-@media (orientation: landscape) and (max-width: 699px) {
+@media (orientation: landscape) and (max-width: 43.74em) {
   main:not([data-layout='wide']) .badge[data-imminent='true'] {
     font-size: 0.8125rem;
+  }
+}
+
+/* The full board on a phone with large text or zoom: everything in the picture has a row to itself. */
+@media (max-width: 30em) {
+  [data-layout='wide'] .picture {
+    height: 13rem;
+  }
+
+  [data-layout='wide'] .hearts {
+    top: 2.375rem;
+    right: auto;
+    left: 0.375rem;
+  }
+
+  [data-layout='wide'] .result,
+  [data-layout='wide'] .double {
+    top: 4.5rem;
+  }
+
+  [data-layout='wide'] .person {
+    left: 62%;
+  }
+
+  /* The later ones in a column, clear of the warning. Their words are heard, and shown in the help. */
+  [data-layout='wide'] .steps {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    align-content: end;
+    gap: 0.125rem 0.25rem;
+  }
+
+  [data-layout='wide'] .step[data-now='true'] {
+    grid-row: 1 / -1;
+  }
+
+  [data-layout='wide'] .step:not([data-now='true']) .word {
+    display: none;
+  }
+
+  [data-layout='wide'] .step:not([data-now='true']) svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  [data-layout='wide'] .badge[data-imminent='true'] {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 19.49em) {
+  [data-layout='wide'] .step[data-now='true'] {
+    min-width: 2.5rem;
+    font-size: 0.875rem;
+  }
+
+  [data-layout='wide'] .step[data-now='true'] svg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  [data-layout='wide'] .badge {
+    gap: 0.25rem;
+    padding: 0.25rem 0.375rem;
+  }
+}
+
+/* The smallest phones at the largest text. */
+@media (max-width: 11.5em) {
+  [data-layout='wide'] .steps {
+    left: 0.125rem;
+  }
+
+  [data-layout='wide'] .badge {
+    right: 0.125rem;
+  }
+
+  [data-layout='wide'] .step[data-now='true'] {
+    min-width: 2.25rem;
+    font-size: 0.8125rem;
+  }
+
+  [data-layout='wide'] .step[data-now='true'] svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  [data-layout='wide'] .badge,
+  [data-layout='wide'] .badge[data-imminent='true'] {
+    font-size: 0.875rem;
+  }
+
+  [data-layout='wide'] .badge svg {
+    width: 1rem;
+    height: 1rem;
   }
 }

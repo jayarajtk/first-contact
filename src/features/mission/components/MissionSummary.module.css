@@ -135,3 +135,18 @@ main:not([data-layout='wide']) .choices {
 main:not([data-layout='wide']) .choices > * {
   flex: 1;
 }
+
+/* A phone with large text or zoom. */
+@media (max-width: 30em) {
+  main[data-layout='wide'] .summary {
+    padding: 0.75rem;
+  }
+
+  main[data-layout='wide'] .heading {
+    font-size: min(2.25rem, 10vw);
+  }
+
+  main[data-layout='wide'] .again {
+    padding: 0.5rem 0.75rem;
+  }
+}

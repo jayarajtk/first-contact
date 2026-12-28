@@ -16,7 +16,7 @@
 }
 
 /* Over Go quiet and Sync, away from End turn, so asking moves nothing and a double click is safe. */
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   .confirm {
     position: absolute;
     z-index: 2;
@@ -52,4 +52,10 @@ main:not([data-layout='wide']) .question {
   width: 1px;
   height: 1px;
   clip-path: inset(50%);
+}
+
+@media (max-width: 30em) {
+  main[data-layout='wide'] .confirm {
+    padding: 0.5rem;
+  }
 }

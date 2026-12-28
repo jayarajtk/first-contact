@@ -10,7 +10,7 @@
   margin: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   .guide {
     height: 3.25rem;
     /* Larger text spacing scrolls here rather than spilling over the scenes. */

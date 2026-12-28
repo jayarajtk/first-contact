@@ -205,3 +205,23 @@ main:not([data-layout='wide']) .row[data-size='small'] .name {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+/* A phone with large text or zoom: the others one under another, so that their names fit. */
+@media (max-width: 19.49em) {
+  .row {
+    grid-auto-flow: row;
+  }
+
+  .four .name,
+  .four .fate {
+    left: 0;
+    gap: 0.125rem;
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .four .fate svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}

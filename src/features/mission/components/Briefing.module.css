@@ -27,7 +27,7 @@
 
 .cast {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
   gap: 0.5rem;
   width: 100%;
   margin: 0;
@@ -100,14 +100,16 @@
 }
 
 /* Phones: smaller pictures, and the buttons always in reach over whatever is still to scroll. */
-@media (max-width: 1023px) and (orientation: portrait), (max-width: 1023px) and (pointer: coarse) {
+@media (max-width: 63.99em) and (orientation: portrait),
+  (max-width: 63.99em) and (pointer: coarse) {
   .briefing {
     gap: 0.625rem;
     padding-top: 0.75rem;
   }
 
   .title {
-    font-size: 1.5rem;
+    font-size: min(1.5rem, 9vw);
+    line-height: 1.2;
   }
 
   .text {

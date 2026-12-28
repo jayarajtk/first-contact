@@ -82,3 +82,14 @@ main:not([data-layout='wide']) .facts p {
   margin: 0;
   line-height: 1.2;
 }
+
+/* The full board on a phone with large text or zoom. */
+@media (max-width: 30em) {
+  main[data-layout='wide'] .preview {
+    left: 0;
+  }
+
+  main[data-layout='wide'] .people {
+    flex-wrap: wrap;
+  }
+}

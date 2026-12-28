@@ -215,7 +215,7 @@ main:not([data-layout='wide']) .card .select:focus-visible {
 }
 
 /* Where there is no room for the city as well, it is still there to be heard. */
-@media (max-width: 359px), (orientation: landscape) and (max-width: 699px) {
+@media (max-width: 22.49em), (orientation: landscape) and (max-width: 43.74em) {
   main:not([data-layout='wide']) .city {
     /* Taking it out of the line would put a space in the spoken name. */
     font-size: 0;
@@ -317,5 +317,33 @@ main:not([data-layout='wide']) .card[data-nudge] .select {
   60%,
   90% {
     transform: rotate(1.2deg);
+  }
+}
+
+/* The full board on a phone with large text or zoom. */
+@media (max-width: 30em) {
+  [data-layout='wide'] .words {
+    max-width: calc(100% - 0.75rem);
+  }
+
+  [data-layout='wide'] .actions {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 0;
+  }
+
+  [data-layout='wide'] .actions > * {
+    flex: 1 1 9rem;
+  }
+
+  [data-layout='wide'] .actions > * > :last-child:not(button) {
+    top: auto;
+    left: 0;
+  }
+}
+
+@media (max-width: 22.49em) {
+  main[data-layout='portrait'] .situation {
+    max-height: 3rem;
   }
 }

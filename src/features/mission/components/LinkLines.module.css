@@ -22,7 +22,7 @@
   pointer-events: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64em) {
   /*
    * The box's corners sit on the four people, who stand in the middle of their scenes. The
    * scenes are equal in size with a 0.5rem gap between them, and `--node-y` is how far down.
