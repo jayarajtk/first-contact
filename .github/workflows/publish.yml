@@ -55,6 +55,27 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      # This computer's own font is far wider than any phone's. Liberation Sans is as wide as Arial.
+      - name: Use a font like the ones players have
+        run: |
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'XML'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern">
+              <test name="family" qual="any"><string>system-ui</string></test>
+              <edit name="family" mode="prepend" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+            <match target="pattern">
+              <test name="family" qual="any"><string>sans-serif</string></test>
+              <edit name="family" mode="prepend" binding="strong"><string>Liberation Sans</string></edit>
+            </match>
+          </fontconfig>
+          XML
+          fc-cache -f
+          fc-match system-ui | tee /dev/stderr | grep -q 'Liberation Sans'
+          fc-match sans-serif | tee /dev/stderr | grep -q 'Liberation Sans'
       - run: pnpm e2e --project=${{ matrix.browser }} --timeout=90000
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
