@@ -38,6 +38,7 @@ import { useMotion } from './useMotion';
 import { SceneCard } from './SceneCard';
 import { Lesson } from './Lesson';
 import { StatusBar } from './StatusBar';
+import { useSinglePresses } from './useSinglePresses';
 
 /** The one question or preview that may be open at a time. */
 type Pending = { type: 'endTurn' } | { type: 'borrow'; actor: CharacterId; lender: CharacterId };
@@ -124,6 +125,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
   const ahead = describeForecast(game);
+  useSinglePresses(lesson !== null);
   const showHint = lesson === null && hintTurn !== null && !dismissedHints.includes(hintTurn);
 
   const step = lesson === null ? undefined : TUTORIAL[lesson];

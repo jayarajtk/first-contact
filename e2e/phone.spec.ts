@@ -172,6 +172,21 @@ for (const viewport of SIZES) {
       await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
     });
 
+    test('a second tap on Confirm never presses what was under it', async ({ page }) => {
+      await begin(page);
+      await show(page, 'Sol');
+      await button(page, 'Borrow Hack from Nils').tap();
+      const confirm = await boxOf(button(page, 'Confirm'));
+      const [x, y] = [confirm.x + confirm.width / 2, confirm.y + confirm.height / 2];
+
+      await page.touchscreen.tap(x, y);
+      await expect(button(page, 'Confirm')).toHaveCount(0);
+      await page.touchscreen.tap(x, y);
+
+      await expect(page.getByText('Focus 2 of 3')).toBeAttached();
+      await expect(page.getByText('Trace 15%')).toBeAttached();
+    });
+
     test('a warning is never cut off, through to a loss', async ({ page }) => {
       await begin(page);
       const forecast = page.locator('main > p');
