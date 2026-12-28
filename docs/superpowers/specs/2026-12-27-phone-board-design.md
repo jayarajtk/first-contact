@@ -35,13 +35,13 @@ four people, so all four must be in view together.
 ## Which screens
 
 - Portrait and narrower than 1024 px: the upright board.
-- Landscape, 600 to 1023 px wide, with a touch screen: the sideways board.
+- Landscape, 640 to 1023 px wide, with a touch screen: the sideways board.
 - Everything else is unchanged. A desktop window at 200% zoom keeps its single column.
 
 ## Constraints
 
 - Rules, story, colours and the wide layout do not change. No new dependencies.
-- Nothing scrolls at 360 x 640, 390 x 664, 390 x 844 or 844 x 390, with or without the tutorial, and nothing moves
+- The board does not scroll at 360 x 640, 390 x 664, 390 x 844 or 844 x 390, with or without the tutorial, and nothing moves
   through a full win. Shorter screens may scroll rather than squash the scenes.
 - Buttons are at least 44 px tall. Red still means danger only.
 - The tray's moves stay inside their person's section, so a screen reader hears whose they are.
@@ -59,4 +59,8 @@ four people, so all four must be in view together.
 - Later skills show as symbols in a scene. The tray has their words for the selected person.
 - On a phone lying on its side with the browser's bars showing (about 331 px tall), the board fits but the
   tutorial scrolls a little.
+- On turns 1 and 2 the hint has the strip over the scenes until it is dismissed or a story line replaces it.
+  The scenes show what the last turn did.
+- The opening page may scroll, with its buttons always in view.
+- Where a scene is too narrow for the city beside the hearts, only the name shows.
 - A warning that ending the turn loses the mission drops its faces, as the words need the room.

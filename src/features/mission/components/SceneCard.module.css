@@ -153,10 +153,6 @@ main:not([data-layout='wide']) .card[data-in-borrow='true'] .select {
   outline: 4px solid var(--skill);
 }
 
-main:not([data-layout='wide']) .select:focus-visible {
-  outline: 3px solid var(--focus);
-}
-
 /* The one to tap next, in the tutorial. The words say it too. */
 main:not([data-layout='wide']) .card[data-pointed='true'] .select {
   outline: 4px dashed var(--text);
@@ -178,7 +174,8 @@ main:not([data-layout='wide']) .card[data-selected='true'] .heading {
 
 main:not([data-layout='wide']) .actions {
   position: absolute;
-  z-index: 2;
+  /* Over the scenes, for the wording that comes up out of it. */
+  z-index: 4;
   right: 0;
   bottom: 0;
   left: 0;
@@ -210,13 +207,24 @@ main[data-layout='landscape'] .actions {
 }
 
 main:not([data-layout='wide']) .actions > div {
-  position: relative;
   flex: 1 1 0;
   max-width: none;
 }
 
 main:not([data-layout='wide']) .actions > div:last-child {
   flex: 0 1 7.5rem;
+}
+
+main:not([data-layout='wide']) .card .select:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+/* Where there is no room for the city as well, it is still there to be heard. */
+@media (max-width: 359px), (orientation: landscape) and (max-width: 699px) {
+  main:not([data-layout='wide']) .city {
+    /* Taking it out of the line would put a space in the spoken name. */
+    font-size: 0;
+  }
 }
 
 /* A big moment: the scene grows from its own corner over the whole board, and goes back. */

@@ -133,7 +133,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
           </div>
           <div className={styles.words}>
             <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
-              {name}, {city}
+              {name}
+              <span className={styles.city}>, {city}</span>
             </h2>
             {/* The picture in words: always there to be heard, and shown on asking. */}
             <div className={caption.open && !compact ? styles.caption : 'visually-hidden'}>

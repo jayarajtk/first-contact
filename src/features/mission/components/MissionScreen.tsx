@@ -102,6 +102,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const { moving, toggle } = useMotion();
   const layout = useLayout();
   const compact = layout !== 'wide';
+  // Turning the device or switching motion redraws the scenes, which must not play the last move again.
+  const drawing = `${layout} ${String(moving)}`;
+  const [drawn, setDrawn] = useState(drawing);
+  if (drawn !== drawing) {
+    setDrawn(drawing);
+    setShown((last) => ({ ...last, effects: settled(last.effects) }));
+  }
   const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
@@ -193,6 +200,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     dispatch(action);
     // A new turn opens on whoever needs help first.
     if (action.type === 'endTurn' || action.type === 'restart') setSelected(mostInDanger(next));
+    // Whoever made the move stays in hand if the device is then turned.
+    else setSelected(sceneOf(action) ?? selected);
     const effects = effectsOf(game, action, next);
     setShown(({ moveCount, touched }) => ({
       moveCount: moveCount + 1,
@@ -260,10 +269,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       role="switch"
       aria-checked={moving}
       className={styles.motion}
-      onClick={() => {
-        setShown((last) => ({ ...last, effects: settled(last.effects) }));
-        toggle();
-      }}
+      onClick={toggle}
     >
       Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
     </button>
@@ -314,7 +320,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             />
           ) : (
             <Guidance
-              story={story ?? lastTurn}
+              // A phone has room for one of them, and the news is on the scenes too.
+              story={story ?? (compact && showHint ? null : lastTurn)}
               hint={showHint ? HINTS[hintTurn] : null}
               onDismissHint={() => {
                 if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
@@ -352,6 +359,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                   pending?.type === 'borrow' && pending.actor === id ? pending.lender : null
                 }
                 onPreview={(lender) => {
+                  setSelected(id);
                   setPending({ type: 'borrow', actor: id, lender });
                   // The preview takes their place, and cancelling it must not play them again.
                   setShown((last) => ({ ...last, effects: NO_EFFECTS }));

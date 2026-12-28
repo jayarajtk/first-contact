@@ -101,3 +101,7 @@
 .again:hover {
   border-color: var(--text);
 }
+
+main:not([data-layout='wide']) .again {
+  min-height: 2.75rem;
+}

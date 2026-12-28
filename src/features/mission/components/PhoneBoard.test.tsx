@@ -63,7 +63,7 @@ it('moves on to whoever is in danger when the turn ends', async () => {
   expect(show('Ada')).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('grows only the scene that was struck hardest, and not again on undo', async () => {
+it('grows only the scene that was struck hardest, and not again after a move or an undo', async () => {
   const start = createGame(FIRST_CONTACT);
   // Ren is due a strike, and the hunter is about to join in on Sol, who lent and so is hurt more.
   const game = {
@@ -89,6 +89,8 @@ it('grows only the scene that was struck hardest, and not again on undo', async 
   await userEvent.click(show('Ren'));
   await userEvent.click(screen.getByRole('button', { name: 'Use Fight' }));
   expect(grown()).toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(grown()).toHaveLength(0);
 });
 
 it('keeps the Motion switch inside How to play', async () => {
@@ -113,4 +115,16 @@ it('tells the tutorial player to tap a scene, and points at it', async () => {
   expect(scene('Sol, Lima')).toHaveAttribute('data-pointed', 'true');
   await userEvent.click(show('Sol'));
   expect(scene('Sol, Lima')).toHaveAttribute('data-pointed', 'false');
+});
+
+it('shows the second hint on turn 2, and the news once that is dismissed', async () => {
+  render(<MissionScreen />);
+  await userEvent.click(screen.getByRole('button', { name: 'Use Fight' }));
+  await userEvent.click(screen.getByRole('button', { name: 'End turn' }));
+  const strip = screen.getByRole('group', { name: 'Guidance' });
+  expect(strip).toHaveTextContent(/^Lenders take double damage/);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Dismiss hint' }));
+
+  expect(strip).toHaveTextContent('Turn 2. Ren took 1 damage.');
 });

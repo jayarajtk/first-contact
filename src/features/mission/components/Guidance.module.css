@@ -26,7 +26,7 @@ main:not([data-layout='wide']) .guide {
   line-height: 1.2;
 }
 
-/* One at a time here. The hint comes back once the news has gone. */
+/* One at a time here. The hint comes back once the story has gone. */
 main:not([data-layout='wide']) .story + * {
   display: none;
 }

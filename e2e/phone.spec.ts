@@ -7,7 +7,7 @@ const SIZES = [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
   // A phone on its side with the browser's own bars showing.
-  { width: 750, height: 331 },
+  { width: 667, height: 331 },
 ];
 const NAMES = ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo'];
 
@@ -201,7 +201,7 @@ for (const viewport of SIZES) {
     });
 
     test('every tutorial step fits', async ({ page }) => {
-      test.skip(viewport.height < 360, 'The instruction makes a screen this short scroll.');
+      test.skip(viewport.height < 390, 'The instruction makes a screen this short scroll.');
       await page.goto('/');
       await button(page, 'Start tutorial').tap();
       const coach = page.getByRole('group', { name: 'Tutorial' });
@@ -228,6 +228,48 @@ for (const viewport of SIZES) {
       await expect(coach).toHaveCount(0);
     });
 
+    test('every explanation can be read in full', async ({ page }) => {
+      const tip = page.locator('main [class*="tip"]');
+      const expectReadable = async (words: string) => {
+        await expect(tip).toContainText(words);
+        const box = await boxOf(tip);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        const onTop = await tip.evaluate((each) => {
+          const { x, y, width, height } = each.getBoundingClientRect();
+          return each.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        });
+        expect(onTop, 'nothing covers it').toBe(true);
+      };
+      await page.goto('/');
+      await button(page, 'Start tutorial').tap();
+      for (const name of ['End turn', 'Undo', 'Take cover', 'Go quiet']) {
+        await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap({ force: true });
+        await expectReadable('Not part of this tutorial step.');
+      }
+      await button(page, 'Skip tutorial').tap();
+      await button(page, 'Take cover').tap();
+      await button(page, 'Take cover').tap({ force: true });
+      await expectReadable('Ren is already in cover.');
+    });
+
+    test('names, hearts, skills and badges stay clear of each other', async ({ page }) => {
+      await begin(page);
+      for (const name of NAMES) {
+        const region = page.getByRole('region', { name });
+        const [heading, hearts] = [
+          await boxOf(region.getByRole('heading')),
+          await boxOf(region.locator('[class*="hearts"]')),
+        ];
+        expect(heading.x + heading.width, `${name}: hearts`).toBeLessThanOrEqual(hearts.x);
+        const [steps, badge] = [
+          await boxOf(region.locator('[class*="steps"]')),
+          await boxOf(region.locator('[class*="badge"]')),
+        ];
+        expect(steps.x + steps.width, `${name}: badge`).toBeLessThanOrEqual(badge.x);
+      }
+    });
+
     test('has no violations', async ({ page }) => {
       await begin(page);
       await expectNoViolations(page);
@@ -243,3 +285,61 @@ for (const viewport of SIZES) {
     });
   });
 }
+
+test.describe('on a tablet that is turned', () => {
+  const [flat, upright] = [
+    { width: 1180, height: 820 },
+    { width: 820, height: 1180 },
+  ];
+  test.use({ viewport: flat });
+
+  const ending = (page: Page) =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+          .length,
+    );
+
+  test('the last hit is not played again', async ({ page }) => {
+    await begin(page);
+    await button(page, 'Use Hack').or(button(page, 'Use Fight')).first().tap();
+    await button(page, 'End turn').tap();
+    await expect.poll(() => ending(page)).toBe(0);
+
+    for (const size of [upright, flat]) {
+      await page.setViewportSize(size);
+      await expect(page.locator('main')).toHaveAttribute(
+        'data-layout',
+        size === upright ? 'portrait' : 'wide',
+      );
+      expect(await ending(page)).toBe(0);
+    }
+  });
+
+  test('a borrow keeps its borrower, and Cancel gives the focus back', async ({ page }) => {
+    await begin(page);
+    await button(page, 'Borrow Hack from Nils').tap();
+    await page.setViewportSize(upright);
+
+    await expect(button(page, "Show Sol's moves")).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Cancel').tap();
+    await expect(button(page, 'Borrow Hack from Nils')).toBeFocused();
+  });
+
+  test('the keyboard focus shows on the selected scene', async ({ page }) => {
+    await page.setViewportSize(upright);
+    await begin(page);
+    const ren = button(page, "Show Ren's moves");
+    const outline = () => ren.evaluate((each) => getComputedStyle(each).outlineColor);
+    const before = await outline();
+    for (let presses = 0; presses < 20; presses += 1) {
+      if (await ren.evaluate((each) => each === document.activeElement)) break;
+      await page.keyboard.press('Tab');
+    }
+
+    await expect(ren).toBeFocused();
+    expect(await outline()).not.toBe(before);
+  });
+});

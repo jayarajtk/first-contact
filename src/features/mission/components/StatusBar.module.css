@@ -176,3 +176,9 @@ main:not([data-layout='wide']) .track {
 main:not([data-layout='wide']) .group {
   padding: 0;
 }
+
+@media (max-width: 359px) {
+  main:not([data-layout='wide']) .track {
+    width: 2.25rem;
+  }
+}

@@ -409,3 +409,9 @@ main:not([data-layout='wide']) :is(.result, .double) {
   top: 1.75rem;
   font-size: 1.125rem;
 }
+
+@media (orientation: landscape) and (max-width: 699px) {
+  main:not([data-layout='wide']) .badge[data-imminent='true'] {
+    font-size: 0.8125rem;
+  }
+}

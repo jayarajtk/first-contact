@@ -45,6 +45,7 @@
 
 /* Phones: over the tray and the buttons, with the whole board left in sight. */
 main:not([data-layout='wide']) .preview {
+  z-index: 5;
   top: calc(100% - var(--tray));
   left: 0;
   gap: 0.25rem;

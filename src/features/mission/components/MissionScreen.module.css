@@ -207,6 +207,7 @@
 }
 
 .screen:not([data-layout='wide']) .actions {
+  z-index: 4;
   display: grid;
   grid-template-columns: 11fr 9fr;
   gap: 0.375rem;
