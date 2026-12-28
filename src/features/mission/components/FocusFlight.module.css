@@ -1,0 +1,33 @@
+/* Out of the layout, where even an empty box would push the board by a gap. */
+.flight {
+  position: fixed;
+}
+
+/* Unseen at rest, so nothing is left behind when it arrives. */
+.dot {
+  position: fixed;
+  z-index: 9;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: -0.5625rem;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0.75rem var(--text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-motion='true'] .dot {
+  animation: fly 350ms ease-in;
+}
+
+@keyframes fly {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(var(--across), var(--down)) scale(1.4);
+  }
+}

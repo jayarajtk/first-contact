@@ -22,6 +22,8 @@ type ActionButtonProps = {
   /** The ID of text elsewhere that describes the action. */
   describedBy?: string;
   guide?: Guide | undefined;
+  /** Draws the eye: `ready` when it is the only thing left to do, `suggested` as advice. */
+  mark?: 'ready' | 'suggested' | undefined;
   onActivate: (button: HTMLButtonElement) => void;
   /** Called instead of `onActivate` when the action is unavailable. */
   onBlocked?: (reason: string) => void;
@@ -30,8 +32,19 @@ type ActionButtonProps = {
 
 /** An unavailable button stays focusable, shows its reason and does nothing when activated. */
 export function ActionButton(props: ActionButtonProps): JSX.Element {
-  const { label, word, visual, figure, effect, describedBy, guide, onActivate, onBlocked, ref } =
-    props;
+  const {
+    label,
+    word,
+    visual,
+    figure,
+    effect,
+    describedBy,
+    guide,
+    mark,
+    onActivate,
+    onBlocked,
+    ref,
+  } = props;
   const locked = guide === 'locked';
   const reason = locked ? LOCKED : props.reason;
   const effectId = useId();
@@ -45,7 +58,7 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
   ].filter((id) => typeof id === 'string');
 
   return (
-    <div className={styles.action} data-guide={guide} {...tip.handlers}>
+    <div className={styles.action} data-guide={guide} data-mark={mark} {...tip.handlers}>
       <button
         ref={ref}
         type="button"

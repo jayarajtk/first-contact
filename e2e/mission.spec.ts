@@ -810,3 +810,55 @@ test.describe('the guidance strip with enlarged text', () => {
     await expect.poll(() => strip.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   });
 });
+
+test.describe('a turn as it is played', () => {
+  test.beforeEach(({ page }) => begin(page));
+
+  test('goes through the scenes, and any press skips the rest and still counts', async ({
+    page,
+  }) => {
+    await press(page, button(page, 'Use Fight'));
+    await endTurn(page, 2);
+    await expect(page.locator('[data-beat]')).toHaveCount(4);
+    await expect(scene(page, 'Kai, Taipei')).toHaveAttribute('data-beat', '3');
+
+    await press(page, button(page, 'Use Hack').first());
+    await expect(page.locator('[data-beat]')).toHaveCount(0);
+    await expect(page.getByText('Focus 2 of 3')).toBeAttached();
+  });
+
+  test('leaves nothing over the board once it has played', async ({ page }) => {
+    await press(page, button(scene(page, 'Kai, Taipei'), 'Take cover'));
+    await endTurn(page, 2);
+    const banner = page.locator('[data-drawing="safe"]');
+    await expect(banner).toHaveCSS('opacity', '1');
+    await animationsFinished(page);
+    await expect(banner).toHaveCSS('opacity', '0');
+  });
+
+  test('has no violations with End turn lit up, or with everyone unhurt', async ({ page }) => {
+    for (const name of ['Awa, Dakar', 'Kai, Taipei', 'Luz, Bogotá']) {
+      await press(page, button(scene(page, name), 'Take cover'));
+    }
+    await expect(page.locator('[data-mark="ready"]')).toHaveCount(1);
+    await expectNoViolations(page);
+    await endTurn(page, 2);
+    await expectNoViolations(page);
+  });
+});
+
+test('a player who stops is shown a move, and not while reading the rules', async ({ page }) => {
+  await page.clock.install();
+  await begin(page);
+  const suggested = page.locator('[data-mark="suggested"]');
+
+  await press(page, button(page, 'How to play'));
+  await page.clock.runFor(60_000);
+  await expect(suggested).toHaveCount(0);
+  await press(page, button(page, 'Close'));
+
+  await page.clock.runFor(21_000);
+  await expect(suggested).toHaveCount(1);
+  await expect(page.locator('[data-nudge="1"]')).toHaveCount(1);
+  await expectNoViolations(page);
+});

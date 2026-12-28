@@ -63,6 +63,17 @@ export function strikeOutlook(state: GameState, id: CharacterId): StrikeOutlook 
   };
 }
 
+/** How close someone is to being hurt: `critical` when the coming strike would capture them. */
+export type Risk = 'calm' | 'wary' | 'now' | 'critical';
+
+export function riskTo(state: GameState, id: CharacterId): Risk {
+  const { localIn, hunter, blocked } = strikeOutlook(state, id);
+  if (blocked) return 'calm';
+  if (forecast(state).damage[id] >= state.characters[id].health) return 'critical';
+  if (localIn === 0 || hunter) return 'now';
+  return localIn === 1 ? 'wary' : 'calm';
+}
+
 /** Whether spending the Focus left on going quiet would bring the trace below the limit. */
 export function canQuietBelowLimit({ mission, focus, trace }: GameState): boolean {
   const moves = Math.floor(focus / mission.actionFocus);

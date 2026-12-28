@@ -224,7 +224,7 @@ main:not([data-layout='wide']) .card .select:focus-visible {
 
 /* A big moment: the scene grows from its own corner over the whole board, and goes back. */
 [data-motion='true']:not([data-layout='wide']) .frame[data-spotlight='true'] {
-  animation: spotlight 900ms ease-in-out;
+  animation: spotlight 900ms ease-in-out var(--wait);
 }
 
 .card:nth-child(1) .frame {
@@ -253,5 +253,69 @@ main:not([data-layout='wide']) .card .select:focus-visible {
   75% {
     z-index: 4;
     transform: scale(2.02);
+  }
+}
+
+/* A turn is played one scene after another. */
+.card[data-beat='0'] {
+  --wait: 0ms;
+}
+
+.card[data-beat='1'] {
+  --wait: 500ms;
+}
+
+.card[data-beat='2'] {
+  --wait: 1000ms;
+}
+
+.card[data-beat='3'] {
+  --wait: 1500ms;
+}
+
+/* The scene of a suggested move jiggles. The two names are the same, so that it does so again. */
+[data-motion='true'][data-layout='wide'] .card:is([data-nudge='1'], [data-nudge='3']),
+[data-motion='true']:not([data-layout='wide']) .card:is([data-nudge='1'], [data-nudge='3']) .frame {
+  animation: jiggle 700ms ease-in-out;
+}
+
+[data-motion='true'][data-layout='wide'] .card[data-nudge='2'],
+[data-motion='true']:not([data-layout='wide']) .card[data-nudge='2'] .frame {
+  animation: jiggle-again 700ms ease-in-out;
+}
+
+.card[data-nudge] {
+  border-color: var(--text);
+}
+
+main:not([data-layout='wide']) .card[data-nudge] .select {
+  outline: 3px solid var(--text);
+}
+
+@keyframes jiggle {
+  15%,
+  45%,
+  75% {
+    transform: rotate(-1.2deg);
+  }
+
+  30%,
+  60%,
+  90% {
+    transform: rotate(1.2deg);
+  }
+}
+
+@keyframes jiggle-again {
+  15%,
+  45%,
+  75% {
+    transform: rotate(-1.2deg);
+  }
+
+  30%,
+  60%,
+  90% {
+    transform: rotate(1.2deg);
   }
 }

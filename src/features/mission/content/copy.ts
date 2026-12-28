@@ -11,6 +11,7 @@ import {
   type Moment,
   type Skill,
 } from '../rules/types';
+import type { Suggestion } from '../rules/solveMission';
 import { CRISES } from './crises';
 
 export const HINTS: Record<1 | 2, string> = {
@@ -59,7 +60,14 @@ export const BADGES = {
   now: 'Now',
   blocked: 'Blocked',
   later: (turns: number) => `In ${String(turns)}`,
+  /** After `now`, where there is room. The forecast says it at every size. */
+  critical: ': could be caught',
+  unhurt: 'Unhurt',
+  free: 'Clear',
 };
+
+/** Shown over the board after a turn that hurt nobody. */
+export const ALL_SAFE = 'Everyone is safe';
 
 /** How a mission ended for one person, on their picture. */
 export const FATES = { safe: 'Safe', captured: 'Captured', found: 'Found' };
@@ -156,6 +164,28 @@ export function describeMove(before: GameState, action: PlayerAction, after: Gam
   return [moveResult(before, action, after), trace, warning]
     .filter((text) => text !== null)
     .join(' ');
+}
+
+/** A move for a player who has not made one for a while. */
+export function describeSuggestion({ characters }: MissionDef, move: Suggestion): string {
+  const advice = () => {
+    if (move === 'endTurn') return 'end the turn';
+    switch (move.type) {
+      case 'use':
+        return `have ${characters[move.actor].name} use ${skillName(characters[move.actor].skill)}`;
+      case 'borrow': {
+        const { name, skill } = characters[move.lender];
+        return `have ${characters[move.actor].name} borrow ${skillName(skill)} from ${name}`;
+      }
+      case 'cover':
+        return `have ${characters[move.target].name} take cover`;
+      case 'quiet':
+        return 'go quiet';
+      case 'sync':
+        return 'Sync';
+    }
+  };
+  return `Suggestion: ${advice()}.`;
 }
 
 function moveResult(before: GameState, action: PlayerAction, after: GameState): string {

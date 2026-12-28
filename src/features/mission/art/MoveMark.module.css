@@ -14,7 +14,7 @@
 }
 
 [data-motion='true'] .mark {
-  animation: grow 800ms ease-out;
+  animation: grow 800ms ease-out var(--wait);
 }
 
 [data-motion='true'] .mark[data-drawing='hack'],

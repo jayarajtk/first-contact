@@ -43,6 +43,8 @@ export function howToPlay(mission: MissionDef): HelpSection[] {
       text: [
         `Look for strikes, then spend your ${String(mission.focusPerTurn)} Focus. The line above End turn says what will happen when you end it.`,
         'Each person can clear one step or lend their skill, not both. Someone who did either can still take cover.',
+        'People shake when a strike is due this turn, and crouch when it would take the last of their health.',
+        'If you stop for a while, the game picks out a good move. You do not have to take it.',
       ],
     },
     {

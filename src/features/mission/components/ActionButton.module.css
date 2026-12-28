@@ -34,6 +34,32 @@
   color: var(--background);
 }
 
+/* Bright and steady for whoever has motion off, and otherwise with a slow pulse. */
+.action[data-mark='ready'] .button {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--background);
+}
+
+.action[data-mark='suggested'] .button {
+  border-color: var(--text);
+  outline: 3px solid var(--text);
+}
+
+.action[data-mark] .button:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+[data-motion='true'] .action[data-mark] .button {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 1rem 0.25rem var(--text);
+  }
+}
+
 .button[aria-disabled='true'] {
   border-style: dashed;
   /* Opaque inside a scene, where link lines run behind it. */

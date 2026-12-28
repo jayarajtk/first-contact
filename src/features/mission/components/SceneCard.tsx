@@ -35,6 +35,10 @@ type SceneCardProps = {
   hunterArrives: boolean;
   shieldRises: boolean;
   moveCount: number;
+  /** This scene's place in the replay of a turn, or `undefined` when nothing is replayed. */
+  beat: number | undefined;
+  /** The move suggested here, if one is, and how many times that has been done. */
+  nudge: { type: PlayerAction['type']; count: number } | null;
   /** Whether a borrow being previewed is from this character. */
   aboutToLend: boolean;
   /** What the tutorial makes of an action, or `undefined` when it is not running. */
@@ -61,6 +65,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     hunterArrives,
     shieldRises,
     moveCount,
+    beat,
+    nudge,
     aboutToLend,
     guideFor,
     onPlay,
@@ -102,7 +108,13 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   /** With one person's moves on screen there is room for the verb. */
   const wordFor = (verb: string, each: Skill) =>
     compact ? `${verb} ${skillName(each)}` : skillName(each);
-  const shared = { game, guideFor, onBlocked, onActivate: activate };
+  const shared = {
+    game,
+    guideFor,
+    suggested: nudge?.type,
+    onBlocked,
+    onActivate: activate,
+  };
 
   return (
     <section
@@ -112,6 +124,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       data-imminent={struckThisTurn}
       data-selected={selected ?? undefined}
       data-pointed={pointed}
+      data-beat={beat}
+      data-nudge={nudge?.count}
       data-in-borrow={aboutToLend || previewLender !== null}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
@@ -262,13 +276,15 @@ type SceneActionProps = {
   action: PlayerAction;
   effect?: string;
   guideFor: (action: PlayerAction) => Guide | undefined;
+  suggested: PlayerAction['type'] | undefined;
   onBlocked: (reason: string) => void;
   onActivate: (button: HTMLButtonElement, action: PlayerAction) => void;
   ref?: Ref<HTMLButtonElement>;
 };
 
 function SceneAction(props: SceneActionProps): JSX.Element {
-  const { game, label, word, visual, action, effect, guideFor, onBlocked, onActivate, ref } = props;
+  const { game, label, word, visual, action, effect, ref } = props;
+  const { guideFor, suggested, onBlocked, onActivate } = props;
 
   return (
     <ActionButton
@@ -279,6 +295,7 @@ function SceneAction(props: SceneActionProps): JSX.Element {
       reason={actionReason(game, action)}
       effect={effect}
       guide={guideFor(action)}
+      mark={suggested === action.type ? 'suggested' : undefined}
       onBlocked={onBlocked}
       onActivate={(button) => {
         onActivate(button, action);

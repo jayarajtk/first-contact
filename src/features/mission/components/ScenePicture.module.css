@@ -1,3 +1,8 @@
+/*
+ * `--wait` is how long before what happens here is played. It is set on the scene or the board, for
+ * a turn that is played scene by scene and for a move whose Focus has yet to arrive.
+ */
+
 /* Everything here but the words lies under the link lines, whose layer is 1. */
 .picture {
   position: relative;
@@ -190,24 +195,211 @@
 }
 
 [data-motion='true'] .result[data-fresh='true'] {
-  animation: rise 700ms ease-out;
+  animation: rise 700ms ease-out var(--wait) backwards;
+}
+
+/* Good news passes, so that it is not in the way of what comes next. */
+[data-motion='true'] .result:is([data-effect='unhurt'], [data-effect='free']) {
+  opacity: 0;
+}
+
+[data-motion='true'] .result[data-fresh='true']:is([data-effect='unhurt'], [data-effect='free']) {
+  animation: pass 1.4s ease-out var(--wait);
+}
+
+@keyframes pass {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 3rem);
+  }
+
+  25%,
+  75% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A ring round each scene as its turn comes, and round all four when everyone is safe. */
+[data-motion='true'] .picture::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 4px solid var(--text);
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-motion='true'] [data-beat] .picture::after {
+  animation: ring 600ms ease-in-out var(--wait);
+}
+
+[data-motion='true'] [data-safe='true'] .picture::after {
+  animation:
+    ring 600ms ease-in-out var(--wait),
+    ring 1.2s ease-in-out 2s;
+}
+
+@keyframes ring {
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+
+[data-motion='true'] .hearts [data-breaks='true'] svg {
+  animation: break 700ms ease-in var(--wait) backwards;
+}
+
+@keyframes break {
+  0% {
+    color: var(--text);
+    fill: currentcolor;
+  }
+
+  50% {
+    color: var(--danger);
+    fill: currentcolor;
+    transform: scale(1.5) rotate(-15deg);
+  }
+
+  100% {
+    color: var(--muted);
+    transform: scale(0.8);
+  }
+}
+
+/*
+ * How someone stands says how close a strike is, whether or not they move. `left` keeps their chest
+ * under the link lines as they lean.
+ */
+.pose {
+  position: relative;
+  transform-origin: 50% 100%;
+}
+
+.picture[data-risk='wary'] .pose {
+  left: 3px;
+  rotate: -4deg;
+}
+
+.picture[data-risk='now'] .pose {
+  left: 8px;
+  rotate: -8deg;
+}
+
+.picture[data-risk='critical'] .pose {
+  left: 10px;
+  rotate: -11deg;
+  scale: 1 0.9;
+}
+
+.picture[data-risk='critical']::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--danger);
+  content: '';
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+.sweat {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 110px;
+  height: 126px;
+  margin-left: -55px;
+  overflow: visible;
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.sweat path:first-child {
+  stroke-width: 1;
+}
+
+/* Slow enough that nothing here could be taken for a flash. */
+[data-motion='true'] .picture[data-risk='wary'] .pose {
+  animation: glance 3.2s ease-in-out infinite;
+}
+
+[data-motion='true'] .picture:is([data-risk='now'], [data-risk='critical']) .pose {
+  animation: tremble 1.2s linear infinite;
+}
+
+[data-motion='true'] .picture[data-risk='critical']::before {
+  animation: glow 1.8s ease-in-out infinite;
+}
+
+@keyframes glance {
+  50% {
+    rotate: 1deg;
+  }
+}
+
+@keyframes tremble {
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    translate: -1.5px 0;
+  }
+
+  20%,
+  40%,
+  60%,
+  80% {
+    translate: 1.5px 0;
+  }
+}
+
+@keyframes glow {
+  50% {
+    opacity: 0.1;
+  }
+}
+
+[data-motion='true'] .person [data-cheers='true'] {
+  animation: cheer 700ms ease-out var(--wait) backwards;
+}
+
+@keyframes cheer {
+  30%,
+  70% {
+    transform: translateY(-14px);
+  }
+
+  50% {
+    transform: none;
+  }
 }
 
 [data-motion='true'] .person [data-hit='true'] {
-  animation: shake 450ms ease-in-out;
+  animation: shake 450ms ease-in-out var(--wait) backwards;
 }
 
 [data-motion='true'] .threat [data-recoil='true'] {
-  animation: recoil 700ms ease-out;
+  animation: recoil 700ms ease-out var(--wait) backwards;
 }
 
 [data-motion='true'] .shield[data-rising='true'] {
-  animation: raise 250ms ease-out;
+  animation: raise 250ms ease-out var(--wait) backwards;
 }
 
 [data-motion='true'] .threat [data-lunge='true'],
 [data-motion='true'] .hunter [data-lunge='true'] {
-  animation: lunge 600ms ease-in-out;
+  animation: lunge 600ms ease-in-out var(--wait) backwards;
 }
 
 /* A vault and a building, say, cannot charge at anyone. */
@@ -220,20 +412,20 @@
 }
 
 [data-motion='true'] .person [data-move='fight'] {
-  animation: punch 600ms ease-out;
+  animation: punch 600ms ease-out var(--wait) backwards;
 }
 
 [data-motion='true'] .person [data-move='treat'],
 [data-motion='true'] .person [data-move='sync'] {
-  animation: lift 800ms ease-in-out;
+  animation: lift 800ms ease-in-out var(--wait) backwards;
 }
 
 [data-motion='true'] .person [data-move='slip'] {
-  animation: dodge 700ms ease-in-out;
+  animation: dodge 700ms ease-in-out var(--wait) backwards;
 }
 
 [data-motion='true'] .person [data-move='hack'] {
-  animation: type 600ms ease-in-out;
+  animation: type 600ms ease-in-out var(--wait) backwards;
 }
 
 @keyframes lunge {
@@ -398,6 +590,11 @@ main:not([data-layout='wide']) .badge {
 
 main:not([data-layout='wide']) .badge[data-imminent='true'] {
   font-size: 1rem;
+}
+
+/* The red over the scene and the forecast say it here. */
+main:not([data-layout='wide']) .critical {
+  display: none;
 }
 
 main:not([data-layout='wide']) .badge svg {

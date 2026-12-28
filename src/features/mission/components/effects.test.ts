@@ -5,7 +5,7 @@ import { FIRST_CONTACT } from '../rules/firstContact';
 import { withCharacter } from '../rules/testHelpers';
 import type { GameState } from '../rules/types';
 import { sessionReducer, type SessionAction } from '../session/sessionReducer';
-import { effectsOf, NO_EFFECTS, settled } from './effects';
+import { effectsOf, everyoneSafe, NO_EFFECTS, settled } from './effects';
 
 const start = createGame(FIRST_CONTACT);
 const NOTHING = NO_EFFECTS;
@@ -24,7 +24,13 @@ describe('effectsOf', () => {
   it('shows who a turn hurt, and how much', () => {
     expect(effects(start, { type: 'endTurn' })).toEqual({
       ...NOTHING,
-      scenes: { kai: { type: 'hit', damage: 1, by: ['crisis'] } },
+      scenes: {
+        awa: { type: 'unhurt' },
+        kai: { type: 'hit', damage: 1, by: ['crisis'] },
+        luz: { type: 'unhurt' },
+        emil: { type: 'unhurt' },
+      },
+      order: ['awa', 'luz', 'emil', 'kai'],
     });
     const lent = withCharacter(start, 'kai', { activity: 'lent' });
     expect(effects(lent, { type: 'endTurn' }).scenes.kai).toEqual({
@@ -38,7 +44,8 @@ describe('effectsOf', () => {
     const covered = withCharacter(withCharacter(start, 'kai', { covered: true }), 'awa', {
       covered: true,
     });
-    expect(effects(covered, { type: 'endTurn' }).scenes).toEqual({
+    expect(effects(covered, { type: 'endTurn' }).scenes).toMatchObject({
+      awa: { type: 'unhurt' },
       kai: { type: 'blocked', by: ['crisis'] },
     });
   });
@@ -102,7 +109,12 @@ describe('settled', () => {
     const struck = effects(start, { type: 'endTurn' });
     expect(settled(struck)).toEqual({
       ...NOTHING,
-      scenes: { kai: { type: 'hit', damage: 1, by: [], settled: true } },
+      scenes: {
+        awa: { type: 'unhurt', settled: true },
+        kai: { type: 'hit', damage: 1, by: [], settled: true },
+        luz: { type: 'unhurt', settled: true },
+        emil: { type: 'unhurt', settled: true },
+      },
     });
     const borrowed = played(start, { type: 'borrow', actor: 'awa', lender: 'kai' });
     expect(settled(borrowed)).toEqual(NOTHING);
@@ -144,5 +156,32 @@ describe('who moves', () => {
   it('marks going quiet, which nobody in particular does', () => {
     const quiet = played({ ...start, trace: 15 }, { type: 'quiet' });
     expect(quiet).toEqual({ ...NOTHING, quiet: true });
+  });
+});
+
+describe('the end of a turn', () => {
+  const steps = FIRST_CONTACT.characters.emil.steps.length;
+
+  it('goes through everyone in order, and ends on whoever was hurt most', () => {
+    const quiet = { ...start, turn: 5 };
+    expect(effects(quiet, { type: 'endTurn' }).order.at(-1)).toBe('kai');
+    const covered = withCharacter(start, 'kai', { covered: true });
+    expect(effects(covered, { type: 'endTurn' }).order).toEqual(['awa', 'kai', 'luz', 'emil']);
+  });
+
+  it('tells someone out of danger from someone who was only not struck', () => {
+    const out = withCharacter(start, 'emil', { stepsCleared: steps });
+    expect(effects(out, { type: 'endTurn' }).scenes).toMatchObject({
+      awa: { type: 'unhurt' },
+      emil: { type: 'free' },
+    });
+  });
+
+  it('knows when nobody was hurt', () => {
+    const covered = withCharacter(start, 'kai', { covered: true });
+    expect(everyoneSafe(effects(covered, { type: 'endTurn' }))).toBe(true);
+    expect(everyoneSafe(effects(start, { type: 'endTurn' }))).toBe(false);
+    expect(everyoneSafe(played(start, { type: 'use', actor: 'kai' }))).toBe(false);
+    expect(everyoneSafe(settled(effects(covered, { type: 'endTurn' })))).toBe(false);
   });
 });

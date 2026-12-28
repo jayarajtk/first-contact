@@ -4,9 +4,11 @@ import { Icon } from '../art/Icon';
 import { Logo } from '../art/Logo';
 import { Person } from '../art/Person';
 import {
+  ALL_SAFE,
   describeForecast,
   describeRating,
   describeMove,
+  describeSuggestion,
   describeTurn,
   describeUndo,
   EFFECTS,
@@ -29,8 +31,17 @@ import { addStars } from '../session/totalStars';
 import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
-import { effectsOf, NO_EFFECTS, settled, struckHardest, touches, type Effects } from './effects';
+import {
+  effectsOf,
+  everyoneSafe,
+  NO_EFFECTS,
+  settled,
+  struckHardest,
+  touches,
+  type Effects,
+} from './effects';
 import { EndTurnConfirm } from './EndTurnConfirm';
+import { FocusFlight, flightOf, type Flight } from './FocusFlight';
 import { Guidance } from './Guidance';
 import { HowToPlay } from './HowToPlay';
 import { LinkLines } from './LinkLines';
@@ -41,6 +52,7 @@ import { useMotion } from './useMotion';
 import { SceneCard } from './SceneCard';
 import { Lesson } from './Lesson';
 import { StatusBar } from './StatusBar';
+import { useNudge } from './useNudge';
 import { useSinglePresses } from './useSinglePresses';
 
 /** The one question or preview that may be open at a time. */
@@ -62,6 +74,8 @@ type Shown = {
   moveCount: number;
   touched: Partial<Record<CharacterId, number>>;
   effects: Effects;
+  /** The Focus it cost, on its way. */
+  flight: Flight | null;
 };
 
 /** What the board shows of a borrow that has yet to be confirmed. */
@@ -80,10 +94,17 @@ function previewOf(game: GameState, pending: Pending | null) {
 
 /** Whose scene has the button for a move, if any does. */
 function sceneOf(expects: SessionAction | null | undefined): CharacterId | null {
-  if (expects?.type !== 'play') return null;
-  const { action } = expects;
+  return expects?.type === 'play' ? sceneOfMove(expects.action) : null;
+}
+
+function sceneOfMove(action: PlayerAction): CharacterId | null {
   if (action.type === 'use' || action.type === 'borrow') return action.actor;
   return action.type === 'cover' ? action.target : null;
+}
+
+/** The last move with nothing of it left to play. */
+function allSettled(last: Shown): Shown {
+  return { ...last, effects: settled(last.effects), flight: null };
 }
 
 /** A tutorial card as heard, when the focus is elsewhere. */
@@ -110,7 +131,12 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   /** The tutorial step being shown, or `null` once the player is on their own. */
   const [lesson, setLesson] = useState<number | null>(tutorial ? 0 : null);
   /** What the last move did, and how many there have been. */
-  const [shown, setShown] = useState<Shown>({ moveCount: 0, touched: {}, effects: NO_EFFECTS });
+  const [shown, setShown] = useState<Shown>({
+    moveCount: 0,
+    touched: {},
+    effects: NO_EFFECTS,
+    flight: null,
+  });
   const [stars, setStars] = useState<Tally>({ best: 0, total: 0, gained: 0 });
   const { moving, toggle } = useMotion();
   const layout = useLayout();
@@ -120,10 +146,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const [drawn, setDrawn] = useState(drawing);
   if (drawn !== drawing) {
     setDrawn(drawing);
-    setShown((last) => ({ ...last, effects: settled(last.effects) }));
+    setShown(allSettled);
   }
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
+  const quietRef = useRef<HTMLButtonElement>(null);
+  const syncRef = useRef<HTMLButtonElement>(null);
+  const screenRef = useRef<HTMLElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
   const forecastId = useId();
   const { game, undoStack } = session;
@@ -162,7 +191,25 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
 
   const preview = previewOf(game, pending);
   // It would grow in the dark during the tutorial.
-  const spotlight = compact && lesson === null ? struckHardest(shown.effects) : null;
+  const spotlight = compact && lesson === null ? struckHardest(shown.effects.scenes) : null;
+  // The tutorial has its own next card to look at, so there the scenes all play at once.
+  const replaying = moving && lesson === null && shown.effects.order.length > 0;
+  const allSafe = replaying && everyoneSafe(shown.effects);
+
+  useEffect(() => {
+    if (!replaying) return undefined;
+    const skip = (event: Event) => {
+      // A key still held down from ending the turn is not a wish to skip what it did.
+      if (event instanceof KeyboardEvent && event.repeat) return;
+      setShown(allSettled);
+    };
+    document.addEventListener('pointerdown', skip);
+    document.addEventListener('keydown', skip);
+    return () => {
+      document.removeEventListener('pointerdown', skip);
+      document.removeEventListener('keydown', skip);
+    };
+  }, [replaying]);
 
   const guideFor = (action: SessionAction): Guide | undefined => {
     if (step === undefined) return undefined;
@@ -171,6 +218,34 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
 
   const announce = (text: string) => {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
+  };
+
+  const nudge = useNudge(game, lesson === null && !over && pending === null, (move) => {
+    announce(describeSuggestion(game.mission, move));
+  });
+  const spent = lesson === null && game.focus === 0;
+  const markOn = (move: 'quiet' | 'sync' | 'endTurn') => {
+    if (nudge === null) return undefined;
+    const suggested = nudge.move === 'endTurn' ? nudge.move : nudge.move.type;
+    return suggested === move ? 'suggested' : undefined;
+  };
+  const nudgeOn = (id: CharacterId) =>
+    nudge !== null && nudge.move !== 'endTurn' && sceneOfMove(nudge.move) === id
+      ? { type: nudge.move.type, count: nudge.count }
+      : null;
+
+  /** The Focus a move costs, on its way to whoever or whatever it is for. */
+  const flightFor = (action: SessionAction, next: GameState): Flight | null => {
+    const spends = Math.max(0, game.focus - next.focus);
+    if (!moving || action.type !== 'play' || next.outcome.status !== 'playing') return null;
+    const screen = screenRef.current;
+    const scene = sceneOfMove(action.action);
+    const button = action.action.type === 'sync' ? syncRef : quietRef;
+    return flightOf(
+      [...(screen?.querySelectorAll('[data-lit]') ?? [])],
+      Array.from({ length: spends }, (_, dot) => next.focus + dot),
+      scene === null ? button.current : screen?.querySelector(`[data-light="${scene}.person"]`),
+    );
   };
 
   /** Announces what a move did and, in the tutorial, goes on to the next card. */
@@ -228,6 +303,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // Whoever made the move stays in hand if the device is then turned.
     else setSelected(sceneOf(action) ?? selected);
     const effects = effectsOf(game, action, next);
+    // Measured before anything moves.
+    const flight = flightFor(action, next);
     setShown(({ moveCount, touched }) => ({
       moveCount: moveCount + 1,
       touched: CHARACTER_IDS.reduce(
@@ -235,6 +312,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         touched,
       ),
       effects,
+      flight,
     }));
     switch (action.type) {
       case 'play': {
@@ -305,6 +383,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
 
   return (
     <main
+      ref={screenRef}
       className={styles.screen}
       data-layout={layout}
       data-over={over}
@@ -361,7 +440,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
             }}
           />
-          <div ref={scenesRef} data-board className={styles.scenes}>
+          <div
+            ref={scenesRef}
+            data-board
+            data-paid={shown.flight !== null}
+            data-safe={allSafe}
+            className={styles.scenes}
+          >
             {CHARACTER_IDS.map((id) => (
               <SceneCard
                 key={id}
@@ -379,6 +464,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 effect={shown.effects.scenes[id]}
                 move={shown.effects.moves[id]}
                 moveCount={shown.touched[id] ?? 0}
+                beat={replaying ? shown.effects.order.indexOf(id) : undefined}
+                nudge={nudgeOn(id)}
                 hunterArrives={shown.effects.hunterTo === id}
                 shieldRises={shown.effects.shieldOn === id}
                 aboutToLend={preview?.lender === id}
@@ -391,7 +478,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                   setSelected(id);
                   setPending({ type: 'borrow', actor: id, lender });
                   // The preview takes their place, and cancelling it must not play them again.
-                  setShown((last) => ({ ...last, effects: NO_EFFECTS }));
+                  setShown((last) => ({ ...last, effects: NO_EFFECTS, flight: null }));
                   if (step !== undefined) announce(spoken(cardFor(step, game, 'confirm')));
                 }}
                 onClosePreview={closePreview}
@@ -403,11 +490,24 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               beam={preview?.beam ?? shown.effects.beam}
               syncing={shown.effects.moves.awa === 'sync'}
             />
+            {allSafe && (
+              // The turn's news says it in words that stay.
+              <p
+                key={shown.moveCount}
+                aria-hidden="true"
+                data-drawing="safe"
+                className={styles.safe}
+              >
+                <Icon name="shield" />
+                {ALL_SAFE}
+              </p>
+            )}
           </div>
           <p
             id={forecastId}
             className={styles.forecast}
             data-loses={ahead.loses}
+            data-urgent={spent && ahead.loses}
             data-asking={pending?.type ?? false}
             data-light="forecast"
           >
@@ -419,7 +519,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
           <div className={styles.actions} data-asking={pending?.type ?? false}>
             <div className={`${styles.group ?? ''} ${styles.tools ?? ''}`}>
               <ActionButton
+                ref={quietRef}
                 label="Go quiet"
+                mark={markOn('quiet')}
                 visual={<Icon name="quiet" />}
                 figure={`-${String(game.mission.quietTrace)}%`}
                 reason={actionReason(game, { type: 'quiet' })}
@@ -431,7 +533,9 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 }}
               />
               <ActionButton
+                ref={syncRef}
                 label="Sync"
+                mark={markOn('sync')}
                 visual={<Icon name="sync" />}
                 figure={`+${String(game.mission.syncTrace)}%`}
                 reason={actionReason(game, { type: 'sync' })}
@@ -457,6 +561,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               <ActionButton
                 ref={endTurnRef}
                 label="End turn"
+                mark={spent && !ahead.loses ? 'ready' : markOn('endTurn')}
                 visual={<Icon name="endTurn" />}
                 reason={null}
                 describedBy={forecastId}
@@ -478,6 +583,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
           </div>
         </>
       )}
+      {shown.flight !== null && <FocusFlight key={shown.moveCount} flight={shown.flight} />}
       <Announcer announcement={announcement} />
     </main>
   );

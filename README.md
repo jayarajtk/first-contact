@@ -112,7 +112,12 @@ a picture shows, change its wording to match.
 
 All animation is CSS, and runs only inside `[data-motion='true']`, which the **Motion** switch sets.
 It starts off for anyone whose system asks for less motion. Moves last under a second, block nothing,
-and add nothing that cannot be seen without them.
+and add nothing that cannot be seen without them. Nothing repeats faster than once a second.
+
+The end of a turn plays one scene after another. Each scene's animations wait for `--wait`, which its
+place in the order sets, and any press settles them all at once. A move waits the same way for its Focus to
+arrive. A player who stops for 20 seconds is shown a move (`components/useNudge.ts`), found by the same
+search that sets the targets (`rules/solveMission.ts`).
 
 ## Sharing a build
 

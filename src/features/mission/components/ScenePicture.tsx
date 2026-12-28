@@ -8,7 +8,7 @@ import { Hunter, Threat } from '../art/Threat';
 import { BADGES } from '../content/copy';
 import { skillName } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
-import { strikeOutlook } from '../rules/forecast';
+import { riskTo, strikeOutlook } from '../rules/forecast';
 import type { CharacterId, CrisisId, GameState } from '../rules/types';
 import type { Move, SceneEffect } from './effects';
 import styles from './ScenePicture.module.css';
@@ -21,6 +21,9 @@ const CHARGING: ReadonlySet<CrisisId> = new Set([
   'rooftops',
   'serverRoom',
 ]);
+
+/** What stands beside the word for how a turn went. */
+const RESULT_SIGNS = { hit: 'burst', blocked: 'shield', unhurt: 'tick', free: 'tick' } as const;
 
 type ScenePictureProps = {
   game: GameState;
@@ -55,10 +58,13 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
   // Cover blocks all damage, so there is nothing left for exposure to double.
   const exposed = (activity === 'lent' || aboutToLend) && !covered;
 
-  const strikers = effect !== undefined && effect.type !== 'cleared' ? effect.by : [];
+  const strikers = effect !== undefined && 'by' in effect ? effect.by : [];
+  const risk = riskTo(game, id);
+  // The hearts just lost, which break when the blow lands.
+  const lost = effect?.type === 'hit' && !effect.settled ? effect.damage : 0;
 
   return (
-    <div aria-hidden="true" className={styles.picture}>
+    <div aria-hidden="true" className={styles.picture} data-risk={risk}>
       <Backdrop crisis={crisis} />
       {step !== null && (
         <div className={styles.threat} data-near={localIn === 0}>
@@ -81,8 +87,16 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
       )}
       <div className={styles.person} data-light={`${id}.person`}>
         {exposed && <Cracks />}
-        <div key={moveCount} data-hit={effect?.type === 'hit' && !effect.settled} data-move={move}>
-          <Person id={id} skill={skill} crop="body" />
+        <div className={styles.pose}>
+          <div
+            key={moveCount}
+            data-hit={effect?.type === 'hit' && !effect.settled}
+            data-cheers={effect?.type === 'free' && !effect.settled}
+            data-move={move}
+          >
+            <Person id={id} skill={skill} crop="body" />
+          </div>
+          {(risk === 'now' || risk === 'critical') && <Sweat />}
         </div>
         {move !== undefined && <MoveMark key={`move-${String(moveCount)}`} move={move} />}
         {covered && <Shield rising={shieldRises} />}
@@ -96,13 +110,18 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
           data-effect={effect.type}
           data-fresh={!effect.settled}
         >
-          <Icon name={effect.type === 'hit' ? 'burst' : 'shield'} />
-          {effect.type === 'hit' ? `-${String(effect.damage)}` : BADGES.blocked}
+          <Icon name={RESULT_SIGNS[effect.type]} />
+          {effect.type === 'hit' ? `-${String(effect.damage)}` : BADGES[effect.type]}
         </p>
       )}
       <p className={styles.hearts} data-light={`${id}.hearts`}>
         {Array.from({ length: maxHealth }, (_, point) => (
-          <span key={point} data-full={point < health}>
+          <span
+            // A new heart each time, so that each loss is seen.
+            key={point < health ? point : `${String(point)}-${String(moveCount)}`}
+            data-full={point < health}
+            data-breaks={point >= health && point < health + lost}
+          >
             <Icon name="heart" />
           </span>
         ))}
@@ -125,7 +144,10 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
       {(localIn !== null || hunter) && (
         <p className={styles.badge} data-imminent={struck} data-light={`${id}.badge`}>
           <Icon name={blocked && (localIn === 0 || hunter) ? 'shield' : 'burst'} />
-          {badgeText(localIn, hunter, blocked)}
+          <span>
+            {badgeText(localIn, hunter, blocked)}
+            {risk === 'critical' && <span className={styles.critical}>{BADGES.critical}</span>}
+          </span>
         </p>
       )}
     </div>
@@ -135,6 +157,20 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
 function badgeText(localIn: number | null, hunter: boolean, blocked: boolean): string {
   if (localIn === 0 || hunter) return blocked ? BADGES.blocked : BADGES.now;
   return BADGES.later(localIn ?? 0);
+}
+
+/** Beads of sweat, and the lines of someone shaking. */
+function Sweat(): JSX.Element {
+  return (
+    <svg viewBox="0 0 110 126" className={styles.sweat} data-drawing="sweat">
+      <path
+        d="M28 4q-5 9 0 11 5-2 0-11zM82 10q-5 9 0 11 5-2 0-11z"
+        fill="#dff4ff"
+        stroke="#1a1a2a"
+      />
+      <path d="M12 50L2 46M12 62H1M12 74L2 78M98 50l10-4M98 62h11M98 74l10 4" />
+    </svg>
+  );
 }
 
 /** A broken outline round someone whose damage doubles. */

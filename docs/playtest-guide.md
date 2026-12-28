@@ -61,7 +61,8 @@ The answer to both is **Kai**. The pictures work if at least 3 of the 5 people s
    The tutorial plays turns 1 to 5 with them. It darkens everything but the button to press and
    what to notice, and says why each move is a good one. From turn 6 they are on their own. After
    that, the **How to play** button explains every word on the screen whenever they like.
-5. Watch and write. Note the turn number when something happens.
+5. Watch and write. Note the turn number when something happens. If they stop for 20 seconds, the
+   game itself points at a move: write down when, and whether they noticed and took it.
 6. When the mission ends, stay quiet for about 30 seconds and see whether they press
    **New mission**, **Play it again** or **Try again** by themselves. If they do, let them play. A new mission has the same
    people in different trouble, with different steps and strikes. The briefing does not come back.

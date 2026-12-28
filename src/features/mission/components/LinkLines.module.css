@@ -79,16 +79,16 @@
 
 [data-motion='true'] .line[data-drawing-in='true'] {
   stroke-dasharray: 1;
-  animation: draw 600ms ease-out;
+  animation: draw 600ms ease-out var(--wait, 0ms) backwards;
 }
 
 [data-motion='true'] .beam[data-preview='false'] {
   stroke-dasharray: 1;
-  animation: draw 500ms ease-out;
+  animation: draw 500ms ease-out var(--wait, 0ms) backwards;
 }
 
 [data-motion='true'] .flare {
-  animation: flare 900ms ease-out;
+  animation: flare 900ms ease-out var(--wait, 0ms);
 }
 
 @keyframes draw {

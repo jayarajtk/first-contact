@@ -389,3 +389,17 @@ test.describe('on a tablet that is turned', () => {
     expect(await outline()).not.toBe(before);
   });
 });
+
+test('a suggested move is still lit after tapping the scene it is in', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.clock.install();
+  await begin(page);
+  await page.clock.runFor(21_000);
+
+  // On turn 1 it is somebody's move, so a scene stands out.
+  const tile = page.locator('[data-nudge]');
+  await expect(tile).toHaveCount(1);
+  await tile.getByRole('button', { name: /^Show / }).tap();
+  await expect(page.locator('[data-mark="suggested"]')).toBeVisible();
+  await expectAllInReach(page);
+});
