@@ -44,6 +44,7 @@ First Contact, turns 1 to 5, then the player finishes alone.
 - A move whose result needs no card of its own shows it on the next move's card. That keeps the
   tutorial to 28 cards instead of 37.
 - On turn 6, borrowing Treat from Ada brings the hunter to Ada, which loses the mission unless Ada is
-  covered. The last card says so.
+  covered or the player goes quiet first. The last card says so.
+- A double-click or double-tap counts once. The second press would land on the next card.
 - How to play and Motion wait until the last card, where How to play is lit.
 - The scene that grows after a big hit does not grow during the tutorial, as it would be in the dark.

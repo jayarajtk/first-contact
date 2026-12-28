@@ -146,6 +146,11 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     if (lesson !== null) coachRef.current?.focus({ preventScroll: true });
   }, [lesson]);
 
+  useEffect(() => {
+    // Another layout may have no button where the focus was, which drops it to the page.
+    if (document.activeElement === document.body) coachRef.current?.focus({ preventScroll: true });
+  }, [layout]);
+
   const preview = previewOf(game, pending);
   // It would grow in the dark during the tutorial.
   const spotlight = compact && lesson === null ? struckHardest(shown.effects) : null;
@@ -175,6 +180,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   };
   const leaveTutorial = () => {
     flushSync(() => {
+      setPending(null);
       setLesson(null);
     });
     focusHeading(scenesRef.current);

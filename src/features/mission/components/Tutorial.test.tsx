@@ -23,6 +23,12 @@ beforeEach(async () => {
   await user.click(button('Start tutorial'));
 });
 
+/** By keyboard, as every element here is in the same place, where a second click is ignored. */
+async function press(name: string): Promise<void> {
+  button(name).focus();
+  await user.keyboard('{Enter}');
+}
+
 /** Presses the one open button, whatever it is, and says which it was. */
 async function follow(): Promise<string> {
   const open = openButtons();
@@ -34,7 +40,8 @@ async function follow(): Promise<string> {
     .getAllByRole('button', { name })
     .find((each) => each.getAttribute('aria-disabled') !== 'true');
   if (target === undefined) throw new Error(`${name} is not open.`);
-  await user.click(target);
+  target.focus();
+  await user.keyboard('{Enter}');
   return name;
 }
 
@@ -88,7 +95,7 @@ describe('the tutorial', () => {
     ]);
     expect(screen.getByText('Turn 6')).toBeVisible();
 
-    await user.click(button('Finish tutorial'));
+    await press('Finish tutorial');
 
     expect(screen.queryByRole('group', { name: 'Tutorial' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
@@ -99,9 +106,9 @@ describe('the tutorial', () => {
   it('keeps every other button out of the way of the keyboard, and says why', async () => {
     expect(button('End turn')).toHaveAccessibleDescription(/Not part of this tutorial step\.$/);
     expect(button('End turn')).toHaveAttribute('tabindex', '-1');
-    await user.click(button('End turn'));
+    await press('End turn');
     expect(screen.getByText('Turn 1')).toBeVisible();
-    await user.click(button('Next'));
+    await press('Next');
 
     await user.tab();
     expect(button('Skip tutorial')).toHaveFocus();
@@ -110,8 +117,8 @@ describe('the tutorial', () => {
   });
 
   it('reads out what a move did, then the next card', async () => {
-    await user.click(button('Next'));
-    await user.click(button('Use Fight'));
+    await press('Next');
+    await press('Use Fight');
 
     expect(screen.getByRole('status')).toHaveTextContent('Ren used Fight. Next is Slip.');
     expect(coach()).toHaveFocus();
@@ -119,25 +126,37 @@ describe('the tutorial', () => {
   });
 
   it('explains the price of a borrow, and asks again if it is cancelled', async () => {
-    await user.click(button('Next'));
-    await user.click(button('Use Fight'));
-    await user.click(button('Next'));
+    await press('Next');
+    await press('Use Fight');
+    await press('Next');
     const asked = coach().textContent;
-    await user.click(button('Borrow Hack from Nils'));
+    await press('Borrow Hack from Nils');
     expect(coach()).toHaveTextContent('Press Confirm');
     expect(screen.getByRole('status')).toHaveTextContent('Trace goes up by 15%.');
 
-    await user.click(button('Cancel'));
+    await press('Cancel');
 
     expect(coach().textContent).toBe(asked);
     expect(openButtons()).toEqual(['Borrow Hack from Nils']);
   });
 
-  it('can be skipped at any point, keeping the game as it is', async () => {
-    await user.click(button('Next'));
-    await user.click(button('Use Fight'));
+  it('closes an open borrow preview when it is skipped', async () => {
+    await press('Next');
+    await press('Use Fight');
+    await press('Next');
+    await press('Borrow Hack from Nils');
 
-    await user.click(button('Skip tutorial'));
+    await press('Skip tutorial');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
+  });
+
+  it('can be skipped at any point, keeping the game as it is', async () => {
+    await press('Next');
+    await press('Use Fight');
+
+    await press('Skip tutorial');
 
     expect(screen.queryByRole('group', { name: 'Tutorial' })).not.toBeInTheDocument();
     expect(screen.getByText('Focus 2 of 3')).toBeVisible();
@@ -152,8 +171,8 @@ describe('the tutorial', () => {
 
 describe('How to play', () => {
   it('explains the goal, every button and every label, with the mission numbers', async () => {
-    await user.click(button('Skip tutorial'));
-    await user.click(button('How to play'));
+    await press('Skip tutorial');
+    await press('How to play');
 
     const help = within(screen.getByRole('dialog', { name: 'How to play' }));
     for (const term of ['Borrow', 'Take cover', 'Go quiet', 'Sync', 'Undo', 'End turn']) {
@@ -172,7 +191,7 @@ describe('How to play', () => {
     const waiting = () => button('How to play').closest('[inert]') !== null;
     expect(waiting()).toBe(true);
 
-    await user.click(button('Skip tutorial'));
+    await press('Skip tutorial');
 
     expect(waiting()).toBe(false);
   });

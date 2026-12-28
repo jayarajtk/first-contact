@@ -231,13 +231,10 @@ export const TUTORIAL: readonly TutorialStep[] = [
   },
   {
     expects: cover('sol'),
-    why: () => 'Cover stops doubled damage too, so it does the most good on Sol.',
+    why: () => 'Cover stops doubled damage too, so it does more good on Sol than on Ren.',
     notices: [
-      { light: 'sol.person', text: () => 'Cracks and a red Now together: always act on these.' },
-      {
-        light: 'ren.badge',
-        text: ({ mission }) => `Ren will take only ${damage(mission.strikeDamage)}.`,
-      },
+      { light: 'sol.person', text: () => 'Cracks: Sol lent, so damage doubles.' },
+      { light: 'sol.badge', text: () => 'And a red Now. Always act when you see both.' },
     ],
   },
   {
@@ -319,7 +316,8 @@ export const TUTORIAL: readonly TutorialStep[] = [
   {
     expects: null,
     title: 'The hunter lost you',
-    why: () => 'Use Go quiet like this: when it takes you back under the eye, not before.',
+    why: () =>
+      'Go quiet is worth its Focus when it keeps you under the eye, or gets you back there.',
     notices: [
       { light: 'trace', text: () => 'The eye is closed.' },
       { light: 'sol.person', text: () => 'Sol is safe, and has nothing left to clear.' },
@@ -346,7 +344,7 @@ export const TUTORIAL: readonly TutorialStep[] = [
     expects: null,
     title: 'Now you finish it',
     why: () =>
-      'Only Nils is left. Borrowing brings the hunter back, to the lender. So cover the lender too.',
+      'Only Nils is left. Borrowing now would bring the hunter to the lender, so go quiet first or cover them.',
     notices: [
       { light: 'nils.skill', text: () => 'Treat, then Hack. Ada can lend Treat.' },
       { light: 'help', text: () => 'Stuck? How to play explains every sign.' },

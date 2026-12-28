@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { card, followAll } from './tutorial';
+import { card, CARDS, doublePressAll, followAll } from './tutorial';
 
 /** Every test also fails on a script error, a console complaint or a blocked resource. */
 const test = base.extend<{ cleanConsole: undefined }>({
@@ -269,6 +269,27 @@ test.describe('the tutorial', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
     await expect(card(page)).toContainText('card 1 of');
+  });
+
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`shows every card to someone who double-clicks, with motion ${reducedMotion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      expect(await doublePressAll(page, (x, y) => page.mouse.click(x, y))).toBe(CARDS);
+    });
+  }
+
+  test('keeps the button in view when the window changes size', async ({ page }) => {
+    for (const name of ['Next', 'Use Fight', 'Next', 'Borrow Hack from Nils', 'Confirm', 'Next']) {
+      await press(page, button(page, name));
+    }
+    await press(page, page.locator('[data-guide="target"] button'));
+    await expect(card(page)).toContainText('Press End turn');
+
+    await page.setViewportSize({ width: 640, height: 400 });
+
+    await expect(button(page, 'End turn')).toBeInViewport({ ratio: 0.98 });
   });
 
   test('jumps rather than glides when motion is reduced', async ({ page }) => {

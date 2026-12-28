@@ -4,6 +4,7 @@ import { Coach } from './Coach';
 import { darkPath, grow, joinOverlaps, placeCard, type Box } from './litBoxes';
 import styles from './Lesson.module.css';
 import { useBoxes } from './useBoxes';
+import { useSinglePresses } from './useSinglePresses';
 
 type LessonProps = {
   /** Which step this is, from 0. */
@@ -29,6 +30,7 @@ const MOST_HOLES = 4;
 /** One tutorial step: the dark, the light on what matters, and the card that explains it. */
 export function Lesson(props: LessonProps): JSX.Element {
   const { index, turn, card, asks, onNext, onSkip, coachRef } = props;
+  useSinglePresses();
   const lights = card.notices.map(({ light }) => `[data-light="${light}"]`);
   const {
     window,
@@ -46,7 +48,8 @@ export function Lesson(props: LessonProps): JSX.Element {
     for (const selector of inView.split('|')) {
       document.querySelector(selector)?.scrollIntoView({ block: 'nearest' });
     }
-  }, [index, inView]);
+    // A window of another size moves everything, but the player's own scrolling is left alone.
+  }, [index, inView, window.width, window.height]);
 
   return (
     <>

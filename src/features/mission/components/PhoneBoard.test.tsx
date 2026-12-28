@@ -106,19 +106,24 @@ it('keeps the Motion switch inside How to play', async () => {
 it('tells the tutorial player to tap a scene, and points at it', async () => {
   render(<MissionScreen tutorial />);
   const card = screen.getByRole('group', { name: 'Tutorial' });
-  const next = () => userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  // By keyboard, as every element here is in the same place, where a second click is ignored.
+  const press = async (target: HTMLElement) => {
+    target.focus();
+    await userEvent.keyboard('{Enter}');
+  };
+  const next = () => press(screen.getByRole('button', { name: 'Next' }));
   await next();
   // Ren is in the most danger, so Ren's moves are already there.
   expect(card).toHaveTextContent('Press Use Fight for Ren.');
-  await userEvent.click(screen.getByRole('button', { name: 'Use Fight' }));
+  await press(screen.getByRole('button', { name: 'Use Fight' }));
   await next();
 
   expect(card).toHaveTextContent("Tap Sol's scene.");
   expect(scene('Sol, Lima')).toHaveAttribute('data-pointed', 'true');
-  await userEvent.click(show('Ada'));
+  await press(show('Ada'));
   expect(show('Ada')).toHaveAttribute('aria-pressed', 'false');
 
-  await userEvent.click(show('Sol'));
+  await press(show('Sol'));
 
   expect(card).toHaveTextContent('Press Borrow Hack for Sol.');
   expect(screen.getByRole('status')).toHaveTextContent('Press Borrow Hack for Sol.');

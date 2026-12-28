@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
-import { followAll } from './tutorial';
+import { CARDS, doublePressAll, followAll } from './tutorial';
 
 const SIZES = [
   { width: 360, height: 640 },
@@ -211,6 +211,14 @@ for (const viewport of SIZES) {
 
       await expect(page.getByText('Turn 6', { exact: true })).toBeVisible();
       await expectAllInReach(page);
+    });
+
+    test('every tutorial card is shown to someone who double-taps', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      await button(page, 'Start tutorial').tap();
+
+      expect(await doublePressAll(page, (x, y) => page.touchscreen.tap(x, y))).toBe(CARDS);
     });
 
     test('every explanation can be read in full', async ({ page }) => {

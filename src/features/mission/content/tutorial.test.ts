@@ -57,7 +57,11 @@ describe('the tutorial moves', () => {
     const won = [borrow, cover, endTurn, use].reduce(sessionReducer, left).game;
     expect(won.outcome.status).toBe('won');
     expect(won.turn).toBe(7);
-    // Why the last card says to cover the lender.
+    // The other way the last card gives.
+    const quiet = { type: 'play', action: { type: 'quiet' } } as const;
+    const quietly = [quiet, borrow, endTurn, use].reduce(sessionReducer, left).game;
+    expect(quietly.outcome.status).toBe('won');
+    // Why it says to do either.
     expect([borrow, endTurn].reduce(sessionReducer, left).game.outcome.status).toBe('lost');
   });
 

@@ -34,7 +34,7 @@ async function settle(page: Page): Promise<void> {
  * explains, a ring in the wrong place, or a lit thing that is still in the dark.
  */
 async function faultsOf(page: Page): Promise<string[]> {
-  const { boxes, slid, lost, width, height, scrolls } = await page.evaluate(() => {
+  const { boxes, slid, astray, lost, width, height, scrolls } = await page.evaluate(() => {
     const boxOf = (each: Element) => {
       const { x, y, width, height } = each.getBoundingClientRect();
       return { x, y, width, height };
@@ -49,12 +49,27 @@ async function faultsOf(page: Page): Promise<string[]> {
     const at = target?.getBoundingClientRect();
     const top = at && document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2);
     const lost = at !== undefined && target?.contains(top ?? null) !== true;
+    // Each ring goes round something that is lit, and nothing dark lies over it.
+    const named = [...document.querySelectorAll('[data-light]')].map(boxOf);
+    const astray = rings.some(({ x, y, width, height }) => {
+      const near = (a: number, b: number) => Math.abs(a - b) <= 2;
+      const found = named.some(
+        (each) =>
+          near(each.x - 4, x) &&
+          near(each.y - 4, y) &&
+          near(each.width + 8, width) &&
+          near(each.height + 8, height),
+      );
+      const dark = document.querySelector('main [class*="dark"]');
+      return !found || document.elementFromPoint(x + width / 2, y + height / 2) === dark;
+    });
     // Bringing something into view must scroll the window, never a picture inside its frame.
     const slid = [...document.querySelectorAll('main section *')].some(
       (each) => each.scrollLeft !== 0 || (each.scrollTop !== 0 && each.tagName !== 'P'),
     );
     return {
       slid,
+      astray,
       boxes: { coach: boxOf(coach), target: target && boxOf(target), rings, pins },
       lost,
       width: document.documentElement.clientWidth,
@@ -69,6 +84,7 @@ async function faultsOf(page: Page): Promise<string[]> {
   return [
     !inside(coach) && 'the card is off the window',
     scrolls > 0 && 'the card is cut off',
+    astray && 'a ring is round the wrong thing, or in the dark',
     slid && 'a picture has slid in its frame',
     lost && 'the button cannot be pressed',
     target !== null && !inside(target) && 'the button is off the window',
@@ -90,6 +106,16 @@ export async function followAll(page: Page, press: (target: Locator) => Promise<
   const next = card(page).getByRole('button', { name: /^(Next|Finish tutorial)$/ });
   const scene = page.locator('main section[data-pointed="true"] button[aria-pressed]');
   const target = page.locator('main [data-guide="target"] button');
+  const words = () =>
+    page.evaluate(() => document.querySelector('[aria-label="Tutorial"]')?.textContent);
+  /** Presses until the card changes, as a second press in the same place is ignored at first. */
+  const go = async (each: Locator) => {
+    const before = await words();
+    await expect(async () => {
+      await press(each);
+      expect(await words()).not.toBe(before);
+    }).toPass();
+  };
   const check = async () => {
     await settle(page);
     const label = await card(page).locator('p').first().textContent();
@@ -100,20 +126,59 @@ export async function followAll(page: Page, press: (target: Locator) => Promise<
     await expect(card(page)).toContainText(`card ${String(at)} of ${String(CARDS)}`);
     await check();
     if ((await next.count()) === 1) {
-      await press(next);
+      await go(next);
       continue;
     }
     if ((await scene.count()) === 1) {
-      await press(scene);
+      await go(scene);
       await check();
     }
-    await press(target);
+    await go(target);
     const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
     if ((await confirm.count()) === 1) {
       await check();
-      await press(confirm);
+      await go(confirm);
     }
   }
   await expect(card(page)).toHaveCount(0);
   return faults;
+}
+
+/** Follows the tutorial with every press doubled, as by an unsteady or impatient hand. */
+export async function doublePressAll(page: Page, pressAt: (x: number, y: number) => Promise<void>) {
+  test.slow();
+  const button = page.locator(
+    [
+      '[aria-label="Tutorial"] button:text-matches("^(Next|Finish tutorial)$")',
+      'main section[data-pointed="true"] button:not([inert] *)',
+      'main [data-guide="target"] button:not([inert] *)',
+    ].join(', '),
+  );
+  const label = card(page).locator('p').first();
+  const seen: string[] = [];
+  // Three presses a card at most: the scene, the borrow and Confirm.
+  for (let presses = 0; presses < CARDS * 3; presses += 1) {
+    await settle(page);
+    const now = (await label.textContent()) ?? '';
+    if (seen.at(-1) !== now) seen.push(now);
+    if (now.includes(`card ${String(CARDS)} of`)) break;
+    const before = await card(page).textContent();
+    const box = await button.first().boundingBox();
+    if (box === null) throw new Error(`Nothing to press on ${now}`);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await expect(async () => {
+      await pressAt(x, y);
+      await page.waitForFunction(
+        () =>
+          new Promise((done) =>
+            setTimeout(() => {
+              done(true);
+            }, 120),
+          ),
+      );
+      await pressAt(x, y);
+      expect(await card(page).textContent({ timeout: 500 })).not.toBe(before);
+    }).toPass({ timeout: 5000 });
+  }
+  return seen.length;
 }
