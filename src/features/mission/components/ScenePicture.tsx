@@ -9,9 +9,18 @@ import { BADGES } from '../content/copy';
 import { skillName } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook } from '../rules/forecast';
-import type { CharacterId, GameState } from '../rules/types';
+import type { CharacterId, CrisisId, GameState } from '../rules/types';
 import type { Move, SceneEffect } from './effects';
 import styles from './ScenePicture.module.css';
+
+/** The dangers that can come at someone. The others can only shake. */
+const CHARGING: ReadonlySet<CrisisId> = new Set([
+  'clinic',
+  'ferry',
+  'match',
+  'rooftops',
+  'serverRoom',
+]);
 
 type ScenePictureProps = {
   game: GameState;
@@ -38,7 +47,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
   const { game, id, effect, move, moveCount = 0, aboutToLend = false } = props;
   const { hunterArrives = false, shieldRises = false } = props;
   const { characters, maxHealth, exposedMultiplier } = game.mission;
-  const { skill, steps } = characters[id];
+  const { crisis, skill, steps } = characters[id];
   const { health, stepsCleared, activity, covered } = game.characters[id];
   const step = currentStep(game, id);
   const { localIn, hunter, blocked } = strikeOutlook(game, id);
@@ -50,16 +59,16 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
 
   return (
     <div aria-hidden="true" className={styles.picture}>
-      <Backdrop id={id} />
+      <Backdrop crisis={crisis} />
       {step !== null && (
         <div className={styles.threat} data-near={localIn === 0}>
           <div
             key={moveCount}
-            data-of={id}
+            data-charges={CHARGING.has(crisis)}
             data-recoil={effect?.type === 'cleared'}
             data-lunge={strikers.includes('crisis')}
           >
-            <Threat id={id} near={localIn === 0} />
+            <Threat crisis={crisis} near={localIn === 0} />
           </div>
         </div>
       )}

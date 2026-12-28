@@ -20,6 +20,7 @@ export function createGame(mission: MissionDef): GameState {
       nils: startingCharacter(),
     },
     links: [],
+    moments: [],
     mostRecentLender: null,
     hunterCity: null,
     syncUsed: false,

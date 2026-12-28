@@ -1,0 +1,207 @@
+.ending {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+
+/* Equal boxes with this gap are what the link lines are placed by. */
+.four {
+  --height: 9.5rem;
+  /* A person's chest, which is 70px off the ground, from the top of the first box. */
+  --node-y: calc(var(--height) - 70px * var(--size));
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.four,
+.row[data-size='large'] {
+  --size: 1;
+}
+
+.row[data-size='large'] {
+  --height: 13rem;
+}
+
+.row[data-size='small'] {
+  --height: 6.5rem;
+  --size: 0.62;
+}
+
+.scene {
+  position: relative;
+  height: var(--height);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 6px;
+}
+
+.scene[data-fate='left'] .view {
+  opacity: 0.4;
+}
+
+/* Over the picture, so that it takes no room from it. */
+.scene[data-fate='captured']::after {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--danger);
+  border-radius: 6px;
+  content: '';
+  pointer-events: none;
+}
+
+.person,
+.threat,
+.hunter {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%) scale(var(--size));
+  transform-origin: 50% 100%;
+}
+
+.person {
+  left: 50%;
+}
+
+.threat {
+  left: 70%;
+}
+
+.hunter {
+  left: 88%;
+}
+
+.scene[data-fate='found'] .hunter {
+  left: 76%;
+}
+
+/* Words keep a solid backing, above the link lines. */
+.name,
+.fate {
+  position: absolute;
+  z-index: 2;
+  left: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 6px;
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.name {
+  top: 0.375rem;
+  color: var(--skill);
+}
+
+.fate {
+  bottom: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.scene:is([data-fate='captured'], [data-fate='found']) .fate {
+  background: var(--danger);
+  color: var(--ink);
+}
+
+.row[data-size='small'] .name {
+  font-size: 0.875rem;
+}
+
+/* Everyone jumps for joy, one after another. */
+[data-motion='true'] .scene[data-fate='safe'] .person > * {
+  animation: cheer 700ms ease-in-out 500ms 2;
+}
+
+[data-motion='true'] .scene[data-fate='safe']:nth-child(2) .person > * {
+  animation-delay: 620ms;
+}
+
+[data-motion='true'] .scene[data-fate='safe']:nth-child(3) .person > * {
+  animation-delay: 740ms;
+}
+
+[data-motion='true'] .scene[data-fate='safe']:nth-child(4) .person > * {
+  animation-delay: 860ms;
+}
+
+/* The last strike, which the board had no time to show. */
+[data-motion='true'] .scene[data-fate='captured'] :is(.threat, .hunter) > * {
+  animation: strike 700ms ease-in-out 300ms;
+}
+
+[data-motion='true'] .scene[data-fate='captured'] .person > * {
+  animation: struck 500ms ease-in-out 550ms;
+}
+
+[data-motion='true'] .scene[data-fate='found'] .hunter > * {
+  animation: arrive 900ms ease-out;
+}
+
+@keyframes cheer {
+  40% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes strike {
+  40% {
+    transform: translateX(-28px) scale(1.06);
+  }
+}
+
+@keyframes struck {
+  25%,
+  75% {
+    transform: translateX(-8px) rotate(-5deg);
+  }
+
+  50% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+/* Phones: short enough for the words and buttons to follow without much scrolling. */
+main:not([data-layout='wide']) .four {
+  --height: 7.5rem;
+  --size: 0.72;
+}
+
+main:not([data-layout='wide']) .row[data-size='large'] {
+  --height: 9.5rem;
+  --size: 0.95;
+}
+
+main:not([data-layout='wide']) .row[data-size='small'] {
+  --height: 5.5rem;
+  --size: 0.5;
+}
+
+main:not([data-layout='wide']) :is(.name, .fate) {
+  padding: 0 0.375rem;
+  font-size: 0.875rem;
+}
+
+main:not([data-layout='wide']) .row[data-size='small'] .name {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}

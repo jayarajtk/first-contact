@@ -32,11 +32,11 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
       ))}
       <ul className={styles.cast}>
         {CHARACTER_IDS.map((id) => {
-          const { name, city, skill } = mission.characters[id];
+          const { name, city, skill, crisis } = mission.characters[id];
           return (
             <li key={id} className={styles.member} data-skill={skill}>
               <div className={styles.picture}>
-                <Backdrop id={id} />
+                <Backdrop crisis={crisis} />
                 <Person id={id} skill={skill} crop="body" />
               </div>
               <span className={styles.name}>{`${name}, ${city}`}</span>{' '}

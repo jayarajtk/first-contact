@@ -11,6 +11,7 @@ import { createSession } from '../session/sessionReducer';
 import { MissionScreen } from './MissionScreen';
 import { MissionSummary } from './MissionSummary';
 
+const SOL_FIGHT = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
 const start = createGame(FIRST_CONTACT);
 const button = (name: string) => screen.getByRole('button', { name });
 const heading = (name: string) => screen.getByRole('heading', { level: 2, name });
@@ -34,11 +35,7 @@ describe('MissionSummary after a win', () => {
     show(won());
 
     expect(heading('Everyone got out')).toHaveFocus();
-    expect(
-      screen.getByText('Four people in Lagos, Osaka, Lima, and Oslo got each other out.'),
-    ).toBeVisible();
     expect(screen.getByText('Turns taken: 6')).toBeVisible();
-    expect(screen.getByText('Links made: 1')).toBeVisible();
     const links = within(screen.getByRole('list', { name: 'Links made' }));
     expect(links.getByRole('listitem')).toHaveTextContent('Ren and Sol');
     expect(screen.getByText('Health left: Ada 2, Ren 3, Sol 3, Nils 3')).toBeVisible();
@@ -60,14 +57,75 @@ describe('MissionSummary after a win', () => {
     expect(screen.getByText('The trace hit 105%, but they were already out.')).toBeVisible();
   });
 
-  it('describes the heading with what decided it, so focus reads it once', () => {
+  it('retells how they did it', () => {
     show(won());
 
-    expect(heading('Everyone got out')).toHaveAccessibleDescription(
-      'Four people in Lagos, Osaka, Lima, and Oslo got each other out. ' +
-        'Each of them did something only another one knew how to do. ' +
-        'None of them could have done it alone.',
-    );
+    const told = within(screen.getByRole('region', { name: 'How they did it' }));
+    expect(told.getByText(SOL_FIGHT)).toBeVisible();
+  });
+});
+
+describe('MissionSummary pictures', () => {
+  /** What the picture of one person shows. */
+  function look(id: CharacterId) {
+    const scene = document.querySelector(`[data-scene="${id}"]`);
+    if (scene === null) throw new Error(`There is no picture of ${id}.`);
+    return {
+      fate: scene.getAttribute('data-fate'),
+      says: scene.textContent,
+      danger: scene.querySelector('[data-near]') !== null,
+      hunter: scene.querySelector('[data-drawing="hunter"]') !== null,
+    };
+  }
+
+  it('shows everyone safe after a win, with no dangers and the links between them', () => {
+    show(won());
+
+    expect(look('ada')).toEqual({
+      fate: 'safe',
+      says: 'Ada, LagosSafe',
+      danger: false,
+      hunter: false,
+    });
+    for (const id of CHARACTER_IDS) expect(look(id)).toMatchObject({ fate: 'safe' });
+    expect(document.querySelectorAll('line')).toHaveLength(1);
+  });
+
+  it('shows what caught someone, and the others without a word', () => {
+    show(endTurn(withCharacter(start, 'ren', { health: 1 })));
+
+    expect(look('ren')).toEqual({
+      fate: 'captured',
+      says: 'Ren, OsakaCaptured',
+      danger: true,
+      hunter: false,
+    });
+    expect(look('ada')).toEqual({
+      fate: 'left',
+      says: 'Ada, Lagos',
+      danger: false,
+      hunter: false,
+    });
+    expect(document.querySelectorAll('line')).toHaveLength(0);
+  });
+
+  it('shows the hunter when that is who struck, with a crisis or alone', () => {
+    const hunted: GameState = { ...start, trace: 60, mostRecentLender: 'nils' };
+    show(endTurn(withCharacter(hunted, 'nils', { health: 1 })));
+    expect(look('nils')).toMatchObject({ danger: false, hunter: true });
+    cleanup();
+
+    show(endTurn(withCharacter({ ...hunted, turn: 4 }, 'nils', { health: 1 })));
+    expect(look('nils')).toMatchObject({ danger: true, hunter: true });
+  });
+
+  it('shows the hunter everywhere when the trace runs out', () => {
+    show(endTurn({ ...start, trace: 105 }));
+
+    for (const id of CHARACTER_IDS) {
+      expect(look(id)).toMatchObject({ fate: 'found', danger: false, hunter: true });
+    }
+    expect(look('sol').says).toBe('Sol, LimaFound');
   });
 });
 
@@ -84,7 +142,6 @@ describe('MissionSummary after a trace loss', () => {
       ),
     ).toBeVisible();
     expect(screen.getByText('Turns taken: 4')).toBeVisible();
-    expect(screen.getByText('Links made: 0')).toBeVisible();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByText(/Health left/)).not.toBeInTheDocument();
   });
@@ -313,15 +370,14 @@ describe('MissionSummary story', () => {
   }
 
   it('shows the winning borrow, and announces it once', async () => {
-    const line = "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.";
     const user = setup(nearlyOut(2));
 
     await user.click(button('Borrow Fight from Ren'));
     await user.click(button('Confirm'));
 
-    expect(summary().getByText(line)).toBeVisible();
-    expect(screen.getByRole('status').textContent).toBe(line);
-    expect(heading('Everyone got out')).not.toHaveAccessibleDescription(new RegExp(line));
+    expect(summary().getByText(SOL_FIGHT)).toBeVisible();
+    expect(screen.getByRole('status').textContent).toBe(SOL_FIGHT);
+    expect(heading('Everyone got out')).not.toHaveAccessibleDescription(new RegExp(SOL_FIGHT));
   });
 
   it('shows the winning Sync', async () => {
@@ -338,7 +394,7 @@ describe('MissionSummary story', () => {
     expect(summary().getByText(SYNC_LINE)).toBeVisible();
   });
 
-  it('does not bring back an older story after winning with an own skill', async () => {
+  it('retells an earlier borrow after winning with an own skill, without announcing it', async () => {
     const user = setup(withCharacter(nearlyOut(2), 'nils', { stepsCleared: 3 }));
     await user.click(button('Borrow Fight from Ren'));
     await user.click(button('Confirm'));
@@ -346,6 +402,7 @@ describe('MissionSummary story', () => {
     await user.click(button('Use Hack'));
 
     expect(heading('Everyone got out')).toHaveFocus();
-    expect(screen.queryByText(/Ren's knuckles/)).not.toBeInTheDocument();
+    expect(summary().getByText(SOL_FIGHT)).toBeVisible();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

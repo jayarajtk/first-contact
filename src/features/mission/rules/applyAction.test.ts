@@ -34,6 +34,11 @@ describe('borrow', () => {
     expect(g.mostRecentLender).toBe('nils');
   });
 
+  it('is remembered by the step it cleared', () => {
+    const g = play(newGame(), renFights, solBorrowsNils);
+    expect(g.moments).toEqual([{ type: 'borrow', actor: 'sol', step: 0 }]);
+  });
+
   it('adds no second link between the same pair', () => {
     const first = play(newGame(), solBorrowsNils);
     const nextTurn = withCharacter(

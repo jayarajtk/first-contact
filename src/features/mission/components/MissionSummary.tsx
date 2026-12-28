@@ -1,26 +1,24 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
 import { Icon } from '../art/Icon';
-import { Person } from '../art/Person';
-import { describeEnding, describeRating, describeTotal, linkPairs } from '../content/copy';
+import { describeEnding, describeRating, describeTotal, linkPairs, retell } from '../content/copy';
 import { randomMission } from '../rules/randomMission';
-import { CHARACTER_IDS, type GameState, type MissionDef } from '../rules/types';
-import { LinkLines } from './LinkLines';
+import type { GameState, MissionDef } from '../rules/types';
+import { EndingPicture } from './EndingPicture';
 import styles from './MissionSummary.module.css';
 
 type MissionSummaryProps = {
   game: GameState;
-  /** The story sentence of the winning move, if it had one. */
-  story?: string | null;
   /** The stars won in this browser, and how many of them are new. */
   stars?: { total: number; gained: number };
   onStart: (mission: MissionDef) => void;
 };
 
 export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
-  const { game, story = null, stars = { total: 0, gained: 0 }, onStart } = props;
+  const { game, stars = { total: 0, gained: 0 }, onStart } = props;
   const headingId = useId();
   const ratingId = useId();
   const verdictId = useId();
+  const storyId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const ending = describeEnding(game);
   const rating = describeRating(game);
@@ -31,7 +29,11 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
   }, []);
 
   if (ending === null) return null;
-  const pairs = linkPairs(game);
+  const won = game.outcome.status === 'won';
+  const pairs = won ? linkPairs(game) : [];
+  const story = won ? retell(game) : [];
+  // Read with the heading when it takes the focus. Either can be missing.
+  const about = [rating !== null && ratingId, ending.verdict.length > 0 && verdictId];
 
   return (
     <section className={styles.summary} aria-labelledby={headingId}>
@@ -39,7 +41,7 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
-        aria-describedby={rating === null ? verdictId : `${ratingId} ${verdictId}`}
+        aria-describedby={about.filter((id) => id !== false).join(' ') || undefined}
         className={styles.heading}
       >
         {ending.title}
@@ -56,39 +58,38 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
           <p>{rating.next}</p>
         </div>
       )}
-      {story !== null && <p className={styles.story}>{story}</p>}
-      <div id={verdictId} className={styles.verdict}>
-        {ending.verdict.map((sentence) => (
-          <p key={sentence}>{sentence}</p>
-        ))}
-      </div>
+      {ending.verdict.length > 0 && (
+        <div id={verdictId} className={styles.verdict}>
+          {ending.verdict.map((sentence) => (
+            <p key={sentence}>{sentence}</p>
+          ))}
+        </div>
+      )}
+      <EndingPicture game={game} />
+      {story.length > 0 && (
+        <section aria-labelledby={storyId} className={styles.story}>
+          <h3 id={storyId}>How they did it</h3>
+          {story.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      )}
       {ending.advice !== null && <p className={styles.advice}>{ending.advice}</p>}
-      {/* The same equal two-by-two boxes as the scenes, so the link nodes line up. */}
-      <div className={styles.cast}>
-        {CHARACTER_IDS.map((id) => {
-          const { name, city, skill } = game.mission.characters[id];
-          return (
-            <p key={id} className={styles.member} data-skill={skill}>
-              <span className={styles.who}>
-                <Person id={id} skill={skill} crop="face" />
-                {`${name}, ${city}`}
-              </span>
-            </p>
-          );
-        })}
-        <LinkLines game={game} listed={false} />
-      </div>
       {rating === null && <p>{`Turns taken: ${String(game.turn)}`}</p>}
-      <p>{`Links made: ${String(pairs.length)}`}</p>
       {pairs.length > 0 && (
-        <ul aria-label="Links made" className={styles.links}>
+        // The lines in the picture say it to the eye.
+        <ul aria-label="Links made" className="visually-hidden">
           {pairs.map((pair) => (
             <li key={pair}>{pair}</li>
           ))}
         </ul>
       )}
-      {ending.healthLeft !== null && <p>{ending.healthLeft}</p>}
-      {rating !== null && <p>{describeTotal(stars.total, stars.gained)}</p>}
+      {ending.healthLeft !== null && (
+        <div className={styles.tally}>
+          <p>{ending.healthLeft}</p>
+          {rating !== null && <p>{describeTotal(stars.total, stars.gained)}</p>}
+        </div>
+      )}
       <div className={styles.choices}>
         {/* A lost mission can be put right and a rated one done faster. Any other is finished. */}
         {(game.outcome.status === 'lost' || rating !== null) && (

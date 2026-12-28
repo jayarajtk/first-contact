@@ -1,3 +1,4 @@
+import { CRISES_OF } from './crises';
 import { FIRST_CONTACT } from './firstContact';
 import { addLink, allConnected } from './links';
 import { turnsToWin } from './solveMission';
@@ -5,6 +6,7 @@ import {
   CHARACTER_IDS,
   type CharacterDef,
   type CharacterId,
+  type CrisisId,
   type Link,
   type MissionDef,
   type Skill,
@@ -20,19 +22,54 @@ const MAX_SAME_START = 2;
 /**
  * First Contact with its steps and strikes shuffled: always winnable, always with a way to link
  * all four, and never the mission just played. Its target is the length of a win that was found.
+ * Everyone gets a crisis other than their last one, which changes the story but not the rules.
  */
 export function randomMission(
   previous: MissionDef | null,
   random: () => number = Math.random,
 ): MissionDef {
+  const story = newStory(previous, random);
   for (let tries = 0; tries < MAX_TRIES; tries += 1) {
     const mission = shuffled(random);
     if (isSame(mission, previous) || !hasFairStart(mission)) continue;
     const target = turnsToWin(mission);
-    if (isFair(target)) return { ...mission, target };
+    if (isFair(target)) return withStory({ ...mission, target }, story);
   }
   // A known good mission is better than none.
-  return { ...FIRST_CONTACT, target: turnsToWin(FIRST_CONTACT) };
+  return withStory({ ...FIRST_CONTACT, target: turnsToWin(FIRST_CONTACT) }, story);
+}
+
+type Story = { telling: MissionDef['telling']; crises: Record<CharacterId, CrisisId> };
+
+function newStory(previous: MissionDef | null, random: () => number): Story {
+  const crisisFor = (id: CharacterId): CrisisId => {
+    const last = previous?.characters[id].crisis;
+    const others = CRISES_OF[id].filter((crisis) => crisis !== last);
+    return pick(others, random) ?? FIRST_CONTACT.characters[id].crisis;
+  };
+  return {
+    telling: random() < 0.5 ? 0 : 1,
+    crises: {
+      ada: crisisFor('ada'),
+      ren: crisisFor('ren'),
+      sol: crisisFor('sol'),
+      nils: crisisFor('nils'),
+    },
+  };
+}
+
+function withStory(mission: MissionDef, { telling, crises }: Story): MissionDef {
+  const { ada, ren, sol, nils } = mission.characters;
+  return {
+    ...mission,
+    telling,
+    characters: {
+      ada: { ...ada, crisis: crises.ada },
+      ren: { ...ren, crisis: crises.ren },
+      sol: { ...sol, crisis: crises.sol },
+      nils: { ...nils, crisis: crises.nils },
+    },
+  };
 }
 
 function shuffled(random: () => number): MissionDef {
@@ -106,8 +143,15 @@ function canLinkEveryone({ characters }: MissionDef): boolean {
   return allConnected(links);
 }
 
+/** Whether they play the same, whatever story they tell. */
 function isSame(mission: MissionDef, other: MissionDef | null): boolean {
-  return JSON.stringify(mission.characters) === JSON.stringify(other?.characters);
+  if (other === null) return false;
+  const rulesOf = ({ characters }: MissionDef) =>
+    CHARACTER_IDS.map((id) => {
+      const { steps, strikeEvery, strikeOffset } = characters[id];
+      return [steps, strikeEvery, strikeOffset];
+    });
+  return JSON.stringify(rulesOf(mission)) === JSON.stringify(rulesOf(other));
 }
 
 function pick<T>(items: readonly T[], random: () => number): T | undefined {

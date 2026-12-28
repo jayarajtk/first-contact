@@ -64,7 +64,7 @@ The answer to both is **Ren**. The pictures work if at least 3 of the 5 people s
 5. Watch and write. Note the turn number when something happens.
 6. When the mission ends, stay quiet for about 30 seconds and see whether they press
    **New mission**, **Play it again** or **Try again** by themselves. If they do, let them play. A new mission has the same
-   people with different steps and strikes. The briefing does not come back.
+   people in different trouble, with different steps and strikes. The briefing does not come back.
 7. Then ask the questions on the form.
 
 ## What not to say

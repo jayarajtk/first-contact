@@ -49,6 +49,10 @@ describe('sync', () => {
     expect(g.trace).toBe(40);
   });
 
+  it('is remembered', () => {
+    expect(sync(linkedGame()).moments).toEqual([{ type: 'sync' }]);
+  });
+
   it('leaves clear characters as they are', () => {
     const g = sync(withCharacter(linkedGame(), 'ada', { stepsCleared: 3 }));
     expect(stepsCleared(g)).toEqual([3, 1, 1, 1]);

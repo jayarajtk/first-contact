@@ -44,8 +44,8 @@ pnpm exec playwright install chromium
 
 Every number is in [`rules/firstContact.ts`](src/features/mission/rules/firstContact.ts): health,
 Focus, trace costs, the hunter and loss limits, each character's steps and when they are struck.
-The briefing, story sentences, hints and result text are in
-[`content/copy.ts`](src/features/mission/content/copy.ts), the tutorial in
+The briefing, hints and result text are in [`content/copy.ts`](src/features/mission/content/copy.ts), each
+crisis and its story sentences in [`content/crises.ts`](src/features/mission/content/crises.ts), the tutorial in
 [`content/tutorial.ts`](src/features/mission/content/tutorial.ts) and the How to play text in
 [`content/howToPlay.ts`](src/features/mission/content/howToPlay.ts). Hints, advice and tutorial
 steps describe the rules, so read them again after changing a number. The tutorial plays fixed
@@ -66,6 +66,11 @@ After changing the balance, run `pnpm test`: if fair missions become rare, those
 The length of the win it finds is the mission's `target`, so it can always be met.
 [`rules/stars.ts`](src/features/mission/rules/stars.ts) rates a win against it. First Contact has no target,
 as the tutorial fixes its first turns.
+
+Everyone also gets another of their three crises, which changes the story and the pictures but not the
+rules. To add one, name it in `CrisisId` and [`rules/crises.ts`](src/features/mission/rules/crises.ts). The
+compiler then asks for its words in `content/crises.ts`, its place in `art/Backdrop.tsx` and its danger in
+`art/Threat.tsx`.
 
 ## Phones
 

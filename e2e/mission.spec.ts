@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expectLinesToJoinPeople } from './ending';
 import { card, CARDS, doublePressAll, followAll } from './tutorial';
 
 /** Every test also fails on a script error, a console complaint or a blocked resource. */
@@ -222,6 +223,24 @@ test('a win on target gives three stars, which a replay does not give twice', as
   await press(page, button(page, 'Play without it'));
   await playWorkedExample(page);
   await expect(page.getByText('Total stars: 6 (3 new)')).toBeVisible();
+});
+
+test('a new mission has a new story, and playing it again keeps it', async ({ page }) => {
+  const crises = async () => {
+    const summaries = page.locator('main section h2 + div > p');
+    await expect(summaries).toHaveCount(4);
+    return summaries.allTextContents();
+  };
+  await begin(page);
+  const first = await crises();
+  await loseByWaiting(page);
+  await press(page, button(page, 'Try again'));
+  expect(await crises()).toEqual(first);
+
+  await loseByWaiting(page);
+  await press(page, button(page, 'New mission'));
+  const second = await crises();
+  for (const [index, crisis] of second.entries()) expect(crisis).not.toBe(first[index]);
 });
 
 test.describe('the briefing', () => {
@@ -489,6 +508,7 @@ test.describe('accessibility', () => {
     await playWorkedExample(page);
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
 
+    await expectLinesToJoinPeople(page);
     await expectNoViolations(page);
   });
 
@@ -728,6 +748,13 @@ test.describe('at 200% zoom', () => {
 
     await playWorkedExample(page);
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
+    await expectNothingCutOff(page);
+  });
+
+  test('nothing is cut off on a loss', async ({ page }) => {
+    await begin(page);
+    await loseByWaiting(page);
+    await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
     await expectNothingCutOff(page);
   });
 

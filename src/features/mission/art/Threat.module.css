@@ -39,6 +39,53 @@
   animation: tremble 1.7s ease-in-out infinite;
 }
 
+.speed {
+  transform-origin: 60px 50px;
+}
+
+[data-motion='true'] .speed {
+  animation: tremble 0.9s ease-in-out infinite;
+}
+
+[data-motion='true'] .hover {
+  animation: hover 2.6s ease-in-out infinite;
+}
+
+.lick {
+  transform-origin: 60px 118px;
+}
+
+[data-motion='true'] .lick {
+  animation: lick 1.3s ease-in-out infinite;
+}
+
+[data-motion='true'] .pulse {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes hover {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes lick {
+  35% {
+    transform: scale(0.97, 1.05) skewX(2deg);
+  }
+
+  70% {
+    transform: scale(1.02, 0.96) skewX(-2deg);
+  }
+}
+
+/* Slow and shallow, well under what could trouble anyone. */
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 @keyframes sway {
   50% {
     transform: translateX(-3px) rotate(-2.5deg);

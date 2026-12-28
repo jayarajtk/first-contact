@@ -8,40 +8,10 @@ import {
   type CharacterId,
   type GameState,
   type MissionDef,
+  type Moment,
   type Skill,
 } from '../rules/types';
-
-/** One sentence for each possible borrow: the actor, then the skill they borrow. */
-const BORROW_LINES: Record<CharacterId, Partial<Record<Skill, string>>> = {
-  ada: {
-    fight: "Ada's hands close into fists she never learned to make.",
-    hack: "Nils taps a rhythm on a desk in Oslo, and Ada's fingers play it on the clinic keypad.",
-    slip: "Ada goes as still as Sol, and a guard's torch slides right past her.",
-  },
-  ren: {
-    slip: "Sol breathes out in the dark, and Ren slides sideways out of a stranger's grip.",
-    treat: "Ada's thumbs press down through Ren's hands until the bleeding stops.",
-    hack: "Nils hums in Oslo, and Ren's bruised thumbs find the code for the back gate.",
-  },
-  sol: {
-    hack: "Nils murmurs numbers in Oslo, and Sol's fingers punch them into the vault panel.",
-    fight: "Ren's knuckles ache in Osaka as Sol's fist dents the vault door.",
-    treat: "Ada counts slowly in Lagos, and Sol's racing breath falls into time.",
-  },
-  nils: {
-    slip: 'Nils holds his breath the way Sol does and eases past the door before the lock bites.',
-    treat: 'Ada is far off in Lagos, yet Nils feels her guide his shaking hands over the wound.',
-    fight: "Ren's shoulder drops in Osaka, and Nils hits the jammed door like a battering ram.",
-  },
-};
-
-/** What a character's own crisis did when its strike captured them. */
-const CRISIS_CAPTURES: Record<CharacterId, string> = {
-  ada: 'The armed men in the clinic reached Ada.',
-  ren: 'The ambush after the match caught Ren.',
-  sol: 'Sol ran out of air in the vault.',
-  nils: 'The locked-down building closed in on Nils.',
-};
+import { CRISES } from './crises';
 
 export const HINTS: Record<1 | 2, string> = {
   1: "Need a skill you don't have? Borrow it from the person wearing its colour.",
@@ -90,6 +60,9 @@ export const BADGES = {
   blocked: 'Blocked',
   later: (turns: number) => `In ${String(turns)}`,
 };
+
+/** How a mission ended for one person, on their picture. */
+export const FATES = { safe: 'Safe', captured: 'Captured', found: 'Found' };
 
 export const SYNC_LINE = 'Ada, Ren, Sol, and Nils breathe in at once, and eight hands move as one.';
 
@@ -167,8 +140,8 @@ export function linkDescription(first: string, second: string): string {
 export function storyFor(before: GameState, action: PlayerAction): string | null {
   if (action.type === 'sync') return SYNC_LINE;
   if (action.type !== 'borrow') return null;
-  const skill = currentStep(before, action.actor);
-  return skill === null ? null : borrowLine(action.actor, skill);
+  if (currentStep(before, action.actor) === null) return null;
+  return borrowLine(before.mission, action.actor, before.characters[action.actor].stepsCleared);
 }
 
 /**
@@ -222,10 +195,33 @@ function describeSync(before: GameState, after: GameState): string {
   return `${SYNC_LINE} ${list(advanced)} advanced.`;
 }
 
-export function borrowLine(actor: CharacterId, skill: Skill): string {
-  const line = BORROW_LINES[actor][skill];
-  if (line === undefined) throw new Error(`No story sentence for ${actor} borrowing ${skill}.`);
-  return line;
+/**
+ * The story sentence for clearing a step with a borrowed skill. Nobody needs a skill more than
+ * twice in a mission, and the second time gives the other sentence.
+ */
+export function borrowLine(mission: MissionDef, actor: CharacterId, step: number): string {
+  const { crisis, steps } = mission.characters[actor];
+  const skill = steps[step];
+  const lines = skill === undefined ? undefined : CRISES[crisis].lines[skill];
+  if (lines === undefined) {
+    throw new Error(`No story sentence for ${actor} borrowing ${String(skill)}.`);
+  }
+  const before = steps.slice(0, step).filter((each) => each === skill).length;
+  return (before + mission.telling) % 2 === 0 ? lines[0] : lines[1];
+}
+
+/** How they did it, in up to three story sentences: the first, one between and the last. */
+export function retell({ mission, moments }: GameState): string[] {
+  const between = moments.slice(1, -1);
+  const middle =
+    between.find(({ type }) => type === 'sync') ?? between[Math.floor((between.length - 1) / 2)];
+  // An empty mission has none of these, and one with a single moment has only the first.
+  const told = [moments[0], middle, moments.length > 1 ? moments.at(-1) : undefined];
+  return told.filter((moment) => moment !== undefined).map((moment) => lineOf(mission, moment));
+}
+
+function lineOf(mission: MissionDef, moment: Moment): string {
+  return moment.type === 'sync' ? SYNC_LINE : borrowLine(mission, moment.actor, moment.step);
 }
 
 /** What the summary says about a finished mission. */
@@ -292,18 +288,13 @@ function winEnding({ trace, mission, characters }: GameState): Ending {
   const health = CHARACTER_IDS.map(
     (id) => `${mission.characters[id].name} ${String(characters[id].health)}`,
   );
-  const cities = list(CHARACTER_IDS.map((id) => mission.characters[id].city));
   return {
     title: 'Everyone got out',
-    verdict: [
-      `Four people in ${cities} got each other out.`,
-      'Each of them did something only another one knew how to do.',
-      // Winning comes before the trace is checked, so a last move can outrun it.
-      ...(trace >= mission.lossAt
+    // Winning comes before the trace is checked, so a last move can outrun it.
+    verdict:
+      trace >= mission.lossAt
         ? [`The trace hit ${String(trace)}%, but they were already out.`]
-        : []),
-      'None of them could have done it alone.',
-    ],
+        : [],
     advice: null,
     healthLeft: `Health left: ${health.join(', ')}`,
   };
@@ -316,7 +307,7 @@ function captureEnding(game: GameState, captured: readonly CharacterId[]): Endin
 
   const verdict = causes.map(({ id, local, hunter, exposed, damage }) => {
     const sentences = [
-      local ? CRISIS_CAPTURES[id] : `The hunter struck ${name(id)}.`,
+      local ? CRISES[game.mission.characters[id].crisis].capture : `The hunter struck ${name(id)}.`,
       local && hunter && 'The hunter struck at the same moment.',
       exposed && `Lending had left ${name(id)} exposed, which doubled the damage.`,
       `That did ${String(damage)} damage and took the last of ${name(id)}'s health.`,

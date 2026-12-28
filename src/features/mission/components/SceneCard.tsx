@@ -4,6 +4,7 @@ import { Icon } from '../art/Icon';
 import { Person } from '../art/Person';
 import { SkillSymbol } from '../art/SkillSymbol';
 import { EFFECTS, STRIKES } from '../content/copy';
+import { CRISES } from '../content/crises';
 import { skillName, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { strikeOutlook, type StrikeOutlook } from '../rules/forecast';
@@ -139,7 +140,7 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
             </h2>
             {/* The picture in words: always there to be heard, and shown on asking. */}
             <div className={caption.open && !compact ? styles.caption : 'visually-hidden'}>
-              <p>{crisis}</p>
+              <p>{CRISES[crisis].summary}</p>
               <ul>
                 {strikes.map(({ text }) => (
                   <li key={text}>{text}</li>
@@ -176,8 +177,10 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
               // Said in full above, for a screen reader.
               <p aria-hidden="true" className={styles.situation}>
                 <b>{name}:</b>{' '}
-                {[crisis, ...strikes.map(({ text }) => text), ...statuses].join('. ')}.
-                {nextSteps.length > 0 && ` Next: ${nextSteps.map(skillName).join(', ')}.`}
+                {[CRISES[crisis].summary, ...strikes.map(({ text }) => text), ...statuses].join(
+                  '. ',
+                )}
+                .{nextSteps.length > 0 && ` Next: ${nextSteps.map(skillName).join(', ')}.`}
               </p>
             )}
             {/* A different action is a different button, so focus is never silently relabelled. */}

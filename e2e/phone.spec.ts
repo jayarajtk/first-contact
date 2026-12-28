@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+import { expectLinesToJoinPeople } from './ending';
 import { CARDS, doublePressAll, followAll } from './tutorial';
 
 const SIZES = [
@@ -132,6 +133,27 @@ for (const viewport of SIZES) {
       await show(page, 'Nils');
       await button(page, 'Use Hack').tap();
       await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
+      await expect(button(page, 'New mission')).toBeInViewport({ ratio: 0.98 });
+      await expectLinesToJoinPeople(page);
+      await expectNoViolations(page);
+    });
+
+    test('a loss shows who was caught, with the buttons in reach', async ({ page }) => {
+      await begin(page);
+      for (let turn = 1; turn <= 5; turn += 1) {
+        await button(page, 'End turn').tap();
+        await button(page, 'End turn anyway').tap();
+      }
+      await expect(page.getByRole('heading', { name: 'Ren was captured' })).toBeVisible();
+      await expect(page.locator('[data-fate="captured"]')).toContainText('Ren, Osaka');
+      for (const name of ['Try again', 'New mission']) {
+        await expect(button(page, name)).toBeInViewport({ ratio: 0.98 });
+      }
+      const across = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(across, 'scrolling across').toBeLessThanOrEqual(0);
+      await expectNoViolations(page);
     });
 
     test('a borrow is asked about beside the board, with both people and the line in sight', async ({

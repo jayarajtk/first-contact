@@ -76,6 +76,10 @@ function borrow(state: GameState, actor: CharacterId, lender: CharacterId): Acti
     ...withCharacter(cleared, lender, { activity: 'lent' }),
     trace: state.trace + state.mission.borrowTrace,
     links: addLink(state.links, actor, lender),
+    moments: [
+      ...state.moments,
+      { type: 'borrow', actor, step: state.characters[actor].stepsCleared },
+    ],
     mostRecentLender: lender,
   });
 }
@@ -105,6 +109,7 @@ function sync(state: GameState): ActionResult {
     ...advanced,
     focus: state.focus - syncFocus,
     trace: state.trace + syncTrace,
+    moments: [...state.moments, { type: 'sync' }],
     syncUsed: true,
     syncedThisTurn: true,
   });

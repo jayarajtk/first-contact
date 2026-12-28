@@ -238,8 +238,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     switch (action.type) {
       case 'play': {
         const line = storyFor(game, action.action);
-        // The summary shows the winning move's story, so an older one must not stand in for it.
-        if (line !== null || next.outcome.status === 'won') setStory(line);
+        if (line !== null) setStory(line);
         announceMove(action, describeMove(game, action.action, next));
         return;
       }
@@ -333,7 +332,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         />
       </header>
       {over ? (
-        <MissionSummary game={game} story={story} stars={stars} onStart={startOver} />
+        <MissionSummary game={game} stars={stars} onStart={startOver} />
       ) : (
         <>
           {lesson !== null && step !== undefined && card !== null && (

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CRISES_OF } from './crises';
 import { FIRST_CONTACT } from './firstContact';
 import { randomMission } from './randomMission';
 import { turnsToWin } from './solveMission';
@@ -35,12 +36,12 @@ describe('randomMission', () => {
     randomMission(FIRST_CONTACT, seeded(seed + 1)),
   );
 
-  it('changes the steps, strikes and target, and nothing else', () => {
+  it('changes the steps, strikes, crises, telling and target, and nothing else', () => {
     for (const mission of missions) {
-      const same = { ...mission, target: null, characters: { ...mission.characters } };
+      const same = { ...mission, target: null, telling: 0, characters: { ...mission.characters } };
       for (const id of CHARACTER_IDS) {
-        const { steps, strikeEvery, strikeOffset } = FIRST_CONTACT.characters[id];
-        same.characters[id] = { ...same.characters[id], steps, strikeEvery, strikeOffset };
+        const { crisis, steps, strikeEvery, strikeOffset } = FIRST_CONTACT.characters[id];
+        same.characters[id] = { ...same.characters[id], crisis, steps, strikeEvery, strikeOffset };
       }
       expect(same).toEqual(FIRST_CONTACT);
     }
@@ -87,11 +88,37 @@ describe('randomMission', () => {
     expect(orders(randomMission(first, seeded(1)))).not.toBe(orders(first));
   });
 
+  it('gives everyone one of their own crises, and never the one they just had', () => {
+    for (const [index, mission] of missions.entries()) {
+      const next = randomMission(mission, seeded(index + 1));
+      for (const id of CHARACTER_IDS) {
+        expect(CRISES_OF[id]).toContain(next.characters[id].crisis);
+        expect(next.characters[id].crisis).not.toBe(mission.characters[id].crisis);
+      }
+    }
+  });
+
+  it('gets round to every crisis and both ways of telling the story', () => {
+    // Far apart, as the first number from a small seed is always close to 0.
+    const many = Array.from({ length: 40 }, (_, index) =>
+      randomMission(null, seeded((index + 1) * 9999991)),
+    );
+    for (const id of CHARACTER_IDS) {
+      const seen = new Set(many.map(({ characters }) => characters[id].crisis));
+      expect([...seen].sort()).toEqual([...CRISES_OF[id]].sort());
+    }
+    expect(new Set(many.map(({ telling }) => telling)).size).toBe(2);
+  });
+
   it('falls back to First Contact when no try is good enough', () => {
     // The same numbers on every try, so every try is the mission just played.
     const stuck = randomMission(null, () => 0);
     const fallback = randomMission(stuck, () => 0);
     expect(orders(fallback)).toBe(orders(FIRST_CONTACT));
+    // Even then the story is a new one.
+    for (const id of CHARACTER_IDS) {
+      expect(fallback.characters[id].crisis).not.toBe(stuck.characters[id].crisis);
+    }
     // Still a mission to be rated, unlike the tutorial's.
     expect(fallback.target).toBe(turnsToWin(FIRST_CONTACT));
   });

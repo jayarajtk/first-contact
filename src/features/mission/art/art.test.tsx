@@ -1,8 +1,9 @@
 import { render } from '@testing-library/react';
 import type { JSX } from 'react';
 import { describe, expect, test } from 'vitest';
+import { CRISES_OF } from '../rules/crises';
 import { FIRST_CONTACT } from '../rules/firstContact';
-import { CHARACTER_IDS } from '../rules/types';
+import { CHARACTER_IDS, type CrisisId } from '../rules/types';
 import { Backdrop } from './Backdrop';
 import { Person } from './Person';
 import { Hunter, Threat } from './Threat';
@@ -17,16 +18,33 @@ function drawing(element: JSX.Element): SVGSVGElement {
 
 const skillOf = (id: (typeof CHARACTER_IDS)[number]) => FIRST_CONTACT.characters[id].skill;
 
+const crises = CHARACTER_IDS.flatMap((id) => CRISES_OF[id]);
+
+/** The reds in some markup, as the hex colours they are written in. */
+function redsIn(markup: string): string[] {
+  return [...markup.matchAll(/#([\da-f]{2})([\da-f]{2})([\da-f]{2})/gi)]
+    .filter(([, red = '', green = '', blue = '']) => {
+      const [r, g, b] = [red, green, blue].map((part) => parseInt(part, 16));
+      return (r ?? 0) > 200 && (g ?? 0) < 110 && (b ?? 0) < 110;
+    })
+    .map(([colour]) => colour);
+}
+
 describe('the drawings', () => {
+  test('every character looks different', () => {
+    const people = CHARACTER_IDS.map(
+      (id) => drawing(<Person id={id} skill={skillOf(id)} crop="body" />).innerHTML,
+    );
+    expect(new Set(people).size).toBe(CHARACTER_IDS.length);
+  });
+
   test.each([
-    ['person', (id) => <Person id={id} skill={skillOf(id)} crop="body" />],
-    ['danger', (id) => <Threat id={id} near={false} />],
-    ['place', (id) => <Backdrop id={id} />],
-  ] satisfies [string, (id: (typeof CHARACTER_IDS)[number]) => JSX.Element][])(
-    'every character has their own %s',
+    ['place', (crisis) => <Backdrop crisis={crisis} />],
+    ['danger', (crisis) => <Threat crisis={crisis} near={false} />],
+  ] satisfies [string, (crisis: CrisisId) => JSX.Element][])(
+    'every crisis has its own %s',
     (_, draw) => {
-      const drawings = CHARACTER_IDS.map((id) => drawing(draw(id)).innerHTML);
-      expect(new Set(drawings).size).toBe(CHARACTER_IDS.length);
+      expect(new Set(crises.map((crisis) => drawing(draw(crisis)).innerHTML)).size).toBe(12);
     },
   );
 
@@ -41,27 +59,36 @@ describe('the drawings', () => {
   });
 
   test('a danger says whether it is near', () => {
-    for (const id of CHARACTER_IDS) {
-      expect(drawing(<Threat id={id} near />)).toHaveAttribute('data-near', 'true');
-      expect(drawing(<Threat id={id} near={false} />)).toHaveAttribute('data-near', 'false');
+    for (const crisis of crises) {
+      expect(drawing(<Threat crisis={crisis} near />)).toHaveAttribute('data-near', 'true');
+      expect(drawing(<Threat crisis={crisis} near={false} />)).toHaveAttribute(
+        'data-near',
+        'false',
+      );
     }
   });
 
   test('the hunter looks like nobody else', () => {
-    const others = CHARACTER_IDS.map((id) => drawing(<Threat id={id} near />).innerHTML);
+    const others = crises.map((crisis) => drawing(<Threat crisis={crisis} near />).innerHTML);
     expect(others).not.toContain(drawing(<Hunter />).innerHTML);
   });
 });
 
-test('draws nobody in red, which only ever means danger', () => {
-  for (const id of CHARACTER_IDS) {
-    const { container } = render(<Person id={id} skill="treat" crop="body" />);
-    const reds = [...container.innerHTML.matchAll(/#([\da-f]{2})([\da-f]{2})([\da-f]{2})/gi)]
-      .filter(([, red = '', green = '', blue = '']) => {
-        const [r, g, b] = [red, green, blue].map((part) => parseInt(part, 16));
-        return (r ?? 0) > 200 && (g ?? 0) < 100 && (b ?? 0) < 100;
-      })
-      .map(([colour]) => colour);
-    expect(reds, id).toEqual([]);
-  }
+describe('red, which only ever means danger', () => {
+  test('is in every danger', () => {
+    for (const crisis of crises) {
+      expect(redsIn(drawing(<Threat crisis={crisis} near />).innerHTML), crisis).not.toEqual([]);
+    }
+  });
+
+  test('is in no person or place', () => {
+    for (const id of CHARACTER_IDS) {
+      expect(redsIn(drawing(<Person id={id} skill="treat" crop="body" />).innerHTML), id).toEqual(
+        [],
+      );
+    }
+    for (const crisis of crises) {
+      expect(redsIn(drawing(<Backdrop crisis={crisis} />).innerHTML), crisis).toEqual([]);
+    }
+  });
 });

@@ -210,8 +210,8 @@
   animation: lunge 600ms ease-in-out;
 }
 
-/* A vault and a building cannot charge at anyone. */
-[data-motion='true'] .threat [data-lunge='true']:is([data-of='sol'], [data-of='nils']) {
+/* A vault and a building, say, cannot charge at anyone. */
+[data-motion='true'] .threat [data-lunge='true'][data-charges='false'] {
   animation-name: shake;
 }
 
