@@ -48,15 +48,16 @@ export function darkPath(window: Size, boxes: readonly Box[], count: number): st
   const middle = { x: window.width / 2, y: window.height / 2, width: 0, height: 0 };
   const holes = Array.from({ length: count }, (_, index) => boxes[index] ?? boxes[0] ?? middle);
   const drawn = holes.map((box, index) =>
-    // A spare hole waits, closed, in the middle of the first.
-    holePath(index < boxes.length ? box : centreOf(box)),
+    // A spare hole waits, closed, on the edge of the first. Safari blocks a press right on one, and
+    // a button lies inside the edge.
+    holePath(index < boxes.length ? box : topOf(box)),
   );
   const { width, height } = window;
   return `path(evenodd, "M0 0H${String(width)}V${String(height)}H0Z${drawn.join('')}")`;
 }
 
-function centreOf({ x, y, width, height }: Box): Box {
-  return { x: x + width / 2, y: y + height / 2, width: 0, height: 0 };
+function topOf({ x, y, width }: Box): Box {
+  return { x: x + width / 2, y, width: 0, height: 0 };
 }
 
 function holePath(box: Box): string {

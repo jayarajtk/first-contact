@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { expectLinesToJoinPeople } from './ending';
+import { pressTab } from './keyboard';
 import { CARDS, doublePressAll, followAll } from './tutorial';
 
 const SIZES = [
@@ -170,14 +171,16 @@ for (const viewport of SIZES) {
         expect(apart, `the question is clear of ${name}`).toBe(true);
       }
       await expectAllInReach(page);
-      const line = await boxOf(page.locator('main svg line[data-preview="true"]'));
+      // Its own ends, as browsers differ on whether its dots and thickness are part of its box.
+      const line = await page.locator('main svg line[data-preview="true"]').evaluate((each) => {
+        const { left, right, top } = each.getBoundingClientRect();
+        return { left, right, y: top };
+      });
       const person = (name: string) =>
         boxOf(page.getByRole('region', { name }).locator('svg[data-crop="body"]'));
       const [luz, emil] = [await person('Luz, Bogotá'), await person('Emil, Bern')];
-      // Half of the line's thickness shows past each end.
-      const middles = [line.x + 5, line.x + line.width - 5];
-      expect(Math.abs((middles[0] ?? 0) - (luz.x + luz.width / 2))).toBeLessThan(2);
-      expect(Math.abs((middles[1] ?? 0) - (emil.x + emil.width / 2))).toBeLessThan(2);
+      expect(Math.abs(line.left - (luz.x + luz.width / 2))).toBeLessThan(2);
+      expect(Math.abs(line.right - (emil.x + emil.width / 2))).toBeLessThan(2);
       expect(line.y).toBeGreaterThan(luz.y);
       expect(line.y).toBeLessThan(luz.y + luz.height);
       await expectNoViolations(page);
@@ -382,7 +385,7 @@ test.describe('on a tablet that is turned', () => {
     const before = await outline();
     for (let presses = 0; presses < 20; presses += 1) {
       if (await kai.evaluate((each) => each === document.activeElement)) break;
-      await page.keyboard.press('Tab');
+      await pressTab(page);
     }
 
     await expect(kai).toBeFocused();

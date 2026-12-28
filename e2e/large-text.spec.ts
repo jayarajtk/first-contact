@@ -86,8 +86,12 @@ for (const { name, width, height, text, phone } of CASES) {
       viewport: { width, height },
       ...(phone ? { userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true } : {}),
     });
-    test.beforeEach(async ({ page }) => {
-      await setTextSize(page, text);
+    test.beforeEach(async ({ page, browserName }) => {
+      test.skip(
+        text !== 16 && browserName !== 'chromium',
+        'Only Chromium can be told a text size.',
+      );
+      if (text !== 16) await setTextSize(page, text);
       await page.goto('/');
     });
 

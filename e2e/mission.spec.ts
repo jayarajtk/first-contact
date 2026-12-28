@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { expectLinesToJoinPeople } from './ending';
+import { pressTab } from './keyboard';
 import { card, CARDS, doublePressAll, followAll } from './tutorial';
 
 /** Every test also fails on a script error, a console complaint or a blocked resource. */
@@ -72,7 +73,7 @@ async function tabTo(page: Page, target: Locator): Promise<void> {
   const focused = target.and(page.locator(':focus'));
   for (let presses = 0; presses < MAX_TABS; presses += 1) {
     if ((await focused.count()) === 1) return;
-    await page.keyboard.press('Tab');
+    await pressTab(page);
   }
   await expect(target, 'not reachable with the Tab key').toBeFocused();
 }
@@ -788,7 +789,7 @@ test.describe('the guidance strip with enlarged text', () => {
   async function stripIsATabStop(page: Page): Promise<boolean> {
     const focused = page.getByRole('group', { name: 'Guidance' }).and(page.locator(':focus'));
     for (let presses = 0; presses < MAX_TABS; presses += 1) {
-      await page.keyboard.press('Tab');
+      await pressTab(page);
       if ((await focused.count()) === 1) return true;
     }
     return false;
@@ -805,7 +806,8 @@ test.describe('the guidance strip with enlarged text', () => {
 
     await tabTo(page, strip);
     expect(await strip.evaluate((element) => element.scrollTop)).toBe(0);
-    await page.keyboard.press('ArrowDown');
+    // Playwright's WebKit scrolls nothing with the arrows, even on a bare page.
+    await page.keyboard.press('PageDown');
 
     await expect.poll(() => strip.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   });

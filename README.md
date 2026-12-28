@@ -18,10 +18,10 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The end-to-end tests also need Playwright's own copy of Chromium, installed once:
+The end-to-end tests also need Playwright's own copies of three browsers, installed once:
 
 ```sh
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
 ```
 
 ## Commands
@@ -32,13 +32,16 @@ pnpm exec playwright install chromium
 | `pnpm build`             | Checks types and writes the production build to `dist/`          |
 | `pnpm exec vite preview` | Serves the production build, at <http://localhost:4173>          |
 | `pnpm test`              | Unit and component tests (Vitest)                                |
-| `pnpm e2e`               | Builds the game and plays it in a real browser (Playwright, axe) |
+| `pnpm e2e`               | Builds the game and plays it in three browsers (Playwright, axe) |
 | `pnpm lint`              | ESLint, with no warnings allowed                                 |
 | `pnpm typecheck`         | TypeScript                                                       |
 | `pnpm format:check`      | Prettier                                                         |
 | `pnpm audit`             | Known vulnerabilities in the dependencies                        |
 
-`pnpm e2e` serves its own build on port 4317, so it does not disturb `pnpm dev`.
+`pnpm e2e` serves its own build on port 4317, so it does not disturb `pnpm dev`. The three browsers are Chromium (as
+in Chrome and Edge), Firefox and WebKit (as in Safari). For a quicker run in one of them, add `--project=chromium`.
+Playwright's Firefox cannot act as a phone, and only Chromium can be given a larger text size, so those tests run
+where they can.
 
 ## Changing the balance
 

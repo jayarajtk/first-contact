@@ -10,7 +10,16 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      // Playwright cannot make Firefox act as a phone.
+      testIgnore: /(phone|large-text)\.spec\.ts/,
+    },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   // Always the production build, built fresh so a stale dist/ is never what gets tested.
   webServer: {
     command: `pnpm build && pnpm exec vite preview --port ${String(PORT)} --strictPort`,

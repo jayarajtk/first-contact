@@ -27,6 +27,14 @@ describe('darkPath', () => {
     expect(partsOf(darkPath(window, [box(10, 10, 50, 50)], 3))).toBe(none);
     expect(partsOf(darkPath(window, [box(1, 1, 5, 5), box(90, 90, 30, 8)], 3))).toBe(none);
   });
+
+  it('keeps its spare holes off the button, as Safari blocks a press on one', () => {
+    const lit = box(10, 10, 50, 50);
+    const path = darkPath(window, [lit], 4);
+    const starts = [...path.matchAll(/M[\d.]+ ([\d.]+)/g)].map(([, y]) => Number(y));
+    // The window's own outline, then the hole that is needed and three spares.
+    expect(starts).toEqual([0, lit.y, lit.y, lit.y, lit.y]);
+  });
 });
 
 describe('placeCard', () => {
