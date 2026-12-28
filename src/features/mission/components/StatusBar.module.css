@@ -123,3 +123,56 @@
     transform: translate(-50%, -50%) scale(1.6, 0.15);
   }
 }
+
+/* Phones: each part's word over its picture, all on one line. */
+main:not([data-layout='wide']) .bar {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  height: 3rem;
+  padding: 0.125rem 0.25rem;
+  font-size: 0.75rem;
+}
+
+main:not([data-layout='wide']) .turn {
+  font-size: 0.75rem;
+}
+
+main:not([data-layout='wide']) .part {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.125rem;
+  height: 100%;
+}
+
+main:not([data-layout='wide']) .dots {
+  gap: 0.1875rem;
+  height: 1.5rem;
+}
+
+main:not([data-layout='wide']) .dot {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+
+main:not([data-layout='wide']) .track {
+  width: 4rem;
+  margin-bottom: 0.25rem;
+}
+
+main:not([data-layout='wide']) .groups svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+main:not([data-layout='wide']) .bar p {
+  white-space: nowrap;
+}
+
+main:not([data-layout='wide']) .track {
+  width: 3rem;
+}
+
+main:not([data-layout='wide']) .group {
+  padding: 0;
+}

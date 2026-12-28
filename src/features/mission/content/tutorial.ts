@@ -5,7 +5,8 @@ import type { SessionAction } from '../session/sessionReducer';
 export type Point = 'focus' | 'trace' | 'sync' | 'forecast' | 'scenes';
 
 export type TutorialStep = {
-  text: (mission: MissionDef) => string;
+  /** `tapping` is whether a scene has to be tapped to show its buttons, as on a phone. */
+  text: (mission: MissionDef, tapping: boolean) => string;
   /** Shown instead while the borrow this step asks for is being previewed. */
   confirm?: (mission: MissionDef) => string;
   /** The one move that finishes the step, or `null` if the player only has to read it. */
@@ -17,6 +18,10 @@ export type TutorialStep = {
 
 /** Why every other button does nothing. */
 export const LOCKED = 'Not part of this tutorial step.';
+
+function press(word: string, name: string, tapping: boolean): string {
+  return tapping ? `Tap ${name}, then press ${word}.` : `Press ${word} on ${name}'s card.`;
+}
 
 /**
  * The first three turns of the worked example, which end with Sync ready. The moves only make
@@ -31,16 +36,16 @@ export const TUTORIAL: readonly TutorialStep[] = [
     point: 'scenes',
   },
   {
-    text: () =>
+    text: (_, tapping) =>
       "Ren needs orange: Fight. Ren is orange, so it is Ren's own skill. " +
-      "Press Fight on Ren's card.",
+      press('Fight', 'Ren', tapping),
     skill: 'fight',
     expects: { type: 'play', action: { type: 'use', actor: 'ren' } },
   },
   {
-    text: ({ actionFocus, focusPerTurn }) =>
+    text: ({ actionFocus, focusPerTurn }, tapping) =>
       `That used ${String(actionFocus)} of your ${String(focusPerTurn)} Focus. ` +
-      "Sol needs yellow: Hack. Nils is yellow. Press Hack on Sol's card.",
+      `Sol needs yellow: Hack. Nils is yellow. ${press('Hack', 'Sol', tapping)}`,
     confirm: ({ borrowTrace }) =>
       `A loan costs ${String(borrowTrace)}% trace, ` +
       'and damage to Nils doubles this turn. Press Confirm.',
@@ -56,9 +61,9 @@ export const TUTORIAL: readonly TutorialStep[] = [
     point: 'trace',
   },
   {
-    text: ({ strikeDamage }) =>
+    text: ({ strikeDamage }, tapping) =>
       `Ren's red Now badge means a strike this turn, for ${String(strikeDamage)} health. ` +
-      "Press Cover on Ren's card.",
+      press('Cover', 'Ren', tapping),
     expects: { type: 'play', action: { type: 'cover', target: 'ren' } },
   },
   {
@@ -68,8 +73,8 @@ export const TUTORIAL: readonly TutorialStep[] = [
     point: 'forecast',
   },
   {
-    text: () =>
-      "Your Focus is back. Ada needs orange: Fight. Ren is orange. Press Fight on Ada's card.",
+    text: (_, tapping) =>
+      `Your Focus is back. Ada needs orange: Fight. Ren is orange. ${press('Fight', 'Ada', tapping)}`,
     confirm: () =>
       'Lending cracks Ren until the turn ends, but no strike on Ren is due. Press Confirm.',
     skill: 'fight',
@@ -77,14 +82,15 @@ export const TUTORIAL: readonly TutorialStep[] = [
     point: 'focus',
   },
   {
-    text: () =>
+    text: (_, tapping) =>
       "Sol needs purple: Slip. That is Sol's own skill, so it adds no trace. " +
-      "Press Slip on Sol's card.",
+      press('Slip', 'Sol', tapping),
     skill: 'slip',
     expects: { type: 'play', action: { type: 'use', actor: 'sol' } },
   },
   {
-    text: () => "Nils needs yellow: Hack, which is Nils's own skill. Press Hack on Nils's card.",
+    text: (_, tapping) =>
+      `Nils needs yellow: Hack, which is Nils's own skill. ${press('Hack', 'Nils', tapping)}`,
     skill: 'hack',
     expects: { type: 'play', action: { type: 'use', actor: 'nils' } },
   },
@@ -96,14 +102,14 @@ export const TUTORIAL: readonly TutorialStep[] = [
     point: 'forecast',
   },
   {
-    text: () =>
+    text: (_, tapping) =>
       'Each turn, a person either clears a step or lends. ' +
-      "Ada needs blue: Treat, Ada's own skill. Press Treat on Ada's card.",
+      `Ada needs blue: Treat, Ada's own skill. ${press('Treat', 'Ada', tapping)}`,
     skill: 'treat',
     expects: { type: 'play', action: { type: 'use', actor: 'ada' } },
   },
   {
-    text: () => "Ren needs purple: Slip. Sol is purple. Press Slip on Ren's card.",
+    text: (_, tapping) => `Ren needs purple: Slip. Sol is purple. ${press('Slip', 'Ren', tapping)}`,
     confirm: ({ strikeDamage, exposedMultiplier }) =>
       'Careful: Sol is about to be struck, and lending makes that ' +
       `${String(strikeDamage * exposedMultiplier)} damage. You can cover Sol next. Press Confirm.`,
@@ -111,9 +117,9 @@ export const TUTORIAL: readonly TutorialStep[] = [
     expects: { type: 'play', action: { type: 'borrow', actor: 'ren', lender: 'sol' } },
   },
   {
-    text: ({ exposedMultiplier }) =>
+    text: ({ exposedMultiplier }, tapping) =>
       `Cracks and x${String(exposedMultiplier)} beside a red Now badge: the pair to watch for. ` +
-      "Press Cover on Sol's card.",
+      press('Cover', 'Sol', tapping),
     expects: { type: 'play', action: { type: 'cover', target: 'sol' } },
   },
   {

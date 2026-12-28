@@ -62,6 +62,13 @@ shuffles who needs which skills and when each person is struck, then offers only
 search follows only the most promising positions, so it is quick, and any win it finds is real.
 After changing the balance, run `pnpm test`: if fair missions become rare, those tests fail.
 
+## Phones
+
+[`useLayout`](src/features/mission/components/useLayout.ts) picks the layout, and `data-layout` on `main` drives
+the styles. Phones get all four scenes two by two, with the moves of the one that is tapped in a tray underneath.
+To try it, narrow the browser window until it is taller than it is wide. For a phone on its side, use the browser's
+device tools, as that layout needs a touch screen.
+
 ## Folder layout
 
 ```

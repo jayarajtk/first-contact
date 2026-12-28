@@ -60,3 +60,46 @@
 .tip p {
   margin: 0;
 }
+
+/* Phones: the wording floats over the board, just above its button. */
+main:not([data-layout='wide']) .action {
+  position: relative;
+  min-width: 0;
+}
+
+main:not([data-layout='wide']) .button {
+  flex: 1;
+  gap: 0.375rem;
+  padding: 0.125rem 0.375rem;
+  line-height: 1.1;
+}
+
+main:not([data-layout='wide']) .tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--text);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+/* Two short lines where there is no room for one. */
+main:not([data-layout='wide']) .button {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0.125rem 0.375rem;
+  font-size: 0.875rem;
+}
+
+main:not([data-layout='wide']) .button svg,
+main:not([data-layout='wide']) .figure {
+  order: -2;
+}
+
+main:not([data-layout='wide']) .figure {
+  font-size: 0.75rem;
+}

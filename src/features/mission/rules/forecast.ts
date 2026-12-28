@@ -1,5 +1,5 @@
 import { currentStep } from './createGame';
-import type { CharacterId, GameState } from './types';
+import { CHARACTER_IDS, type CharacterId, type GameState } from './types';
 
 export type Forecast = {
   traceLoss: boolean;
@@ -82,6 +82,23 @@ export function captureCause(
     damage: strikeTotal(lost, id, lost.hunterCity),
     exposed: lost.characters[id].activity === 'lent',
   };
+}
+
+/** Who needs attention first: whoever would be captured, then hurt most, then struck soonest. */
+export function mostInDanger(state: GameState): CharacterId {
+  const { damage } = forecast(state);
+  const danger = (id: CharacterId) => [
+    Number(damage[id] >= state.characters[id].health),
+    damage[id],
+    -(turnsUntilStrike(state, id) ?? Infinity),
+  ];
+  return CHARACTER_IDS.reduce((worst, id) => (isGreater(danger(id), danger(worst)) ? id : worst));
+}
+
+/** Compares the first numbers that differ. */
+function isGreater(a: number[], b: number[]): boolean {
+  const at = a.findIndex((each, index) => each !== b[index]);
+  return at !== -1 && (a[at] ?? 0) > (b[at] ?? 0);
 }
 
 /** Turns until the next local strike: 0 means this turn, `null` means the character is clear. */

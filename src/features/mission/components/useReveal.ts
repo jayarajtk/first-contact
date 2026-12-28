@@ -32,8 +32,15 @@ export function useReveal(hasWording = true): Reveal {
       setPointed(false);
       setFocused(false);
     };
+    // A finger cannot point away again, so a press anywhere else does it.
+    const hideOnPressElsewhere = ({ target }: Event) => {
+      if (target instanceof Node && elementRef.current?.contains(target)) return;
+      setPointed(false);
+    };
+    document.addEventListener('pointerdown', hideOnPressElsewhere);
     document.addEventListener('keydown', hideOnEscape, { capture: true });
     return () => {
+      document.removeEventListener('pointerdown', hideOnPressElsewhere);
       document.removeEventListener('keydown', hideOnEscape, { capture: true });
     };
   }, [open]);
@@ -44,9 +51,10 @@ export function useReveal(hasWording = true): Reveal {
       setPointed(true);
     },
     handlers: {
-      onPointerEnter: ({ currentTarget }) => {
+      onPointerEnter: ({ currentTarget, pointerType }) => {
         elementRef.current = currentTarget;
-        setPointed(true);
+        // A finger only passes through on its way to a press.
+        if (pointerType !== 'touch') setPointed(true);
       },
       onPointerLeave: () => {
         setPointed(false);

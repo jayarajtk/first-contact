@@ -11,7 +11,10 @@ const moving = () => screen.getByRole('main').getAttribute('data-motion');
 /** Sets what the player's system asks for, and returns a way to change it. */
 function systemAsks(forLess: boolean) {
   const query = Object.assign(new EventTarget(), { matches: forLess });
-  vi.stubGlobal('matchMedia', () => query);
+  // Every other question, such as whether this is a phone, gets a no.
+  vi.stubGlobal('matchMedia', (media: string) =>
+    media.includes('reduced-motion') ? query : Object.assign(new EventTarget(), { matches: false }),
+  );
   return (next: boolean) => {
     query.matches = next;
     query.dispatchEvent(new Event('change'));

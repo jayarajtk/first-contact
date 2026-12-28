@@ -42,3 +42,42 @@
   font-size: 0.8125rem;
   line-height: 1.25;
 }
+
+/* Phones: over the tray and the buttons, with the whole board left in sight. */
+main:not([data-layout='wide']) .preview {
+  top: calc(100% - var(--tray));
+  left: 0;
+  gap: 0.25rem;
+  height: calc(var(--tray) + var(--ahead) + var(--bar) + 2 * var(--gap));
+  min-height: 0;
+  padding: 0.375rem 0.5rem;
+  overflow-y: auto;
+}
+
+main[data-layout='landscape'] .preview {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: calc(100% + var(--gap));
+  width: var(--side);
+}
+
+/* The board shows who is lending to whom. */
+main:not([data-layout='wide']) .people {
+  display: none;
+}
+
+main:not([data-layout='wide']) .buttons {
+  order: 1;
+  flex-wrap: nowrap;
+  margin-top: auto;
+}
+
+main:not([data-layout='wide']) .buttons > * {
+  flex: 1;
+}
+
+main:not([data-layout='wide']) .facts p {
+  margin: 0;
+  line-height: 1.2;
+}

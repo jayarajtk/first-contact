@@ -126,3 +126,13 @@ function perScene(effectOn: (id: CharacterId) => SceneEffect | null): Effects['s
 export function touches({ scenes, moves }: Effects, id: CharacterId): boolean {
   return scenes[id] !== undefined || moves[id] !== undefined;
 }
+
+/** Whose scene to look at after a turn: whoever was hurt most, if anyone was. */
+export function struckHardest({ scenes }: Effects): CharacterId | null {
+  const damageTo = (id: CharacterId) => {
+    const effect = scenes[id];
+    return effect?.type === 'hit' && effect.settled !== true ? effect.damage : 0;
+  };
+  const worst = CHARACTER_IDS.reduce((most, id) => (damageTo(id) > damageTo(most) ? id : most));
+  return damageTo(worst) > 0 ? worst : null;
+}

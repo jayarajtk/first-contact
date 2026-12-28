@@ -79,3 +79,22 @@
 .meaning {
   margin: 0;
 }
+
+main:not([data-layout='wide']) .open {
+  min-height: 2.75rem;
+}
+
+main:not([data-layout='wide']) .dialog {
+  width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  padding: 0 1rem 1rem;
+}
+
+/* On the board it stands beside the status bar, on two lines. */
+main:not([data-layout='wide']) .open:not(dialog *) {
+  width: 3.75rem;
+  height: 3rem;
+  padding: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}

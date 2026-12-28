@@ -314,3 +314,98 @@
     transform: translate(-50%, 2rem);
   }
 }
+
+/* Phones: as tall as the scene, with everyone drawn to `--scale` from the ground up. */
+main:not([data-layout='wide']) .picture {
+  height: 100%;
+  border-radius: 6px;
+}
+
+main:not([data-layout='wide']) :is(.person, .threat, .hunter) {
+  transform: translateX(-50%) scale(var(--scale));
+  transform-origin: 50% 100%;
+}
+
+/* Right of the middle, clear of the skills. The link lines' box has the same place. */
+main:not([data-layout='wide']) .person {
+  left: 56%;
+}
+
+main:not([data-layout='wide']) .threat {
+  left: 84%;
+}
+
+main:not([data-layout='wide']) .threat[data-near='true'] {
+  left: 78%;
+}
+
+main:not([data-layout='wide']) .hearts {
+  gap: 0.125rem;
+  padding: 0.25rem 0.375rem;
+}
+
+main:not([data-layout='wide']) .hearts svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* The tray has the words for the skills after this one. */
+main:not([data-layout='wide']) .step:not([data-now='true']) .word {
+  display: none;
+}
+
+/* The later ones in a column, so that the panel leaves the person in sight. */
+main:not([data-layout='wide']) .steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+  align-content: end;
+  gap: 0.125rem 0.25rem;
+  padding: 0.25rem;
+}
+
+main:not([data-layout='wide']) .step svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+main:not([data-layout='wide']) .step[data-now='true'] {
+  grid-row: 1 / -1;
+  min-width: 2.25rem;
+  font-size: 0.8125rem;
+}
+
+main:not([data-layout='wide']) .step[data-now='true'] svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+main:not([data-layout='wide']) .clear {
+  padding: 0.25rem;
+}
+
+main:not([data-layout='wide']) .clear svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+main:not([data-layout='wide']) .badge {
+  gap: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.8125rem;
+}
+
+main:not([data-layout='wide']) .badge[data-imminent='true'] {
+  font-size: 1rem;
+}
+
+main:not([data-layout='wide']) .badge svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Under the name and the hearts, which take the whole top. */
+main:not([data-layout='wide']) :is(.result, .double) {
+  top: 1.75rem;
+  font-size: 1.125rem;
+}

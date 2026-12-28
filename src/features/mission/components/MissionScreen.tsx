@@ -14,6 +14,7 @@ import {
 import { isExpected, TUTORIAL } from '../content/tutorial';
 import { applyAction, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
+import { mostInDanger } from '../rules/forecast';
 import { FIRST_CONTACT } from '../rules/firstContact';
 import { CHARACTER_IDS, type CharacterId, type GameState, type MissionDef } from '../rules/types';
 import {
@@ -26,13 +27,14 @@ import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
 import { Coach } from './Coach';
-import { effectsOf, NO_EFFECTS, settled, touches, type Effects } from './effects';
+import { effectsOf, NO_EFFECTS, settled, struckHardest, touches, type Effects } from './effects';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Guidance } from './Guidance';
 import { HowToPlay } from './HowToPlay';
 import { LinkLines } from './LinkLines';
 import { MissionSummary } from './MissionSummary';
 import styles from './MissionScreen.module.css';
+import { useLayout } from './useLayout';
 import { useMotion } from './useMotion';
 import { SceneCard } from './SceneCard';
 import { StatusBar } from './StatusBar';
@@ -69,6 +71,14 @@ function previewOf(game: GameState, pending: Pending | null) {
   };
 }
 
+/** Whose scene has the button for a move, if any does. */
+function sceneOf(expects: SessionAction | null | undefined): CharacterId | null {
+  if (expects?.type !== 'play') return null;
+  const { action } = expects;
+  if (action.type === 'use' || action.type === 'borrow') return action.actor;
+  return action.type === 'cover' ? action.target : null;
+}
+
 function focusHeading(scenes: HTMLElement | null): void {
   scenes?.querySelector('h2')?.focus();
 }
@@ -90,12 +100,16 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   /** What the last move did, and how many there have been. */
   const [shown, setShown] = useState<Shown>({ moveCount: 0, touched: {}, effects: NO_EFFECTS });
   const { moving, toggle } = useMotion();
+  const layout = useLayout();
+  const compact = layout !== 'wide';
   const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
   const forecastId = useId();
   const { game, undoStack } = session;
+  /** Whose moves are shown, on a phone. */
+  const [selected, setSelected] = useState<CharacterId>(() => mostInDanger(game));
   const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
   const ahead = describeForecast(game);
@@ -119,6 +133,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   }, [readOnly]);
 
   const preview = previewOf(game, pending);
+  const spotlight = compact ? struckHardest(shown.effects) : null;
 
   const guideFor = (action: SessionAction): Guide | undefined => {
     if (step === undefined) return undefined;
@@ -136,7 +151,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       return;
     }
     setLesson(lesson + 1);
-    announce([result, TUTORIAL[lesson + 1]?.text(game.mission)].filter(Boolean).join(' '));
+    announce([result, TUTORIAL[lesson + 1]?.text(game.mission, compact)].filter(Boolean).join(' '));
   };
 
   const nextLesson = () => {
@@ -176,6 +191,8 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     // The reducer is pure, so it can say what the move will do before React applies it.
     const next = sessionReducer(session, action).game;
     dispatch(action);
+    // A new turn opens on whoever needs help first.
+    if (action.type === 'endTurn' || action.type === 'restart') setSelected(mostInDanger(next));
     const effects = effectsOf(game, action, next);
     setShown(({ moveCount, touched }) => ({
       moveCount: moveCount + 1,
@@ -237,26 +254,40 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     focusHeading(scenesRef.current);
   };
 
+  const motionSwitch = (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={moving}
+      className={styles.motion}
+      onClick={() => {
+        setShown((last) => ({ ...last, effects: settled(last.effects) }));
+        toggle();
+      }}
+    >
+      Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
+    </button>
+  );
+
   return (
-    <main className={styles.screen} data-motion={moving} data-tutorial={step !== undefined}>
+    <main
+      className={styles.screen}
+      data-layout={layout}
+      data-over={over}
+      data-motion={moving}
+      data-tutorial={step !== undefined}
+    >
       <header ref={headerRef} className={styles.header}>
         <div className={styles.titles}>
           <h1 className={styles.title}>{game.mission.title}</h1>
           {/* Escape should close only the help, so no preview or question stays open under it. */}
           <div className={styles.controls}>
-            <HowToPlay mission={game.mission} onOpen={closePreview} />
-            <button
-              type="button"
-              role="switch"
-              aria-checked={moving}
-              className={styles.motion}
-              onClick={() => {
-                setShown((last) => ({ ...last, effects: settled(last.effects) }));
-                toggle();
-              }}
-            >
-              Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
-            </button>
+            <HowToPlay
+              mission={game.mission}
+              onOpen={closePreview}
+              settings={compact ? motionSwitch : undefined}
+            />
+            {!compact && motionSwitch}
           </div>
         </div>
         <StatusBar
@@ -274,7 +305,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             <Coach
               ref={coachRef}
               index={lesson}
-              text={instruction(game.mission)}
+              text={instruction(game.mission, compact)}
               skill={step.skill}
               news={story ?? lastTurn}
               readOnly={readOnly}
@@ -290,12 +321,24 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
               }}
             />
           )}
-          <div ref={scenesRef} className={styles.scenes} data-pointed={step?.point === 'scenes'}>
+          <div
+            ref={scenesRef}
+            data-board
+            className={styles.scenes}
+            data-pointed={step?.point === 'scenes'}
+          >
             {CHARACTER_IDS.map((id) => (
               <SceneCard
                 key={id}
                 game={game}
                 id={id}
+                selected={compact ? selected === id : null}
+                onSelect={() => {
+                  setPending(null);
+                  setSelected(id);
+                }}
+                spotlight={spotlight === id}
+                pointed={compact && selected !== id && sceneOf(step?.expects) === id}
                 guided={step !== undefined}
                 effect={shown.effects.scenes[id]}
                 move={shown.effects.moves[id]}
@@ -328,6 +371,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             id={forecastId}
             className={styles.forecast}
             data-loses={ahead.loses}
+            data-asking={pending?.type ?? false}
             data-pointed={step?.point === 'forecast'}
           >
             {ahead.hurt.map((id) => (
@@ -335,7 +379,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             ))}
             {ahead.text}
           </p>
-          <div className={styles.actions} data-asking={pending?.type === 'endTurn'}>
+          <div className={styles.actions} data-asking={pending?.type ?? false}>
             <div className={`${styles.group ?? ''} ${styles.tools ?? ''}`}>
               <ActionButton
                 label="Go quiet"

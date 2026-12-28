@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type JSX } from 'react';
+import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Icon, type IconName } from '../art/Icon';
 import { SkillSymbol } from '../art/SkillSymbol';
@@ -9,10 +9,12 @@ import styles from './HowToPlay.module.css';
 type HowToPlayProps = {
   mission: MissionDef;
   onOpen: () => void;
+  /** Settings to keep in the panel, where there is no room for them outside it. */
+  settings?: ReactNode;
 };
 
 /** A button that opens the rules over the board. The game underneath is left as it was. */
-export function HowToPlay({ mission, onOpen }: HowToPlayProps): JSX.Element {
+export function HowToPlay({ mission, onOpen, settings }: HowToPlayProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -51,6 +53,7 @@ export function HowToPlay({ mission, onOpen }: HowToPlayProps): JSX.Element {
               <h2 id={titleId} ref={titleRef} tabIndex={-1} className={styles.title}>
                 How to play
               </h2>
+              {settings}
               <button
                 type="button"
                 className={styles.open}

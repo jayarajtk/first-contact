@@ -108,7 +108,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
             // Steps are cleared in order, so counting from the first one names each for good.
             <li key={stepsCleared + index} className={styles.step} data-now={index === 0}>
               <SkillSymbol skill={each} size={index === 0 ? 'large' : 'small'} />
-              {skillName(each)}
+              <span className={styles.word}>{skillName(each)}</span>
             </li>
           ))}
         </ol>

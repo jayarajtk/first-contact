@@ -76,3 +76,47 @@
     flex-basis: 0;
   }
 }
+
+/* Phones: one height for every step, so the board under it never moves. */
+main:not([data-layout='wide']) .coach {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.125rem;
+  height: 8.75rem;
+  max-height: none;
+  padding: 0.25rem 0.5rem;
+}
+
+main:not([data-layout='wide']) .coach > svg,
+main:not([data-layout='wide']) .news > :not(.count) {
+  display: none;
+}
+
+main:not([data-layout='wide']) .body {
+  flex: none;
+}
+
+main:not([data-layout='wide']) .news {
+  font-size: 0.75rem;
+}
+
+main:not([data-layout='wide']) .text {
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+main:not([data-layout='wide']) .buttons {
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+}
+
+main:not([data-layout='wide']) :is(.next, .skip) {
+  min-height: 2.75rem;
+}
+
+main[data-layout='landscape'] .coach {
+  height: 7.625rem;
+  padding-block: 0.0625rem;
+}

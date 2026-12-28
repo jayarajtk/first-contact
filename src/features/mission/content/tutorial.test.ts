@@ -5,8 +5,11 @@ import { HINTS } from './copy';
 import { TUTORIAL } from './tutorial';
 
 const linesFor = (mission: MissionDef) =>
-  TUTORIAL.flatMap(({ text, confirm }) => [text, ...(confirm ? [confirm] : [])]).map((line) =>
-    line(mission),
+  [false, true].flatMap((tapping) =>
+    TUTORIAL.flatMap(({ text, confirm }) => [
+      text(mission, tapping),
+      ...(confirm ? [confirm(mission)] : []),
+    ]),
   );
 const words = (text: string) => text.split(/\s+/).length;
 

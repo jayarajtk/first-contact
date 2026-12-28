@@ -101,7 +101,7 @@ describe('the tutorial', () => {
 
     await user.click(button('Use Fight'));
 
-    const next = TUTORIAL[2]?.text(FIRST_CONTACT) ?? '';
+    const next = TUTORIAL[2]?.text(FIRST_CONTACT, false) ?? '';
     expect(screen.getByRole('status')).toHaveTextContent(`Ren used Fight. Next is Slip. ${next}`);
     expect(within(coach()).getByText(next)).toBeVisible();
   });

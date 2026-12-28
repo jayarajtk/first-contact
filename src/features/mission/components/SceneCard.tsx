@@ -19,6 +19,13 @@ import { useReveal } from './useReveal';
 type SceneCardProps = {
   game: GameState;
   id: CharacterId;
+  /** On a phone, whether this is the scene whose moves are shown, or `null` when all are. */
+  selected: boolean | null;
+  onSelect: () => void;
+  /** Whether this is the scene to look at after a turn, on a phone. */
+  spotlight: boolean;
+  /** Whether the tutorial is asking for this scene. */
+  pointed: boolean;
   /** Whether the tutorial is running. */
   guided: boolean;
   /** What the last move did here, and a count of the moves that did anything here. */
@@ -43,6 +50,10 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
   const {
     game,
     id,
+    selected,
+    onSelect,
+    spotlight,
+    pointed,
     guided,
     effect,
     move,
@@ -89,6 +100,10 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     // A removed button would drop keyboard focus to the page.
     if (!button.isConnected) headingRef.current?.focus(focusOptions);
   };
+  const compact = selected !== null;
+  /** With one person's moves on screen there is room for the verb. */
+  const wordFor = (verb: string, each: Skill) =>
+    compact ? `${verb} ${skillName(each)}` : skillName(each);
   const shared = { game, guideFor, onBlocked, onActivate: activate };
 
   return (
@@ -97,75 +112,101 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       aria-labelledby={headingId}
       data-skill={skill}
       data-imminent={struckThisTurn}
+      data-selected={selected ?? undefined}
+      data-pointed={pointed}
+      data-in-borrow={aboutToLend || previewLender !== null}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
       <div className={styles.content} inert={previewLender !== null} {...caption.handlers}>
-        <ScenePicture
-          game={game}
-          id={id}
-          effect={effect}
-          move={move}
-          hunterArrives={hunterArrives}
-          shieldRises={shieldRises}
-          moveCount={moveCount}
-          aboutToLend={aboutToLend}
-        />
-        <div className={styles.words}>
-          <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
-            {name}, {city}
-          </h2>
-          {/* The picture in words: always there to be heard, and shown on asking. */}
-          <div className={caption.open ? styles.caption : 'visually-hidden'}>
-            <p>{crisis}</p>
-            <ul>
-              {strikes.map(({ text }) => (
-                <li key={text}>{text}</li>
-              ))}
-              {statuses.map((status) => (
-                <li key={status}>{status}</li>
-              ))}
-            </ul>
+        <div className={styles.stage}>
+          <div key={spotlight ? moveCount : 0} className={styles.frame} data-spotlight={spotlight}>
+            <ScenePicture
+              game={game}
+              id={id}
+              effect={effect}
+              move={move}
+              hunterArrives={hunterArrives}
+              shieldRises={shieldRises}
+              moveCount={moveCount}
+              aboutToLend={aboutToLend}
+            />
           </div>
-          <div className="visually-hidden">
-            <p>{`Skill: ${skillName(skill)}`}</p>
-            <p>{`Health ${String(health)} of ${String(maxHealth)}`}</p>
-            <p>{step === null ? 'Clear' : `Now: ${skillName(step)}`}</p>
-            {nextSteps.length > 0 && <p>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>}
+          <div className={styles.words}>
+            <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.heading}>
+              {name}, {city}
+            </h2>
+            {/* The picture in words: always there to be heard, and shown on asking. */}
+            <div className={caption.open && !compact ? styles.caption : 'visually-hidden'}>
+              <p>{crisis}</p>
+              <ul>
+                {strikes.map(({ text }) => (
+                  <li key={text}>{text}</li>
+                ))}
+                {statuses.map((status) => (
+                  <li key={status}>{status}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="visually-hidden">
+              <p>{`Skill: ${skillName(skill)}`}</p>
+              <p>{`Health ${String(health)} of ${String(maxHealth)}`}</p>
+              <p>{step === null ? 'Clear' : `Now: ${skillName(step)}`}</p>
+              {nextSteps.length > 0 && <p>{`Next: ${nextSteps.map(skillName).join(', ')}`}</p>}
+            </div>
           </div>
-        </div>
-        <div className={styles.actions}>
-          {/* A different action is a different button, so focus is never silently relabelled. */}
-          {step === skill && (
-            <SceneAction
-              key={step}
-              {...shared}
-              label={`Use ${skillName(step)}`}
-              word={skillName(step)}
-              visual={<SkillOf id={id} skill={skill} />}
-              action={{ type: 'use', actor: id }}
+          {compact && (
+            <button
+              type="button"
+              className={styles.select}
+              aria-label={`Show ${name}'s moves`}
+              aria-pressed={selected}
+              onClick={onSelect}
             />
           )}
-          {step !== null && step !== skill && lender !== undefined && (
-            <SceneAction
-              key={step}
-              {...shared}
-              ref={borrowRef}
-              label={`Borrow ${skillName(step)} from ${characters[lender].name}`}
-              word={skillName(step)}
-              visual={<SkillOf id={lender} skill={step} />}
-              action={{ type: 'borrow', actor: id, lender }}
-            />
-          )}
-          <SceneAction
-            key="cover"
-            {...shared}
-            label="Take cover"
-            word="Cover"
-            visual={<Icon name="shield" />}
-            action={{ type: 'cover', target: id }}
-            effect={EFFECTS.cover}
-          />
         </div>
+        {selected !== false && (
+          <div className={styles.actions}>
+            {compact && (
+              // Said in full above, for a screen reader.
+              <p aria-hidden="true" className={styles.situation}>
+                <b>{name}:</b>{' '}
+                {[crisis, ...strikes.map(({ text }) => text), ...statuses].join('. ')}.
+                {nextSteps.length > 0 && ` Next: ${nextSteps.map(skillName).join(', ')}.`}
+              </p>
+            )}
+            {/* A different action is a different button, so focus is never silently relabelled. */}
+            {step === skill && (
+              <SceneAction
+                key={step}
+                {...shared}
+                label={`Use ${skillName(step)}`}
+                word={wordFor('Use', step)}
+                visual={<SkillOf id={id} skill={skill} />}
+                action={{ type: 'use', actor: id }}
+              />
+            )}
+            {step !== null && step !== skill && lender !== undefined && (
+              <SceneAction
+                key={step}
+                {...shared}
+                ref={borrowRef}
+                label={`Borrow ${skillName(step)} from ${characters[lender].name}`}
+                word={wordFor('Borrow', step)}
+                visual={<SkillOf id={lender} skill={step} />}
+                action={{ type: 'borrow', actor: id, lender }}
+              />
+            )}
+            <SceneAction
+              key="cover"
+              {...shared}
+              label="Take cover"
+              word="Cover"
+              visual={<Icon name="shield" />}
+              action={{ type: 'cover', target: id }}
+              effect={EFFECTS.cover}
+            />
+          </div>
+        )}
       </div>
       {previewLender !== null && (
         <BorrowPreview

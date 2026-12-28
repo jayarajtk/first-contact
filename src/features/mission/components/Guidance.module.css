@@ -17,3 +17,16 @@
     overflow-y: auto;
   }
 }
+
+main:not([data-layout='wide']) .guide {
+  height: 2.75rem;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+/* One at a time here. The hint comes back once the news has gone. */
+main:not([data-layout='wide']) .story + * {
+  display: none;
+}

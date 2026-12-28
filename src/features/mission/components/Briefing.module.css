@@ -95,3 +95,45 @@
 .secondary:hover {
   border-color: var(--text);
 }
+
+/* Phones: smaller pictures, and the buttons always in reach over whatever is still to scroll. */
+@media (max-width: 1023px) and (orientation: portrait), (max-width: 1023px) and (pointer: coarse) {
+  .briefing {
+    gap: 0.625rem;
+    padding-top: 0.75rem;
+  }
+
+  .title {
+    font-size: 1.5rem;
+  }
+
+  .text {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .picture {
+    height: 112px;
+    margin-bottom: 0.25rem;
+  }
+
+  .picture > :last-child {
+    height: 104px;
+  }
+
+  .choices {
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0;
+    background: var(--background);
+  }
+
+  .primary,
+  .secondary {
+    flex: 1;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+}

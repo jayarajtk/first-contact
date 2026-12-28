@@ -1,0 +1,245 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+
+const SIZES = [
+  { width: 360, height: 640 },
+  { width: 390, height: 664 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  // A phone on its side with the browser's own bars showing.
+  { width: 750, height: 331 },
+];
+const NAMES = ['Ada, Lagos', 'Ren, Osaka', 'Sol, Lima', 'Nils, Oslo'];
+
+test.use({ userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true });
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const show = (page: Page, name: string) => button(page, `Show ${name}'s moves`).tap();
+
+async function begin(page: Page): Promise<void> {
+  await page.goto('/');
+  await button(page, 'Start tutorial').tap();
+  await button(page, 'Skip tutorial').tap();
+  await expect(button(page, 'End turn')).toBeVisible();
+}
+
+async function borrow(page: Page, borrower: string, label: string): Promise<void> {
+  await show(page, borrower);
+  await button(page, label).tap();
+  await button(page, 'Confirm').tap();
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
+
+async function boxOf(target: Locator) {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error('Something is not on screen.');
+  return box;
+}
+
+const layout = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('main section, main > :last-child, main > p')]
+      .map((each) => {
+        const { x, y, width, height } = each.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round).join(' ');
+      })
+      .join('; '),
+  );
+
+/** Everything is on screen, whole and big enough for a thumb, and the page does not scroll. */
+async function expectAllInReach(page: Page): Promise<void> {
+  const { over, across } = await page.evaluate(() => {
+    const { scrollHeight, clientHeight, scrollWidth, clientWidth } = document.documentElement;
+    return { over: scrollHeight - clientHeight, across: scrollWidth - clientWidth };
+  });
+  expect(over, 'scrolling down').toBeLessThanOrEqual(0);
+  expect(across, 'scrolling across').toBeLessThanOrEqual(0);
+  for (const name of NAMES) {
+    await expect(page.getByRole('region', { name })).toBeInViewport({ ratio: 0.98 });
+  }
+  for (const each of await page.locator('main button:visible').all()) {
+    await expect(each).toBeInViewport({ ratio: 0.98 });
+    expect((await boxOf(each)).height).toBeGreaterThanOrEqual(43.9);
+  }
+}
+
+async function expectNoViolations(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .every((animation) => animation.playState === 'finished'),
+  );
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+for (const viewport of SIZES) {
+  test.describe(`on a ${String(viewport.width)} by ${String(viewport.height)} phone`, () => {
+    test.use({ viewport });
+
+    test('the opening page has its buttons in view, over nothing else', async ({ page }) => {
+      await page.goto('/');
+      await expect(button(page, 'Start tutorial')).toBeInViewport({ ratio: 0.98 });
+      await expect(button(page, 'Play without it')).toBeInViewport({ ratio: 0.98 });
+      expect((await boxOf(button(page, 'Start tutorial'))).height).toBeGreaterThanOrEqual(43.9);
+    });
+
+    test('all four scenes and every move fit, and nothing moves through a full win', async ({
+      page,
+    }) => {
+      await begin(page);
+      await expectAllInReach(page);
+      const before = await layout(page);
+      const steady = async () => {
+        expect(await layout(page)).toBe(before);
+      };
+
+      await button(page, 'Use Fight').tap();
+      await borrow(page, 'Sol', 'Borrow Hack from Nils');
+      await steady();
+      await show(page, 'Ren');
+      await button(page, 'Take cover').tap();
+      await button(page, 'End turn').tap();
+      await expectAllInReach(page);
+      await steady();
+      await borrow(page, 'Ada', 'Borrow Fight from Ren');
+      await show(page, 'Sol');
+      await button(page, 'Use Slip').tap();
+      await show(page, 'Nils');
+      await button(page, 'Use Hack').tap();
+      await button(page, 'End turn').tap();
+      await show(page, 'Ada');
+      await button(page, 'Use Treat').tap();
+      await borrow(page, 'Ren', 'Borrow Slip from Sol');
+      await show(page, 'Sol');
+      await button(page, 'Take cover').tap();
+      await button(page, 'End turn').tap();
+      await steady();
+      await button(page, 'Sync').tap();
+      await button(page, 'End turn').tap();
+      await steady();
+      await show(page, 'Ren');
+      await button(page, 'Use Fight').tap();
+      await borrow(page, 'Nils', 'Borrow Treat from Ada');
+      await show(page, 'Ada');
+      await button(page, 'Take cover').tap();
+      await steady();
+      await button(page, 'End turn').tap();
+      await show(page, 'Nils');
+      await button(page, 'Use Hack').tap();
+      await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeVisible();
+    });
+
+    test('a borrow is asked about beside the board, with both people and the line in sight', async ({
+      page,
+    }) => {
+      await begin(page);
+      await show(page, 'Sol');
+      await button(page, 'Borrow Hack from Nils').tap();
+
+      const panel = await boxOf(page.getByRole('dialog'));
+      for (const name of NAMES) {
+        const { x, y, width, height } = await boxOf(page.getByRole('region', { name }));
+        const apart = panel.y >= y + height - 1 || panel.x >= x + width - 1;
+        expect(apart, `the question is clear of ${name}`).toBe(true);
+      }
+      await expectAllInReach(page);
+      const line = await boxOf(page.locator('main svg line[data-preview="true"]'));
+      const person = (name: string) =>
+        boxOf(page.getByRole('region', { name }).locator('svg[data-crop="body"]'));
+      const [sol, nils] = [await person('Sol, Lima'), await person('Nils, Oslo')];
+      // Half of the line's thickness shows past each end.
+      const middles = [line.x + 5, line.x + line.width - 5];
+      expect(Math.abs((middles[0] ?? 0) - (sol.x + sol.width / 2))).toBeLessThan(2);
+      expect(Math.abs((middles[1] ?? 0) - (nils.x + nils.width / 2))).toBeLessThan(2);
+      expect(line.y).toBeGreaterThan(sol.y);
+      expect(line.y).toBeLessThan(sol.y + sol.height);
+      await expectNoViolations(page);
+    });
+
+    test('a second tap on End turn never ends an idle turn', async ({ page }) => {
+      await begin(page);
+      const { x, y, width, height } = await boxOf(button(page, 'End turn'));
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectAllInReach(page);
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+
+      await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
+    });
+
+    test('a warning is never cut off, through to a loss', async ({ page }) => {
+      await begin(page);
+      const forecast = page.locator('main > p');
+      for (let turn = 1; turn <= 5; turn += 1) {
+        await expect(page.getByText(`Turn ${String(turn)}`, { exact: true })).toBeVisible();
+        // The longest there can be: everyone named, a loss and the hunter on the way.
+        const hidden = await forecast.evaluate((each) => {
+          const copy = each.cloneNode(true) as HTMLElement;
+          each.after(copy);
+          copy.append(
+            each.dataset.loses === 'true'
+              ? ' Ren takes 1 damage and is captured, and Sol takes 1 damage and is captured. The hunter will go to Lima.'
+              : '',
+          );
+          const over = copy.scrollHeight - copy.clientHeight;
+          copy.remove();
+          return over;
+        });
+        expect(hidden, `turn ${String(turn)}`).toBeLessThanOrEqual(0);
+        await button(page, 'End turn').tap();
+        await button(page, 'End turn anyway').tap();
+      }
+      await expect(page.getByRole('button', { name: 'New mission' })).toBeVisible();
+      const across = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(across).toBeLessThanOrEqual(0);
+    });
+
+    test('every tutorial step fits', async ({ page }) => {
+      test.skip(viewport.height < 360, 'The instruction makes a screen this short scroll.');
+      await page.goto('/');
+      await button(page, 'Start tutorial').tap();
+      const coach = page.getByRole('group', { name: 'Tutorial' });
+      const next = coach.getByRole('button', { name: /^(Next|Finish tutorial)$/ });
+      for (let step = 1; step <= 16; step += 1) {
+        await expect(coach).toContainText(`Tutorial ${String(step)} of 16`);
+        await expectAllInReach(page);
+        const overflow = await coach.evaluate((each) => each.scrollHeight - each.clientHeight);
+        expect(overflow, `step ${String(step)} is cut off`).toBeLessThanOrEqual(0);
+        if (await next.isVisible()) {
+          await next.tap();
+          continue;
+        }
+        const pointed = page.locator('main section[data-pointed="true"] button[aria-pressed]');
+        if ((await pointed.count()) === 1) await pointed.tap();
+        const target = page.locator('main [data-guide="target"] button');
+        await target.tap();
+        const confirm = button(page, 'Confirm');
+        if (await confirm.isVisible()) {
+          await expectAllInReach(page);
+          await confirm.tap();
+        }
+      }
+      await expect(coach).toHaveCount(0);
+    });
+
+    test('has no violations', async ({ page }) => {
+      await begin(page);
+      await expectNoViolations(page);
+      // Playwright takes a button that explains itself for one that cannot be pressed.
+      await button(page, 'Undo').tap({ force: true });
+      const tip = page.locator('main [class*="tip"]');
+      await expect(tip).toHaveText('Nothing to undo.');
+      await expect(tip).toBeInViewport({ ratio: 1 });
+      await expectNoViolations(page);
+      // A touch has no way to point away, so a tap anywhere else puts the reason away.
+      await show(page, 'Ada');
+      await expect(tip).toHaveCount(0);
+    });
+  });
+}

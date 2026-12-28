@@ -6,7 +6,8 @@ programming to run a session.
 
 ## Before the first session
 
-- Use a laptop or desktop computer with a wide browser window. The game is not made for phones.
+- A computer with a wide browser window works best, so that everyone sees the same board. The game also runs on
+  phones; if you test on one, write that down, as the layout is different.
 - The first time only, install what the game needs. In the Terminal, go to the game's folder and
   run:
 

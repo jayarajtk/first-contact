@@ -32,3 +32,16 @@
 .dismiss:hover {
   border-color: var(--text);
 }
+
+main:not([data-layout='wide']) .hint {
+  justify-content: space-between;
+}
+
+main:not([data-layout='wide']) .text {
+  font-size: 0.8125rem;
+}
+
+main:not([data-layout='wide']) .dismiss {
+  width: 2.75rem;
+  height: 2.75rem;
+}
