@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type JSX, type Ref } from 'react';
+import { Icon } from '../art/Icon';
 import type { Card } from '../content/tutorial';
 import styles from './Coach.module.css';
 
@@ -33,12 +34,14 @@ export function Coach(props: CoachProps): JSX.Element {
       <div className={styles.top}>
         <p className={styles.count}>{label}</p>
         {!last && (
-          <button type="button" className={styles.skip} onClick={onSkip}>
+          <button type="button" className={`with-icon ${styles.skip ?? ''}`} onClick={onSkip}>
+            <Icon name="skip" />
             Skip tutorial
           </button>
         )}
         {!asks && (
-          <button type="button" className={styles.next} onClick={onNext}>
+          <button type="button" className={`with-icon ${styles.next ?? ''}`} onClick={onNext}>
+            <Icon name={last ? 'tick' : 'arrow'} />
             {last ? 'Finish tutorial' : 'Next'}
           </button>
         )}

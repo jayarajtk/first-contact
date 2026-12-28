@@ -24,7 +24,7 @@ export function HowToPlay({ mission, onOpen, settings }: HowToPlayProps): JSX.El
     <>
       <button
         type="button"
-        className={styles.open}
+        className={`with-icon ${styles.open ?? ''}`}
         onClick={() => {
           // The contents must be there before they can take the focus.
           flushSync(() => {
@@ -36,6 +36,7 @@ export function HowToPlay({ mission, onOpen, settings }: HowToPlayProps): JSX.El
           titleRef.current?.focus();
         }}
       >
+        <Icon name="help" />
         How to play
       </button>
       {/* The browser keeps the focus inside, closes it on Escape and gives the focus back. */}
@@ -56,11 +57,12 @@ export function HowToPlay({ mission, onOpen, settings }: HowToPlayProps): JSX.El
               {settings}
               <button
                 type="button"
-                className={styles.open}
+                className={`with-icon ${styles.open ?? ''}`}
                 onClick={() => {
                   dialogRef.current?.close();
                 }}
               >
+                <Icon name="cross" />
                 Close
               </button>
             </div>

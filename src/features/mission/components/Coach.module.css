@@ -96,6 +96,16 @@ main:not([data-layout='wide']) .coach {
   line-height: 1.2;
 }
 
+main:not([data-layout='wide']) :is(.next, .skip) {
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+}
+
+main:not([data-layout='wide']) :is(.next, .skip) svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 main:not([data-layout='wide']) .title {
   font-size: 0.9375rem;
 }

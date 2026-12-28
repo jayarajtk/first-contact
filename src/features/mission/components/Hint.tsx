@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { Icon } from '../art/Icon';
 import styles from './Hint.module.css';
 
 type HintProps = {
@@ -12,11 +13,11 @@ export function Hint({ text, onDismiss }: HintProps): JSX.Element {
       <p className={styles.text}>{text}</p>
       <button
         type="button"
-        className={styles.dismiss}
+        className={`with-icon ${styles.dismiss ?? ''}`}
         aria-label="Dismiss hint"
         onClick={onDismiss}
       >
-        <span aria-hidden="true">×</span>
+        <Icon name="cross" />
       </button>
     </div>
   );

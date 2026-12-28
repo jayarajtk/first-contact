@@ -55,6 +55,14 @@ body {
   outline-offset: 2px;
 }
 
+/* A sign and its word, side by side. */
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
 .visually-hidden {
   position: absolute;
   overflow: hidden;

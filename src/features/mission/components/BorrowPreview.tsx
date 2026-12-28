@@ -79,11 +79,17 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
       <div className={styles.buttons}>
         <ActionButton
           label="Confirm"
+          visual={<Icon name="tick" />}
           reason={null}
           guide={guided ? 'target' : undefined}
           onActivate={onConfirm}
         />
-        <ActionButton label="Cancel" reason={null} onActivate={onCancel} />
+        <ActionButton
+          label="Cancel"
+          visual={<Icon name="cross" />}
+          reason={null}
+          onActivate={onCancel}
+        />
       </div>
       <div id={factsId} className={styles.facts}>
         {consequences(game, result.state, lender).map((fact) => (

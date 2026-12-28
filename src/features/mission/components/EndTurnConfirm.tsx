@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type JSX } from 'react';
+import { Icon } from '../art/Icon';
 import { ActionButton } from './ActionButton';
 import styles from './EndTurnConfirm.module.css';
 
@@ -41,8 +42,18 @@ export function EndTurnConfirm({ onConfirm, onCancel }: EndTurnConfirmProps): JS
       <p id={questionId} className={styles.question}>
         End turn without acting?
       </p>
-      <ActionButton label="End turn anyway" reason={null} onActivate={onConfirm} />
-      <ActionButton label="Keep playing" reason={null} onActivate={onCancel} />
+      <ActionButton
+        label="End turn anyway"
+        visual={<Icon name="endTurn" />}
+        reason={null}
+        onActivate={onConfirm}
+      />
+      <ActionButton
+        label="Keep playing"
+        visual={<Icon name="play" />}
+        reason={null}
+        onActivate={onCancel}
+      />
     </div>
   );
 }

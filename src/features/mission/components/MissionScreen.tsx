@@ -293,10 +293,13 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       type="button"
       role="switch"
       aria-checked={moving}
-      className={styles.motion}
+      className={`with-icon ${styles.motion ?? ''}`}
       onClick={toggle}
     >
-      Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
+      <Icon name={moving ? 'motion' : 'still'} />
+      <span>
+        Motion<span aria-hidden="true">{moving ? ' on' : ' off'}</span>
+      </span>
     </button>
   );
 

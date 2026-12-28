@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Icon } from '../features/mission/art/Icon';
 import styles from './ErrorBoundary.module.css';
 
 type ErrorBoundaryProps = {
@@ -40,7 +41,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           Something broke
         </h1>
         <p>The mission stopped unexpectedly. Restarting begins a new one.</p>
-        <button type="button" className={styles.restart} onClick={this.restart}>
+        <button
+          type="button"
+          className={`with-icon ${styles.restart ?? ''}`}
+          onClick={this.restart}
+        >
+          <Icon name="again" />
           Restart mission
         </button>
       </main>

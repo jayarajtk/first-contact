@@ -14,7 +14,16 @@ export type IconName =
   | 'sync'
   | 'arrow'
   | 'star'
-  | 'starEmpty';
+  | 'starEmpty'
+  | 'play'
+  | 'learn'
+  | 'skip'
+  | 'cross'
+  | 'help'
+  | 'motion'
+  | 'still'
+  | 'again'
+  | 'shuffle';
 
 const PATHS: Record<IconName, JSX.Element> = {
   shield: <path d="M12 2l8 3v6c0 5.5-3.5 9-8 11-4.5-2-8-5.5-8-11V5z" className={styles.solid} />,
@@ -44,6 +53,16 @@ const PATHS: Record<IconName, JSX.Element> = {
     />
   ),
   starEmpty: <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z" />,
+  play: <path d="M7 4l13 8-13 8z" className={styles.solid} />,
+  // An open book.
+  learn: <path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zM12 6v14" />,
+  skip: <path d="M4 5l7 7-7 7M13 5l7 7-7 7" />,
+  cross: <path d="M5 5l14 14M19 5L5 19" />,
+  help: <path d="M7.5 8.5a4.5 4.5 0 1 1 6.5 4c-1.4.7-2 1.5-2 3M12 20v.1" />,
+  motion: <path d="M2 8c3-4 6-4 10 0s7 4 10 0M2 16c3-4 6-4 10 0s7 4 10 0" />,
+  still: <path d="M8 5v14M16 5v14" />,
+  again: <path d="M20 12a8 8 0 1 1-2.5-5.8M20 2.5V7h-4.5" />,
+  shuffle: <path d="M2 6h4l10 12h5M2 18h4l3-3.6M13 9.6L16 6h5M18 3l3 3-3 3M18 15l3 3-3 3" />,
   sync: (
     <>
       <path d="M5 5h14v14H5zM5 5l14 14M19 5L5 19" />

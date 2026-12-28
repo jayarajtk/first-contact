@@ -1,5 +1,6 @@
 import { useEffect, useRef, type JSX } from 'react';
 import { Backdrop } from '../art/Backdrop';
+import { Icon } from '../art/Icon';
 import { Logo } from '../art/Logo';
 import { Person } from '../art/Person';
 import { SkillSymbol } from '../art/SkillSymbol';
@@ -53,20 +54,22 @@ export function Briefing({ mission, onBegin }: BriefingProps): JSX.Element {
       <div className={styles.choices}>
         <button
           type="button"
-          className={styles.primary}
+          className={`with-icon ${styles.primary ?? ''}`}
           onClick={() => {
             onBegin(true);
           }}
         >
+          <Icon name="learn" />
           Start tutorial
         </button>
         <button
           type="button"
-          className={styles.secondary}
+          className={`with-icon ${styles.secondary ?? ''}`}
           onClick={() => {
             onBegin(false);
           }}
         >
+          <Icon name="play" />
           Play without it
         </button>
       </div>

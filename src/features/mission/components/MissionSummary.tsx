@@ -95,21 +95,23 @@ export function MissionSummary(props: MissionSummaryProps): JSX.Element | null {
         {(game.outcome.status === 'lost' || rating !== null) && (
           <button
             type="button"
-            className={styles.again}
+            className={`with-icon ${styles.again ?? ''}`}
             onClick={() => {
               onStart(game.mission);
             }}
           >
+            <Icon name="again" />
             {rating === null ? 'Try again' : 'Play it again'}
           </button>
         )}
         <button
           type="button"
-          className={styles.again}
+          className={`with-icon ${styles.again ?? ''}`}
           onClick={() => {
             onStart(randomMission(game.mission));
           }}
         >
+          <Icon name="shuffle" />
           New mission
         </button>
       </div>
