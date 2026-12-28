@@ -32,7 +32,7 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // In the tutorial, Confirm has already been scrolled into view.
+    // The tutorial scrolls to Confirm itself.
     panelRef.current?.focus({ preventScroll: guided });
   }, [guided]);
 
@@ -58,6 +58,7 @@ export function BorrowPreview(props: BorrowPreviewProps): JSX.Element | null {
       aria-labelledby={titleId}
       aria-describedby={factsId}
       tabIndex={-1}
+      data-light="preview"
       className={styles.preview}
     >
       <div className={styles.people}>

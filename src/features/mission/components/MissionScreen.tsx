@@ -11,7 +11,7 @@ import {
   HINTS,
   storyFor,
 } from '../content/copy';
-import { isExpected, TUTORIAL } from '../content/tutorial';
+import { cardFor, isExpected, TUTORIAL, type Card, type Stage } from '../content/tutorial';
 import { applyAction, type PlayerAction } from '../rules/applyAction';
 import { currentStep } from '../rules/createGame';
 import { mostInDanger } from '../rules/forecast';
@@ -26,7 +26,6 @@ import {
 import { ActionButton, type Guide } from './ActionButton';
 import { actionReason } from './actionReason';
 import { Announcer, type Announcement } from './Announcer';
-import { Coach } from './Coach';
 import { effectsOf, NO_EFFECTS, settled, struckHardest, touches, type Effects } from './effects';
 import { EndTurnConfirm } from './EndTurnConfirm';
 import { Guidance } from './Guidance';
@@ -37,6 +36,7 @@ import styles from './MissionScreen.module.css';
 import { useLayout } from './useLayout';
 import { useMotion } from './useMotion';
 import { SceneCard } from './SceneCard';
+import { Lesson } from './Lesson';
 import { StatusBar } from './StatusBar';
 
 /** The one question or preview that may be open at a time. */
@@ -79,6 +79,11 @@ function sceneOf(expects: SessionAction | null | undefined): CharacterId | null 
   return action.type === 'cover' ? action.target : null;
 }
 
+/** A tutorial card as heard, when the focus is elsewhere. */
+function spoken({ title, why, notices }: Card): string {
+  return [`${title}.`, why, ...notices.map(({ text }) => text)].join(' ');
+}
+
 function focusHeading(scenes: HTMLElement | null): void {
   scenes?.querySelector('h2')?.focus();
 }
@@ -109,7 +114,6 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     setDrawn(drawing);
     setShown((last) => ({ ...last, effects: settled(last.effects) }));
   }
-  const headerRef = useRef<HTMLElement>(null);
   const coachRef = useRef<HTMLDivElement>(null);
   const endTurnRef = useRef<HTMLButtonElement>(null);
   const scenesRef = useRef<HTMLDivElement>(null);
@@ -120,27 +124,31 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
   const over = game.outcome.status !== 'playing';
   const hintTurn = game.turn === 1 || game.turn === 2 ? game.turn : null;
   const ahead = describeForecast(game);
-  const showHint = hintTurn !== null && !dismissedHints.includes(hintTurn);
+  const showHint = lesson === null && hintTurn !== null && !dismissedHints.includes(hintTurn);
 
   const step = lesson === null ? undefined : TUTORIAL[lesson];
-  const instruction =
-    pending?.type === 'borrow' && step?.confirm !== undefined ? step.confirm : step?.text;
+  const asked = sceneOf(step?.expects);
+  const stage = stageOf();
+  const card = step === undefined ? null : cardFor(step, game, stage);
+
+  function stageOf(): Stage {
+    if (pending?.type === 'borrow') return 'confirm';
+    if (!compact) return 'card';
+    return asked !== null && asked !== selected ? 'tap' : 'tray';
+  }
 
   useEffect(() => {
-    if (!focusOnMount) return;
-    // The coach is only there at the start of the tutorial, and is the first thing to read.
-    if (tutorial) coachRef.current?.focus();
-    else focusHeading(scenesRef.current);
+    if (focusOnMount && !tutorial) focusHeading(scenesRef.current);
   }, [focusOnMount, tutorial]);
 
-  const readOnly = step?.expects === null;
   useEffect(() => {
-    // These steps are about the status bar or the board as a whole, so they start from the top.
-    if (readOnly) headerRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [readOnly]);
+    // Every card is read before anything is pressed, so it takes the focus and is read out.
+    if (lesson !== null) coachRef.current?.focus({ preventScroll: true });
+  }, [lesson]);
 
   const preview = previewOf(game, pending);
-  const spotlight = compact ? struckHardest(shown.effects) : null;
+  // It would grow in the dark during the tutorial.
+  const spotlight = compact && lesson === null ? struckHardest(shown.effects) : null;
 
   const guideFor = (action: SessionAction): Guide | undefined => {
     if (step === undefined) return undefined;
@@ -151,14 +159,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
     setAnnouncement(({ id }) => ({ id: id + 1, text }));
   };
 
-  /** Announces what a move did and, in the tutorial, what to do next. */
+  /** Announces what a move did and, in the tutorial, goes on to the next card. */
   const announceMove = (action: SessionAction, result: string) => {
-    if (lesson === null || step === undefined || !isExpected(step, action)) {
-      announce(result);
-      return;
-    }
-    setLesson(lesson + 1);
-    announce([result, TUTORIAL[lesson + 1]?.text(game.mission, compact)].filter(Boolean).join(' '));
+    announce(result);
+    if (lesson !== null && step !== undefined && isExpected(step, action)) setLesson(lesson + 1);
   };
 
   const nextLesson = () => {
@@ -167,11 +171,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       leaveTutorial();
       return;
     }
-    // Focus moves to the new instruction, which reads it out, so it is not announced as well.
-    flushSync(() => {
-      setLesson(lesson + 1);
-    });
-    coachRef.current?.focus();
+    setLesson(lesson + 1);
   };
   const leaveTutorial = () => {
     flushSync(() => {
@@ -283,11 +283,16 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
       data-motion={moving}
       data-tutorial={step !== undefined}
     >
-      <header ref={headerRef} className={styles.header}>
+      <header className={styles.header}>
         <div className={styles.titles}>
           <h1 className={styles.title}>{game.mission.title}</h1>
           {/* Escape should close only the help, so no preview or question stays open under it. */}
-          <div className={styles.controls}>
+          <div
+            className={styles.controls}
+            data-light="help"
+            // In the dark, until the tutorial's last card points here.
+            inert={card !== null && !card.notices.some(({ light }) => light === 'help')}
+          >
             <HowToPlay
               mission={game.mission}
               onOpen={closePreview}
@@ -298,7 +303,6 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         </div>
         <StatusBar
           game={game}
-          point={step?.point}
           previewTrace={preview?.trace ?? null}
           quietMove={shown.effects.quiet ? shown.moveCount : null}
         />
@@ -307,33 +311,26 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
         <MissionSummary game={game} story={story} onStart={startOver} />
       ) : (
         <>
-          {lesson !== null && step !== undefined && instruction !== undefined ? (
-            <Coach
-              ref={coachRef}
+          {lesson !== null && step !== undefined && card !== null && (
+            <Lesson
               index={lesson}
-              text={instruction(game.mission, compact)}
-              skill={step.skill}
-              news={story ?? lastTurn}
-              readOnly={readOnly}
+              turn={game.turn}
+              card={card}
+              asks={step.expects !== null}
               onNext={nextLesson}
               onSkip={leaveTutorial}
-            />
-          ) : (
-            <Guidance
-              // A phone has room for one of them, and the news is on the scenes too.
-              story={story ?? (compact && showHint ? null : lastTurn)}
-              hint={showHint ? HINTS[hintTurn] : null}
-              onDismissHint={() => {
-                if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
-              }}
+              coachRef={coachRef}
             />
           )}
-          <div
-            ref={scenesRef}
-            data-board
-            className={styles.scenes}
-            data-pointed={step?.point === 'scenes'}
-          >
+          <Guidance
+            // A phone has room for one of them, and the news is on the scenes too.
+            story={story ?? (compact && showHint ? null : lastTurn)}
+            hint={showHint ? HINTS[hintTurn] : null}
+            onDismissHint={() => {
+              if (hintTurn !== null) setDismissedHints([...dismissedHints, hintTurn]);
+            }}
+          />
+          <div ref={scenesRef} data-board className={styles.scenes}>
             {CHARACTER_IDS.map((id) => (
               <SceneCard
                 key={id}
@@ -343,9 +340,10 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                 onSelect={() => {
                   setPending(null);
                   setSelected(id);
+                  if (step !== undefined) announce(`${cardFor(step, game, 'tray').title}.`);
                 }}
                 spotlight={spotlight === id}
-                pointed={compact && selected !== id && sceneOf(step?.expects) === id}
+                pointed={stage === 'tap' && asked === id}
                 guided={step !== undefined}
                 effect={shown.effects.scenes[id]}
                 move={shown.effects.moves[id]}
@@ -363,7 +361,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
                   setPending({ type: 'borrow', actor: id, lender });
                   // The preview takes their place, and cancelling it must not play them again.
                   setShown((last) => ({ ...last, effects: NO_EFFECTS }));
-                  if (step?.confirm !== undefined) announce(step.confirm(game.mission));
+                  if (step !== undefined) announce(spoken(cardFor(step, game, 'confirm')));
                 }}
                 onClosePreview={closePreview}
                 onBlocked={announce}
@@ -380,7 +378,7 @@ export function MissionScreen(props: MissionScreenProps): JSX.Element {
             className={styles.forecast}
             data-loses={ahead.loses}
             data-asking={pending?.type ?? false}
-            data-pointed={step?.point === 'forecast'}
+            data-light="forecast"
           >
             {ahead.hurt.map((id) => (
               <Person key={id} id={id} skill={game.mission.characters[id].skill} crop="face" />

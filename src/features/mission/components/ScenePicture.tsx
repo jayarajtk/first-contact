@@ -70,7 +70,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
           </div>
         </div>
       )}
-      <div className={styles.person}>
+      <div className={styles.person} data-light={`${id}.person`}>
         {exposed && <Cracks />}
         <div key={moveCount} data-hit={effect?.type === 'hit' && !effect.settled} data-move={move}>
           <Person id={id} skill={skill} crop="body" />
@@ -91,7 +91,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
           {effect.type === 'hit' ? `-${String(effect.damage)}` : BADGES.blocked}
         </p>
       )}
-      <p className={styles.hearts}>
+      <p className={styles.hearts} data-light={`${id}.hearts`}>
         {Array.from({ length: maxHealth }, (_, point) => (
           <span key={point} data-full={point < health}>
             <Icon name="heart" />
@@ -99,11 +99,11 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
         ))}
       </p>
       {step === null ? (
-        <p className={styles.clear}>
+        <p className={styles.clear} data-light={`${id}.skill`}>
           <Icon name="tick" />
         </p>
       ) : (
-        <ol className={styles.steps}>
+        <ol className={styles.steps} data-light={`${id}.skill`}>
           {steps.slice(stepsCleared).map((each, index) => (
             // Steps are cleared in order, so counting from the first one names each for good.
             <li key={stepsCleared + index} className={styles.step} data-now={index === 0}>
@@ -114,7 +114,7 @@ export function ScenePicture(props: ScenePictureProps): JSX.Element {
         </ol>
       )}
       {(localIn !== null || hunter) && (
-        <p className={styles.badge} data-imminent={struck}>
+        <p className={styles.badge} data-imminent={struck} data-light={`${id}.badge`}>
           <Icon name={blocked && (localIn === 0 || hunter) ? 'shield' : 'burst'} />
           {badgeText(localIn, hunter, blocked)}
         </p>

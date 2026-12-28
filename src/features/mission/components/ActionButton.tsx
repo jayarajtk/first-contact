@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type JSX, type ReactNode, type Ref } from 'react';
+import { useId, type JSX, type ReactNode, type Ref } from 'react';
 import { LOCKED } from '../content/tutorial';
 import styles from './ActionButton.module.css';
 import { useReveal } from './useReveal';
@@ -34,7 +34,6 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
     props;
   const locked = guide === 'locked';
   const reason = locked ? LOCKED : props.reason;
-  const slotRef = useRef<HTMLDivElement>(null);
   const effectId = useId();
   const reasonId = useId();
   const unavailable = reason !== null;
@@ -45,18 +44,16 @@ export function ActionButton(props: ActionButtonProps): JSX.Element {
     unavailable && reasonId,
   ].filter((id) => typeof id === 'string');
 
-  useEffect(() => {
-    if (guide === 'target') slotRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [guide]);
-
   return (
-    <div ref={slotRef} className={styles.action} data-guide={guide} {...tip.handlers}>
+    <div className={styles.action} data-guide={guide} {...tip.handlers}>
       <button
         ref={ref}
         type="button"
         className={styles.button}
         aria-label={word === undefined ? undefined : label}
         aria-disabled={unavailable}
+        // In the dark, where the keyboard should not stop either.
+        tabIndex={locked ? -1 : undefined}
         aria-describedby={descriptions.length > 0 ? descriptions.join(' ') : undefined}
         onClick={(event) => {
           if (unavailable) {

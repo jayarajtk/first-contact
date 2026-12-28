@@ -86,9 +86,6 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     covered && 'In cover',
   ].filter((status) => status !== false);
 
-  // The tutorial scrolls to its next button, which moving the focus must not undo.
-  const focusOptions = { preventScroll: guided };
-
   const activate = (button: HTMLButtonElement, action: PlayerAction) => {
     if (action.type === 'borrow') {
       onPreview(action.lender);
@@ -97,8 +94,8 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
     flushSync(() => {
       onPlay(action);
     });
-    // A removed button would drop keyboard focus to the page.
-    if (!button.isConnected) headingRef.current?.focus(focusOptions);
+    // A removed button would drop keyboard focus to the page. The tutorial's card takes it instead.
+    if (!guided && !button.isConnected) headingRef.current?.focus();
   };
   const compact = selected !== null;
   /** With one person's moves on screen there is room for the verb. */
@@ -117,7 +114,11 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
       data-in-borrow={aboutToLend || previewLender !== null}
     >
       {/* Inert under a preview, so keyboard focus cannot go where it cannot be seen. */}
-      <div className={styles.content} inert={previewLender !== null} {...caption.handlers}>
+      <div
+        className={styles.content}
+        inert={previewLender !== null}
+        {...(guided ? {} : caption.handlers)}
+      >
         <div className={styles.stage}>
           <div key={spotlight ? moveCount : 0} className={styles.frame} data-spotlight={spotlight}>
             <ScenePicture
@@ -161,7 +162,11 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
               className={styles.select}
               aria-label={`Show ${name}'s moves`}
               aria-pressed={selected}
-              onClick={onSelect}
+              aria-disabled={guided && !pointed}
+              tabIndex={guided && !pointed ? -1 : undefined}
+              onClick={() => {
+                if (!guided || pointed) onSelect();
+              }}
             />
           )}
         </div>
@@ -220,9 +225,11 @@ export function SceneCard(props: SceneCardProps): JSX.Element {
             flushSync(() => {
               onPlay({ type: 'borrow', actor: id, lender: previewLender });
             });
+            // The tutorial's card has taken the focus.
+            if (guided) return;
             // Borrowing usually removes the button, and another may have taken its place.
-            if (button?.isConnected) button.focus(focusOptions);
-            else headingRef.current?.focus(focusOptions);
+            if (button?.isConnected) button.focus();
+            else headingRef.current?.focus();
           }}
           onCancel={() => {
             flushSync(onClosePreview);

@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { card, followAll } from './tutorial';
 
 /** Every test also fails on a script error, a console complaint or a blocked resource. */
 const test = base.extend<{ cleanConsole: undefined }>({
@@ -228,104 +229,85 @@ test.describe('the briefing', () => {
   });
 });
 
-function coach(page: Page): Locator {
-  return page.getByRole('group', { name: 'Tutorial' });
-}
-
-/** Presses the button the tutorial has open, by keyboard, and waits for what follows. */
-async function followStep(page: Page): Promise<void> {
-  const before = await coach(page).textContent();
-  const next = coach(page).getByRole('button', { name: /^(Next|Finish tutorial)$/ });
-  const open = page.locator('main button[aria-disabled="false"]:not([inert] *)');
-  const target = (await next.count()) === 1 ? next : open.first();
-  await press(page, target);
-  await expect(coach(page)).not.toHaveText(before ?? '');
-}
-
-async function followToStep(page: Page, step: number): Promise<void> {
-  const label = coach(page).getByText(new RegExp(`^Tutorial ${String(step)} of`));
-  // Each step takes one press, or two when it opens a preview.
-  for (let presses = 0; presses < step * 2; presses += 1) {
-    if ((await label.count()) === 1) return;
-    await followStep(page);
-  }
-  await expect(label).toBeVisible();
-}
-
 test.describe('the tutorial', () => {
   test.beforeEach(async ({ page }) => {
     await press(page, button(page, 'Start tutorial'));
-    await expect(coach(page)).toBeFocused();
+    await expect(card(page)).toBeFocused();
   });
 
   test('hands over a mission that can be won, by keyboard only', async ({ page }) => {
-    await followToStep(page, 16);
-    await press(page, button(page, 'Finish tutorial'));
+    await followAll(page, (target) => press(page, target));
 
-    await expect(coach(page)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Ada, Lagos' })).toBeFocused();
-    await expect(page.getByText('Turn 4', { exact: true })).toBeVisible();
-    await press(page, button(page, 'Sync'));
-    await endTurn(page, 5);
-    await press(page, button(page, 'Use Fight'));
+    await expect(page.getByText('Turn 6', { exact: true })).toBeVisible();
     await borrow(page, 'Nils, Oslo', 'Borrow Treat from Ada');
     await press(page, button(scene(page, 'Ada, Lagos'), 'Take cover'));
-    await endTurn(page, 6);
+    await endTurn(page, 7);
     await press(page, button(page, 'Use Hack'));
     await expect(page.getByRole('heading', { name: 'Everyone got out' })).toBeFocused();
   });
 
-  test('has no violations on an instruction, a button or a preview', async ({ page }) => {
+  test('has no violations on a card, a button or a preview', async ({ page }) => {
     await expectNoViolations(page);
-    await followToStep(page, 3);
+    await press(page, button(page, 'Next'));
     await expectNoViolations(page);
+    await press(page, button(page, 'Use Fight'));
+    await press(page, button(page, 'Next'));
     await press(page, button(page, 'Borrow Hack from Nils'));
     await expect(page.getByRole('dialog')).toBeFocused();
     await expectNoViolations(page);
   });
 
+  test('lets nothing in the dark be pressed', async ({ page }) => {
+    for (const name of ['End turn', 'Go quiet', 'How to play']) {
+      const target = page.getByRole('button', { name: new RegExp(`^${name}`) });
+      const box = await target.boundingBox();
+      if (box === null) throw new Error(`${name} is not on screen.`);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Turn 1', { exact: true })).toBeVisible();
+    await expect(card(page)).toContainText('card 1 of');
+  });
+
+  test('jumps rather than glides when motion is reduced', async ({ page }) => {
+    const gliding = () =>
+      page
+        .locator('main [class*="dark"]')
+        .evaluate((each) => getComputedStyle(each).transitionDuration);
+    expect(await gliding()).toBe('0.3s');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(await gliding()).toBe('0s');
+  });
+
   for (const { width, height } of [
+    { width: 1600, height: 900 },
     { width: 1280, height: 800 },
     { width: 1024, height: 768 },
   ]) {
-    test(`moves nothing at ${String(width)} by ${String(height)}`, async ({ page }) => {
+    test(`is clear of what it explains, and moves nothing, at ${String(width)} by ${String(height)}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       const layouts = await recordLayouts(page);
-      await followToStep(page, 16);
+
+      expect(await followAll(page, (target) => target.click())).toEqual([]);
 
       expect(await layouts.evaluate((seen) => [...seen])).toHaveLength(1);
     });
   }
 
-  for (const { width, height } of [
-    { width: 1024, height: 768 },
-    // 200% zoom, where the board is much taller than the window.
-    { width: 640, height: 400 },
-  ]) {
-    test(`keeps the instruction and its button in view at ${String(width)} by ${String(height)}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height });
-      const expectBothInView = async (target: Locator) => {
-        await expect(target).toBeInViewport({ ratio: 0.98 });
-        await expect(coach(page)).toBeInViewport({ ratio: 0.98 });
-        const [above, below] = [await coach(page).boundingBox(), await target.boundingBox()];
-        if (above === null || below === null) throw new Error('Something is not on screen.');
-        expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
-      };
-      // The steps of turn 1 whose button is on the board.
-      for (const step of [2, 3, 5, 6]) {
-        await followToStep(page, step);
-        await expectBothInView(page.locator('main button[aria-disabled="false"]').first());
-        if (step !== 3) continue;
-        await press(page, button(page, 'Borrow Hack from Nils'));
-        await expectBothInView(button(page.getByRole('dialog'), 'Confirm'));
-        // Step 4 is about the trace, which must not have scrolled away.
-        await followToStep(page, 4);
-        await expect(page.getByText('Trace 15%')).toBeInViewport({ ratio: 0.98 });
-      }
-    });
-  }
+  // 200% zoom, where the board is much taller than the window, so not everything can be in view.
+  test('keeps the card and its button in view at 640 by 400', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 400 });
+
+    const faults = await followAll(page, (target) => target.click());
+
+    expect(faults.filter((fault) => !/number|ringed/.test(fault))).toEqual([]);
+  });
 });
 
 test.describe('How to play', () => {

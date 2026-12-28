@@ -2,15 +2,12 @@ import type { JSX } from 'react';
 import { Icon } from '../art/Icon';
 import { Person } from '../art/Person';
 import { syncNeedsFocus, traceMarks } from '../content/copy';
-import type { Point } from '../content/tutorial';
 import { linkGroups } from '../rules/links';
 import type { CharacterId, GameState } from '../rules/types';
 import styles from './StatusBar.module.css';
 
 type StatusBarProps = {
   game: GameState;
-  /** The part the tutorial is talking about. */
-  point?: Point | undefined;
   /** The trace after the borrow being previewed, or `null`. */
   previewTrace?: number | null;
   /** Which move went quiet, if the last one did, so that each is seen. */
@@ -18,7 +15,7 @@ type StatusBarProps = {
 };
 
 export function StatusBar(props: StatusBarProps): JSX.Element {
-  const { game, point, previewTrace = null, quietMove = null } = props;
+  const { game, previewTrace = null, quietMove = null } = props;
   const { turn, focus, trace, links, mission } = game;
   const playing = game.outcome.status === 'playing';
   const along = (value: number) => `${String(Math.min(100, (value / mission.lossAt) * 100))}%`;
@@ -27,7 +24,7 @@ export function StatusBar(props: StatusBarProps): JSX.Element {
     <div className={styles.bar}>
       <p className={styles.turn}>Turn {turn}</p>
       {playing && (
-        <div className={styles.part} data-pointed={point === 'focus'}>
+        <div className={styles.part} data-light="focus">
           <p className="visually-hidden">
             Focus {focus} of {mission.focusPerTurn}
           </p>
@@ -39,7 +36,7 @@ export function StatusBar(props: StatusBarProps): JSX.Element {
           </span>
         </div>
       )}
-      <div className={styles.part} data-pointed={point === 'trace'}>
+      <div className={styles.part} data-light="trace">
         <p>Trace {trace}%</p>
         <p className="visually-hidden">{traceMarks(mission)}</p>
         <span aria-hidden="true" className={styles.track}>
@@ -63,7 +60,7 @@ export function StatusBar(props: StatusBarProps): JSX.Element {
         </span>
       </div>
       {playing && (
-        <div className={styles.part} data-pointed={point === 'sync'}>
+        <div className={styles.part} data-light="sync">
           <p className="visually-hidden">{`Sync: ${syncProgress(game)}`}</p>
           <span aria-hidden="true">Sync</span>
           <span aria-hidden="true" className={styles.groups} data-used={game.syncUsed}>

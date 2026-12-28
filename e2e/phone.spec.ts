@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+import { followAll } from './tutorial';
 
 const SIZES = [
   { width: 360, height: 640 },
@@ -200,32 +201,14 @@ for (const viewport of SIZES) {
       expect(across).toBeLessThanOrEqual(0);
     });
 
-    test('every tutorial step fits', async ({ page }) => {
-      test.skip(viewport.height < 390, 'The instruction makes a screen this short scroll.');
+    test('every tutorial card is clear of what it explains', async ({ page }) => {
       await page.goto('/');
       await button(page, 'Start tutorial').tap();
-      const coach = page.getByRole('group', { name: 'Tutorial' });
-      const next = coach.getByRole('button', { name: /^(Next|Finish tutorial)$/ });
-      for (let step = 1; step <= 16; step += 1) {
-        await expect(coach).toContainText(`Tutorial ${String(step)} of 16`);
-        await expectAllInReach(page);
-        const overflow = await coach.evaluate((each) => each.scrollHeight - each.clientHeight);
-        expect(overflow, `step ${String(step)} is cut off`).toBeLessThanOrEqual(0);
-        if (await next.isVisible()) {
-          await next.tap();
-          continue;
-        }
-        const pointed = page.locator('main section[data-pointed="true"] button[aria-pressed]');
-        if ((await pointed.count()) === 1) await pointed.tap();
-        const target = page.locator('main [data-guide="target"] button');
-        await target.tap();
-        const confirm = button(page, 'Confirm');
-        if (await confirm.isVisible()) {
-          await expectAllInReach(page);
-          await confirm.tap();
-        }
-      }
-      await expect(coach).toHaveCount(0);
+
+      expect(await followAll(page, (target) => target.tap())).toEqual([]);
+
+      await expect(page.getByText('Turn 6', { exact: true })).toBeVisible();
+      await expectAllInReach(page);
     });
 
     test('every explanation can be read in full', async ({ page }) => {
@@ -243,10 +226,6 @@ for (const viewport of SIZES) {
       };
       await page.goto('/');
       await button(page, 'Start tutorial').tap();
-      for (const name of ['End turn', 'Undo', 'Take cover', 'Go quiet']) {
-        await page.getByRole('button', { name: new RegExp(`^${name}`) }).tap({ force: true });
-        await expectReadable('Not part of this tutorial step.');
-      }
       await button(page, 'Skip tutorial').tap();
       await button(page, 'Take cover').tap();
       await button(page, 'Take cover').tap({ force: true });

@@ -153,11 +153,6 @@ main:not([data-layout='wide']) .card[data-in-borrow='true'] .select {
   outline: 4px solid var(--skill);
 }
 
-/* The one to tap next, in the tutorial. The words say it too. */
-main:not([data-layout='wide']) .card[data-pointed='true'] .select {
-  outline: 4px dashed var(--text);
-}
-
 main:not([data-layout='wide']) .words {
   max-width: none;
 }

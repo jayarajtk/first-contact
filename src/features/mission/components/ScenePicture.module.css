@@ -1,7 +1,8 @@
 /* Everything here but the words lies under the link lines, whose layer is 1. */
 .picture {
   position: relative;
-  overflow: hidden;
+  /* Unlike hidden, this cannot be scrolled when something in the picture is brought into view. */
+  overflow: clip;
   height: 180px;
   border-radius: 4px 4px 0 0;
 }

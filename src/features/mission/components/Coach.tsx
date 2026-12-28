@@ -1,29 +1,24 @@
-import { useId, type JSX, type Ref } from 'react';
-import { SkillSymbol } from '../art/SkillSymbol';
-import { TUTORIAL } from '../content/tutorial';
-import type { Skill } from '../rules/types';
+import { useId, type CSSProperties, type JSX, type Ref } from 'react';
+import type { Card } from '../content/tutorial';
 import styles from './Coach.module.css';
 
 type CoachProps = {
-  /** Which step this is, from 0. */
-  index: number;
-  text: string;
-  /** The skill it is about, if any. */
-  skill: Skill | undefined;
-  /** What the last move or turn did, or `null`. */
-  news: string | null;
-  /** Whether the step is only read, so it has its own button to go on. */
-  readOnly: boolean;
+  /** How far along the tutorial is. */
+  label: string;
+  card: Card;
+  /** Whether it asks for a move. If not, it has its own button to go on. */
+  asks: boolean;
+  last: boolean;
+  style: CSSProperties;
   onNext: () => void;
   onSkip: () => void;
   ref: Ref<HTMLDivElement>;
 };
 
-/** The tutorial's instruction. It takes the focus when a step has no button on the board. */
+/** The tutorial's card: what to do, why, and what the numbers on the screen point at. */
 export function Coach(props: CoachProps): JSX.Element {
-  const { index, text, skill, news, readOnly, onNext, onSkip, ref } = props;
+  const { label, card, asks, last, style, onNext, onSkip, ref } = props;
   const textId = useId();
-  const last = index === TUTORIAL.length - 1;
 
   return (
     <div
@@ -33,30 +28,35 @@ export function Coach(props: CoachProps): JSX.Element {
       aria-describedby={textId}
       tabIndex={-1}
       className={styles.coach}
+      style={style}
     >
-      {skill !== undefined && <SkillSymbol skill={skill} size="large" />}
-      <div className={styles.body}>
-        <p className={styles.news}>
-          <span className={styles.count}>
-            {`Tutorial ${String(index + 1)} of ${String(TUTORIAL.length)}`}
-          </span>
-          {news !== null && <span>{news}</span>}
-        </p>
-        <p id={textId} className={styles.text}>
-          {text}
-        </p>
-      </div>
-      <div className={styles.buttons}>
-        {readOnly && (
-          <button type="button" className={styles.next} onClick={onNext}>
-            {last ? 'Finish tutorial' : 'Next'}
-          </button>
-        )}
+      <div className={styles.top}>
+        <p className={styles.count}>{label}</p>
         {!last && (
           <button type="button" className={styles.skip} onClick={onSkip}>
             Skip tutorial
           </button>
         )}
+        {!asks && (
+          <button type="button" className={styles.next} onClick={onNext}>
+            {last ? 'Finish tutorial' : 'Next'}
+          </button>
+        )}
+      </div>
+      <div id={textId}>
+        <p className={styles.title}>{`${card.title}.`}</p>
+        <p className={styles.why}>
+          {asks && <b>Why: </b>}
+          {card.why}
+        </p>
+        <ol className={styles.notices}>
+          {card.notices.map(({ light, text }, order) => (
+            <li key={light}>
+              <span className={styles.number}>{order + 1}</span>
+              {text}
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );

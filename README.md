@@ -49,7 +49,8 @@ The briefing, story sentences, hints and result text are in
 [`content/tutorial.ts`](src/features/mission/content/tutorial.ts) and the How to play text in
 [`content/howToPlay.ts`](src/features/mission/content/howToPlay.ts). Hints, advice and tutorial
 steps describe the rules, so read them again after changing a number. The tutorial plays fixed
-moves, so also play it through after changing anyone's steps or strikes.
+moves for five turns and gives a reason for each, so also play it through after changing anyone's
+steps or strikes. Its numbers light up whatever has a matching `data-light`.
 
 After a change, run `pnpm test` and `pnpm e2e`. Several tests replay the worked example from the
 design and will fail if it no longer wins; decide whether the change or the example is wrong.

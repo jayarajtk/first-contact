@@ -58,9 +58,9 @@ The answer to both is **Ren**. The pictures work if at least 3 of the 5 people s
    buttons, **Start tutorial** and **Play without it**. Let them read it by themselves: do not read
    it out, add to it or choose for them. Write down which they press.
 
-   The tutorial plays turns 1 to 3 with them, one highlighted button at a time. From turn 4 they
-   are on their own. The **How to play** button explains every word on the screen, and they may
-   open it whenever they like.
+   The tutorial plays turns 1 to 5 with them. It darkens everything but the button to press and
+   what to notice, and says why each move is a good one. From turn 6 they are on their own. After
+   that, the **How to play** button explains every word on the screen whenever they like.
 5. Watch and write. Note the turn number when something happens.
 6. When the mission ends, stay quiet for about 30 seconds and see whether they press
    **New mission** or **Try again** by themselves. If they do, let them play. A new mission has the same
@@ -90,7 +90,7 @@ The idea is worth expanding if **most players** (at least 3 of 5):
 4. describe a moment when the characters saved each other
 
 **Sign 1.** The tutorial makes everyone borrow three times, so those borrows do not count. Count the
-first one the player chooses, from turn 4 on or in a later mission, and note whether they could say
+first one the player chooses, from turn 6 on or in a later mission, and note whether they could say
 why they chose it. If they play without the tutorial, count a borrow by turn 2. If someone skips the
 tutorial and gets lost, write that down too.
 

@@ -1,8 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LOCKED, TUTORIAL } from '../content/tutorial';
-import { FIRST_CONTACT } from '../rules/firstContact';
+import { TUTORIAL } from '../content/tutorial';
 import { Mission } from './Mission';
 
 let user: UserEvent;
@@ -15,7 +14,7 @@ const openButtons = () =>
   screen
     .getAllByRole('button')
     .filter((each) => each.getAttribute('aria-disabled') !== 'true')
-    .map((each) => each.getAttribute('aria-label') ?? each.textContent)
+    .map((each) => each.getAttribute('aria-label') ?? each.textContent.replace(/[+-]\d+%/, ''))
     .filter((name) => !['Skip tutorial', 'How to play'].includes(name));
 
 beforeEach(async () => {
@@ -40,16 +39,26 @@ async function follow(): Promise<string> {
 }
 
 describe('the tutorial', () => {
-  it('starts with focus on the first instruction', () => {
+  it('starts with focus on the first card', () => {
     expect(coach()).toHaveFocus();
-    expect(coach()).toHaveTextContent(`Tutorial 1 of ${String(TUTORIAL.length)}`);
-    expect(screen.getByText('Turn 1')).toBeVisible();
+    expect(coach()).toHaveTextContent(`Turn 1, card 1 of ${String(TUTORIAL.length)}`);
+    expect(coach()).toHaveAccessibleDescription(
+      /^You play all four people\. Each one is in trouble/,
+    );
   });
 
-  it('leads through three turns with one button open at a time', async () => {
+  it('leads through five turns with one button open and everything it points at on screen', async () => {
     const pressed: string[] = [];
-    // Two presses a step at most, so a tutorial that is stuck fails rather than hangs.
+    // Two presses a card at most, so a tutorial that is stuck fails rather than hangs.
     for (let presses = 0; presses < TUTORIAL.length * 2; presses += 1) {
+      // Every number on the card has its thing on the board, and the card is what is read next.
+      const step = TUTORIAL[Number(/card (\d+)/.exec(coach().textContent)?.[1]) - 1];
+      const previewing = screen.queryByRole('dialog') !== null;
+      const lesson = previewing && step !== undefined && 'confirm' in step ? step.confirm : step;
+      for (const { light } of lesson?.notices ?? []) {
+        expect(document.querySelectorAll(`[data-light="${light}"]`), light).toHaveLength(1);
+      }
+      if (!previewing) expect(coach()).toHaveFocus();
       if (openButtons().includes('Finish tutorial')) break;
       pressed.push(await follow());
     }
@@ -70,48 +79,53 @@ describe('the tutorial', () => {
       'Confirm',
       'Take cover',
       'End turn',
+      'Sync',
+      'End turn',
+      'Go quiet',
+      'Go quiet',
+      'Use Fight',
+      'End turn',
     ]);
-    expect(screen.getByText('Turn 4')).toBeVisible();
-    expect(screen.getByText('Sync: ready')).toBeVisible();
+    expect(screen.getByText('Turn 6')).toBeVisible();
 
     await user.click(button('Finish tutorial'));
 
     expect(screen.queryByRole('group', { name: 'Tutorial' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ada, Lagos' })).toHaveFocus();
-    expect(button('Sync')).toHaveAttribute('aria-disabled', 'false');
+    expect(button('Borrow Treat from Ada')).toHaveAttribute('aria-disabled', 'false');
     expect(button('Go quiet')).toHaveAttribute('aria-disabled', 'false');
   });
 
-  it('explains why a locked button does nothing', async () => {
-    await user.click(button('End turn'));
-
-    expect(screen.getByText('Turn 1')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent(LOCKED);
+  it('keeps every other button out of the way of the keyboard, and says why', async () => {
     expect(button('End turn')).toHaveAccessibleDescription(/Not part of this tutorial step\.$/);
-    // Every locked button carries the reason, hidden until it is asked for.
-    const shown = screen
-      .getAllByText(LOCKED)
-      .filter((each) => each.closest('.visually-hidden') === null && !each.closest('[role]'));
-    expect(shown).toHaveLength(1);
+    expect(button('End turn')).toHaveAttribute('tabindex', '-1');
+    await user.click(button('End turn'));
+    expect(screen.getByText('Turn 1')).toBeVisible();
+    await user.click(button('Next'));
+
+    await user.tab();
+    expect(button('Skip tutorial')).toHaveFocus();
+    await user.tab();
+    expect(button('Use Fight')).toHaveFocus();
   });
 
-  it('reads out the next instruction with the result of a move', async () => {
+  it('reads out what a move did, then the next card', async () => {
     await user.click(button('Next'));
+    await user.click(button('Use Fight'));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Ren used Fight. Next is Slip.');
     expect(coach()).toHaveFocus();
-
-    await user.click(button('Use Fight'));
-
-    const next = TUTORIAL[2]?.text(FIRST_CONTACT, false) ?? '';
-    expect(screen.getByRole('status')).toHaveTextContent(`Ren used Fight. Next is Slip. ${next}`);
-    expect(within(coach()).getByText(next)).toBeVisible();
+    expect(coach()).toHaveAccessibleDescription(/^One symbol cleared\./);
   });
 
-  it('asks again for a borrow that was cancelled', async () => {
+  it('explains the price of a borrow, and asks again if it is cancelled', async () => {
     await user.click(button('Next'));
     await user.click(button('Use Fight'));
+    await user.click(button('Next'));
     const asked = coach().textContent;
     await user.click(button('Borrow Hack from Nils'));
-    expect(coach()).toHaveTextContent(/Press Confirm/);
+    expect(coach()).toHaveTextContent('Press Confirm');
+    expect(screen.getByRole('status')).toHaveTextContent('Trace goes up by 15%.');
 
     await user.click(button('Cancel'));
 
@@ -138,6 +152,7 @@ describe('the tutorial', () => {
 
 describe('How to play', () => {
   it('explains the goal, every button and every label, with the mission numbers', async () => {
+    await user.click(button('Skip tutorial'));
     await user.click(button('How to play'));
 
     const help = within(screen.getByRole('dialog', { name: 'How to play' }));
@@ -153,12 +168,12 @@ describe('How to play', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('leaves the tutorial where it was', async () => {
-    const before = coach().textContent;
+  it('waits until the last card of the tutorial', async () => {
+    const waiting = () => button('How to play').closest('[inert]') !== null;
+    expect(waiting()).toBe(true);
 
-    await user.click(button('How to play'));
-    await user.click(button('Close'));
+    await user.click(button('Skip tutorial'));
 
-    expect(coach().textContent).toBe(before);
+    expect(waiting()).toBe(false);
   });
 });
